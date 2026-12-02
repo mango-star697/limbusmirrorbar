@@ -11,6 +11,7 @@ from typing import List
 class Settings:
     alpha: float = 0.85
     icon_scale: float = 1.0
+    ui_scale: float = 1.4  # 설정 창 글자 크기 배율
     interval: float = 1.2  # 캡처/인식 주기(초)
     window_titles: List[str] = field(default_factory=lambda: ["LimbusCompany", "Limbus Company"])
     process_names: List[str] = field(default_factory=lambda: ["LimbusCompany.exe"])  # 작업 관리자의 프로세스 이름
@@ -30,7 +31,8 @@ class Settings:
         except (OSError, ValueError):
             pass
         s.alpha = min(max(float(s.alpha), 0.25), 0.95)
-        s.icon_scale = min(max(float(s.icon_scale), 0.5), 2.0)
+        s.icon_scale = min(max(float(s.icon_scale), 0.5), 3.0)
+        s.ui_scale = min(max(float(s.ui_scale), 0.9), 2.6)
         s.interval = min(max(float(s.interval), 0.5), 5.0)
         return s
 

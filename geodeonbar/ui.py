@@ -5,6 +5,7 @@ import queue
 import sys
 import threading
 import tkinter as tk
+import tkinter.font as tkfont
 from tkinter import messagebox, ttk
 from typing import Callable, Optional
 
@@ -107,16 +108,18 @@ class App:
     def _build_controls(self) -> None:
         f = ttk.Frame(self.root, padding=10)
         f.grid(sticky="nsew")
+        self._wrap_labels = []
 
-        ttk.Label(f, text="거던바 PC", font=("Malgun Gothic", 13, "bold")).grid(row=0, column=0, columnspan=2, sticky="w")
+        self._title_font = tkfont.Font(family="Malgun Gothic", weight="bold")
+        ttk.Label(f, text="거던바 PC", font=self._title_font).grid(row=0, column=0, columnspan=2, sticky="w")
         self.status_var = tk.StringVar(value="시작하는 중…")
-        ttk.Label(f, textvariable=self.status_var, wraplength=330, justify="left").grid(
-            row=1, column=0, columnspan=2, sticky="w", pady=(4, 0)
-        )
+        lb = ttk.Label(f, textvariable=self.status_var, justify="left")
+        lb.grid(row=1, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        self._wrap_labels.append(lb)
         self.info_var = tk.StringVar(value="")
-        ttk.Label(f, textvariable=self.info_var, wraplength=330, justify="left", foreground="#555").grid(
-            row=2, column=0, columnspan=2, sticky="w", pady=(2, 8)
-        )
+        lb = ttk.Label(f, textvariable=self.info_var, justify="left", foreground="#555")
+        lb.grid(row=2, column=0, columnspan=2, sticky="w", pady=(2, 8))
+        self._wrap_labels.append(lb)
 
         btns = [
             ("새 판 초기화", lambda: self.worker.command("reset")),
@@ -136,27 +139,60 @@ class App:
         )
         ttk.Label(f, text="아이콘 크기").grid(row=7, column=0, sticky="w")
         self.scale_var = tk.DoubleVar(value=self.settings.icon_scale)
-        sc = ttk.Scale(f, from_=0.6, to=2.0, variable=self.scale_var, command=lambda _v: None)
+        sc = ttk.Scale(f, from_=0.6, to=3.0, variable=self.scale_var, command=lambda _v: None)
         sc.grid(row=7, column=1, sticky="ew")
         sc.bind("<ButtonRelease-1>", self._on_scale)
 
-        ttk.Label(
+        ttk.Label(f, text="글자 크기").grid(row=8, column=0, sticky="w")
+        self.ui_var = tk.DoubleVar(value=self.settings.ui_scale)
+        us = ttk.Scale(f, from_=0.9, to=2.6, variable=self.ui_var, command=lambda _v: None)
+        us.grid(row=8, column=1, sticky="ew")
+        us.bind("<ButtonRelease-1>", self._on_ui_scale)
+
+        lb = ttk.Label(
             f,
-            text="※ 게임은 '창모드' 또는 '테두리 없는 창모드'로 실행하세요.\n   (독점 전체화면에서는 오버레이가 보이지 않을 수 있어요)",
+            text="※ 게임은 '창모드' 또는 '테두리 없는 창모드'로 실행하세요. (독점 전체화면에서는 오버레이가 보이지 않을 수 있어요)",
             foreground="#555",
-        ).grid(row=8, column=0, columnspan=2, sticky="w", pady=(10, 0))
-        self.cap_var = tk.StringVar(value="")
-        ttk.Label(f, textvariable=self.cap_var, foreground="#888", wraplength=330).grid(
-            row=9, column=0, columnspan=2, sticky="w", pady=(6, 0)
+            justify="left",
         )
+        lb.grid(row=9, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        self._wrap_labels.append(lb)
+        self.cap_var = tk.StringVar(value="")
+        lb = ttk.Label(f, textvariable=self.cap_var, foreground="#888", justify="left")
+        lb.grid(row=10, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        self._wrap_labels.append(lb)
         f.columnconfigure(0, weight=1)
         f.columnconfigure(1, weight=1)
+        self._apply_ui_scale()
+
+    def _apply_ui_scale(self) -> None:
+        sc = float(self.settings.ui_scale)
+        base = max(8, round(10 * sc))
+        for name in ("TkDefaultFont", "TkTextFont", "TkMenuFont", "TkHeadingFont", "TkCaptionFont", "TkTooltipFont"):
+            try:
+                fo = tkfont.nametofont(name)
+                fo.configure(family="Malgun Gothic", size=base)
+            except tk.TclError:
+                pass
+        self._title_font.configure(size=round(base * 1.35))
+        wrap = round(340 * sc)
+        for lb in self._wrap_labels:
+            lb.configure(wraplength=wrap)
+        style = ttk.Style(self.root)
+        style.configure("TButton", padding=(6, round(3 * sc)))
+        self.root.update_idletasks()
+        self.root.geometry("")  # 내용에 맞게 창 크기 다시 계산
 
     # ---------- 이벤트 ----------
     def _on_alpha(self, _v=None) -> None:
         a = float(self.alpha_var.get())
         self.settings.alpha = a
         self.overlay.set_alpha(a)
+
+    def _on_ui_scale(self, _e=None) -> None:
+        self.settings.ui_scale = float(self.ui_var.get())
+        self.settings.save()
+        self._apply_ui_scale()
 
     def _on_scale(self, _e=None) -> None:
         self.settings.icon_scale = float(self.scale_var.get())
