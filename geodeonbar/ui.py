@@ -418,7 +418,7 @@ class App:
                 updater.apply_and_restart(src, work)
             except Exception as e:  # noqa: BLE001
                 updater.discard(work)  # 받아 둔 zip/압축 해제본 정리
-                messagebox.showerror("개선된 거던바", f"바꾸기를 시작하지 못했어요: {e!r}")
+                messagebox.showerror("개선된 거던바", str(e) if isinstance(e, updater.UpdateError) else f"바꾸기를 시작하지 못했어요: {e!r}")
                 return
             self.close()
         elif msg.kind == "fatal":

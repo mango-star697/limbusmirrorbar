@@ -191,8 +191,11 @@ class ActiveCleanupTest(unittest.TestCase):
     def test_apply_hands_over_to_script(self):
         root, work = self.stage()
         with mock.patch.object(updater.subprocess, "Popen") as popen:
-            updater.apply_and_restart(root, work)
+            updater.apply_and_restart(root, work, wait_start=0)
         self.assertTrue(popen.called)
+        kw = popen.call_args.kwargs
+        self.assertEqual(kw["creationflags"] & 0x00000008, 0)  # DETACHED_PROCESS 는 쓰지 않는다
+        self.assertEqual(kw["stdin"], updater.subprocess.DEVNULL)
         self.assertNotIn(work, updater._ACTIVE)
         updater.cleanup_active()
         self.assertTrue(work.exists())  # 교체 스크립트가 쓰는 중이므로 종료 시 지우지 않는다
@@ -206,11 +209,42 @@ class ActiveCleanupTest(unittest.TestCase):
         root, work = self.stage()
         with mock.patch.object(updater.subprocess, "Popen", side_effect=OSError("no powershell")):
             with self.assertRaises(OSError):
-                updater.apply_and_restart(root, work)
+                updater.apply_and_restart(root, work, wait_start=0)
         import os
         self.assertFalse((Path(updater.tempfile.gettempdir()) / f"geodeonbar_apply_{os.getpid()}.ps1").exists())
         updater.discard(work)
         self.assertFalse(work.exists())
+
+
+    def test_apply_aborts_when_script_never_starts(self):
+        """스크립트가 시작 신호(update_log.txt)를 안 남기면 앱을 끄지 말고 오류를 내야 한다."""
+        import os
+        root, work = self.stage()
+        proc = mock.MagicMock()
+        proc.poll.return_value = None
+        with tempfile.TemporaryDirectory() as app:
+            with mock.patch.object(updater, "app_dir", return_value=Path(app)), \
+                 mock.patch.object(updater.subprocess, "Popen", return_value=proc):
+                with self.assertRaises(updater.UpdateError):
+                    updater.apply_and_restart(root, work, wait_start=0.5)
+        proc.kill.assert_called()
+        self.assertFalse((Path(updater.tempfile.gettempdir()) / f"geodeonbar_apply_{os.getpid()}.ps1").exists())
+        self.assertIn(work, updater._ACTIVE)  # 아직 우리가 정리할 책임이 있다
+        updater.discard(work)
+
+    def test_apply_ok_when_script_leaves_start_signal(self):
+        import os
+        root, work = self.stage()
+        with tempfile.TemporaryDirectory() as app:
+            def fake_popen(*a, **k):
+                (Path(app) / "update_log.txt").write_text("started")
+                return mock.MagicMock()
+            with mock.patch.object(updater, "app_dir", return_value=Path(app)), \
+                 mock.patch.object(updater.subprocess, "Popen", side_effect=fake_popen):
+                updater.apply_and_restart(root, work, wait_start=2)
+        self.assertNotIn(work, updater._ACTIVE)
+        (Path(updater.tempfile.gettempdir()) / f"geodeonbar_apply_{os.getpid()}.ps1").unlink(missing_ok=True)
+        updater.discard(work)
 
 
 class SumsTest(unittest.TestCase):

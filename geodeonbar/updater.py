@@ -275,18 +275,64 @@ def build_update_script(src: Path, cleanup: Path, target: Path, pid: int) -> str
     )
 
 
-def apply_and_restart(src: Path, cleanup: Path) -> None:
-    """현재 프로세스가 끝나길 기다렸다가 파일을 교체하고 재시작하는 PowerShell 스크립트를 띄운다."""
+CREATE_NO_WINDOW = 0x08000000
+CREATE_NEW_PROCESS_GROUP = 0x00000200
+
+
+def _powershell_exe() -> str:
+    """PATH 에 의존하지 않고 시스템 PowerShell 의 전체 경로를 쓴다."""
+    p = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
+    return str(p) if p.is_file() else "powershell"
+
+
+def apply_and_restart(src: Path, cleanup: Path, wait_start: float = 8.0) -> None:
+    """현재 프로세스가 끝나길 기다렸다가 파일을 교체하고 재시작하는 PowerShell 스크립트를 띄운다.
+
+    스크립트가 실제로 시작됐는지(첫 줄에서 update_log.txt 를 만든다) 확인하고,
+    시작하지 못했으면 앱을 끄지 않도록 UpdateError 를 낸다.
+    """
     script = Path(tempfile.gettempdir()) / f"geodeonbar_apply_{os.getpid()}.ps1"
     script.write_text(build_update_script(src, cleanup, app_dir(), os.getpid()), encoding="utf-8-sig")
-    flags = 0x08000000 | 0x00000008  # CREATE_NO_WINDOW | DETACHED_PROCESS
+    log = app_dir() / "update_log.txt"
+    log.unlink(missing_ok=True)  # 이번 실행의 시작 신호를 구분하기 위해 옛 기록은 지운다
+    # DETACHED_PROCESS 는 콘솔 없이 PowerShell 을 띄워 바로 죽는 경우가 있어 쓰지 않는다.
+    # 숨은 콘솔 + 별도 프로세스 그룹 + 표준 입출력 분리 로, 이 앱이 꺼져도 계속 실행된다.
     try:
-        subprocess.Popen(
-            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(script)],
-            creationflags=flags,
+        proc = subprocess.Popen(
+            [_powershell_exe(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(script)],
+            creationflags=CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
             close_fds=True,
         )
     except Exception:
         script.unlink(missing_ok=True)  # 시작 못 한 스크립트는 남기지 않는다
         raise
+
+    deadline = time.time() + wait_start
+    started = wait_start <= 0
+    code = None
+    while not started and time.time() < deadline:
+        if log.exists():
+            started = True
+            break
+        try:
+            code = proc.poll()
+        except Exception:  # noqa: BLE001
+            code = None
+        if isinstance(code, int):  # 스크립트가 시작하자마자 끝났다
+            break
+        time.sleep(0.2)
+    if not started:
+        try:
+            proc.kill()  # 늦게 시작해서 쓰고 있는 앱을 끄지 않도록
+        except Exception:  # noqa: BLE001
+            pass
+        script.unlink(missing_ok=True)
+        extra = f" (PowerShell 종료코드 {code})" if isinstance(code, int) else ""
+        raise UpdateError(
+            "바꾸기 도우미(PowerShell)가 시작되지 않았어요" + extra
+            + ". 백신이나 보안 프로그램이 막고 있을 수 있어요. 받은 파일은 정리했고, 거던바는 그대로 쓸 수 있어요."
+        )
     _ACTIVE.discard(cleanup)  # 이제부터 임시 폴더 삭제는 교체 스크립트가 맡는다
