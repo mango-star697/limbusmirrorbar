@@ -1,0 +1,143 @@
+"""캡처 → 인식 → 상태 갱신 루프 (백그라운드 스레드). UI 와는 큐로만 통신한다."""
+from __future__ import annotations
+
+import logging
+import queue
+import threading
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable, Optional, Tuple
+
+from .analyzer import ScreenAnalyzer
+from .diagnose import save_diagnostics
+from .ocr import OcrUnavailable
+from .repository import PackRepository
+from .sync import sync_from_github
+from .tracker import Action, RunTracker
+
+log = logging.getLogger("geodeonbar")
+
+Geometry = Tuple[int, int, int, int]  # left, top, width, height (화면 좌표)
+
+
+@dataclass
+class Msg:
+    kind: str  # "overlay" | "status" | "ocr" | "info" | "fatal"
+    text: str = ""
+    action: Optional[Action] = None
+    geometry: Optional[Geometry] = None
+    payload: object = None
+
+
+class Worker(threading.Thread):
+    def __init__(
+        self,
+        repo: PackRepository,
+        ocr_factory: Callable[[], object],
+        grabber_factory: Callable[[], object],
+        out_q: "queue.Queue[Msg]",
+        interval: float = 1.2,
+        diag_dir: Optional[Path] = None,
+    ):
+        super().__init__(daemon=True, name="geodeonbar-worker")
+        self.repo = repo
+        self.ocr_factory = ocr_factory
+        self.grabber_factory = grabber_factory
+        self.out_q = out_q
+        self.interval = interval
+        self.diag_dir = Path(diag_dir) if diag_dir else Path("diagnostics")
+        self.cmd_q: "queue.Queue[str]" = queue.Queue()
+        self._halt = threading.Event()
+
+    # UI 에서 호출
+    def command(self, name: str) -> None:
+        self.cmd_q.put(name)
+
+    def stop(self) -> None:
+        self._halt.set()
+
+    def _post(self, kind: str, text: str = "", action: Optional[Action] = None, geometry: Optional[Geometry] = None):
+        self.out_q.put(Msg(kind, text, action, geometry))
+
+    def run(self) -> None:
+        analyzer: Optional[ScreenAnalyzer] = None
+        try:
+            ocr = self.ocr_factory()
+            analyzer = ScreenAnalyzer(self.repo, ocr)
+            self._post("ocr", "OCR 준비 완료")
+        except OcrUnavailable as e:
+            log.error("OCR 초기화 실패: %s", e)
+            self._post("fatal", str(e))
+        except Exception as e:  # noqa: BLE001
+            log.exception("OCR 초기화 중 예외")
+            self._post("fatal", f"OCR 초기화 오류: {e!r}")
+
+        grabber = self.grabber_factory()
+        tracker = RunTracker(self.repo)
+        geometry: Optional[Geometry] = None
+        last_frame = None
+
+        while not self._halt.is_set():
+            t0 = time.time()
+            try:
+                # ---- UI 명령 처리 ----
+                while True:
+                    try:
+                        cmd = self.cmd_q.get_nowait()
+                    except queue.Empty:
+                        break
+                    if cmd == "reset":
+                        tracker.reset()
+                        self._post("overlay", action=Action("hide"))
+                        self._post("status", "새 판 초기화 완료 · 1층 진입 대기 중")
+                    elif cmd == "reload":
+                        self.repo.reload()
+                        self._post("overlay", action=tracker.current_show_action(), geometry=geometry)
+                        tracker.visible = True
+                        self._post("info", f"packs.json 다시 로드 (v{self.repo.version}, 팩 {len(self.repo.packs)}개)")
+                    elif cmd == "sync":
+                        res = sync_from_github(self.repo)
+                        if res.error:
+                            self._post("info", f"업데이트 실패: {res.error}")
+                        elif res.updated:
+                            self._post("info", f"업데이트 완료: v{res.version}, 팩 {res.pack_count}개, 새 아이콘 {res.downloaded_icons}개")
+                        else:
+                            self._post("info", f"이미 최신입니다 (v{res.version}, 팩 {res.pack_count}개)")
+                    elif cmd == "diagnose":
+                        if analyzer is None or last_frame is None:
+                            self._post("info", "진단할 화면이 아직 없습니다 (OCR 준비/게임 창 확인)")
+                        else:
+                            res = analyzer.analyze_frame(last_frame)
+                            path = save_diagnostics(last_frame, res, analyzer.trace, self.diag_dir)
+                            self._post("info", f"진단 저장: {path.parent}")
+
+                # ---- 캡처 + 인식 ----
+                frame = grabber.grab()
+                if frame is None:
+                    last_frame = None
+                    act = tracker.force_hide()
+                    if act:
+                        self._post("overlay", action=act)
+                    self._post("status", "게임 창을 찾는 중… (최소화되어 있지 않은지 확인)")
+                elif analyzer is None:
+                    self._post("status", "OCR 사용 불가 — 위 안내를 확인하세요")
+                else:
+                    last_frame = frame.image
+                    geometry = (frame.left, frame.top, frame.width, frame.height)
+                    result = analyzer.analyze_frame(frame.image)
+                    action = tracker.step(result)
+                    if action is not None:
+                        self._post("overlay", action=action, geometry=geometry)
+                    self._post("status", f"{result.summary or '화면 대기 중'}  |  {tracker.status_text()}")
+                    self._post("capture", f"캡처: {frame.source} ({frame.width}x{frame.height})")
+            except Exception as e:  # noqa: BLE001
+                log.exception("루프 오류")
+                self._post("status", f"오류: {e!r}")
+            elapsed = time.time() - t0
+            self._halt.wait(max(0.2, self.interval - elapsed))
+
+        try:
+            grabber.close()
+        except Exception:  # noqa: BLE001
+            pass

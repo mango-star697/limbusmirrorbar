@@ -1,0 +1,43 @@
+"""사용자 설정 (투명도/아이콘 크기 등). 데이터 폴더의 settings.json 에 저장."""
+from __future__ import annotations
+
+import json
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import List
+
+
+@dataclass
+class Settings:
+    alpha: float = 0.85
+    icon_scale: float = 1.0
+    interval: float = 1.2  # 캡처/인식 주기(초)
+    window_titles: List[str] = field(default_factory=lambda: ["LimbusCompany", "Limbus Company"])
+    process_names: List[str] = field(default_factory=lambda: ["LimbusCompany.exe"])  # 작업 관리자의 프로세스 이름
+    monitor: int = 1  # 게임 창을 못 찾았을 때 캡처할 모니터 (1=주 모니터)
+    fallback_fullscreen: bool = True
+    path: Path = field(default=Path("settings.json"), repr=False)
+
+    @classmethod
+    def load(cls, data_dir: Path) -> "Settings":
+        path = Path(data_dir) / "settings.json"
+        s = cls(path=path)
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+            for k, v in raw.items():
+                if k != "path" and hasattr(s, k):
+                    setattr(s, k, v)
+        except (OSError, ValueError):
+            pass
+        s.alpha = min(max(float(s.alpha), 0.25), 0.95)
+        s.icon_scale = min(max(float(s.icon_scale), 0.5), 2.0)
+        s.interval = min(max(float(s.interval), 0.5), 5.0)
+        return s
+
+    def save(self) -> None:
+        try:
+            d = asdict(self)
+            d.pop("path", None)
+            self.path.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+        except OSError:
+            pass

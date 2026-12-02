@@ -1,0 +1,277 @@
+"""프로그램(exe) 자체 업데이트: GitHub Releases 의 최신 빌드를 받아 해시를 검증하고 교체한다.
+
+보안 원칙
+* 정해진 저장소(UPDATE_REPO, 빌드 때 GitHub Actions 가 채움)의 릴리스만 사용
+* 다운로드 URL 은 https://github.com/<repo>/releases/download/ 로 시작하는 것만 허용
+* 같은 릴리스의 SHA256SUMS.txt 와 해시가 일치해야만 진행 (불일치/누락 시 중단)
+* 현재보다 높은 버전일 때만 진행 (다운그레이드 차단)
+* zip 압축 해제 시 경로 이탈(zip-slip)·과대 용량 차단
+* 사용자 데이터(LimbusOverlay/, settings.json, diagnostics/)는 덮어쓰지 않음
+
+주의: 해시는 같은 릴리스에서 받으므로 '저장소/릴리스 자체가 탈취된 경우'는 막지 못한다.
+그 경우까지 확인하려면 `gh attestation verify Geodeonbar-win64.zip --repo <저장소>` 로 직접 검증할 것.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+import zipfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable, Dict, Optional, Tuple
+
+from . import UPDATE_REPO, __version__
+from .paths import _writable, app_dir
+
+ASSET_ZIP = "Geodeonbar-win64.zip"
+ASSET_SUMS = "SHA256SUMS.txt"
+MAX_API = 2 * 1024 * 1024
+MAX_SUMS = 64 * 1024
+MAX_ZIP = 400 * 1024 * 1024
+MAX_UNPACKED = 1200 * 1024 * 1024
+UA = {"User-Agent": "Geodeonbar-PC-Updater", "Accept": "application/vnd.github+json"}
+_REPO_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
+
+
+class UpdateError(Exception):
+    pass
+
+
+# 이번 실행에서 만든, 아직 '교체 스크립트에 넘기지 않은' 임시 폴더들 (종료/실패 시 바로 지우기 위해 추적)
+_ACTIVE: set = set()
+
+
+@dataclass
+class ReleaseInfo:
+    tag: str
+    notes: str
+    html_url: str
+    zip_url: str
+    sums_url: str
+
+
+# ---------------- 버전 ----------------
+def parse_version(s: str) -> Tuple[int, ...]:
+    nums = [int(x) for x in re.findall(r"\d+", s)]
+    return tuple(nums) if nums else (0,)
+
+
+def is_newer(remote: str, local: str) -> bool:
+    a, b = parse_version(remote), parse_version(local)
+    n = max(len(a), len(b))
+    return a + (0,) * (n - len(a)) > b + (0,) * (n - len(b))
+
+
+# ---------------- 네트워크 (테스트에서 교체 가능) ----------------
+def http_get(url: str, limit: int, timeout: float = 15.0) -> bytes:
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        data = r.read(limit + 1)
+    if len(data) > limit:
+        raise UpdateError("응답이 비정상적으로 큽니다.")
+    return data
+
+
+def http_download(url: str, dest: Path, limit: int, progress: Optional[Callable[[int, int], None]] = None) -> None:
+    req = urllib.request.Request(url, headers={"User-Agent": UA["User-Agent"]})
+    done = 0
+    with urllib.request.urlopen(req, timeout=30) as r, open(dest, "wb") as f:
+        total = int(r.headers.get("Content-Length") or 0)
+        if total > limit:
+            raise UpdateError("파일이 비정상적으로 큽니다.")
+        while True:
+            chunk = r.read(1 << 16)
+            if not chunk:
+                break
+            done += len(chunk)
+            if done > limit:
+                raise UpdateError("파일이 비정상적으로 큽니다.")
+            f.write(chunk)
+            if progress:
+                progress(done, total)
+
+
+# ---------------- 확인 ----------------
+def can_self_update() -> Optional[str]:
+    """자동 업데이트가 불가능한 이유(없으면 None)."""
+    if not getattr(sys, "frozen", False):
+        return "소스로 실행 중이에요. 개선된 거던바 받기는 exe 버전에서만 돼요 (소스는 git pull 로 갱신하세요)."
+    if sys.platform != "win32":
+        return "개선된 거던바 받기는 Windows 에서만 돼요."
+    if not _writable(app_dir()):
+        return "거던바 폴더에 쓸 수 없어서 바꿀 수 없어요. 바탕화면 같은 쓰기 가능한 위치로 옮겨 주세요."
+    return None
+
+
+def check_latest(repo: Optional[str] = None, current: Optional[str] = None) -> Optional[ReleaseInfo]:
+    repo = UPDATE_REPO if repo is None else repo
+    current = __version__ if current is None else current
+    if not repo or not _REPO_RE.fullmatch(repo):
+        raise UpdateError("이 exe 는 받아올 저장소가 설정되지 않은 빌드예요. (GitHub Actions 로 빌드한 exe 에서만 돼요)")
+    try:
+        data = json.loads(http_get(f"https://api.github.com/repos/{repo}/releases/latest", MAX_API))
+    except (OSError, ValueError) as e:
+        raise UpdateError(f"GitHub 에 연결하지 못했어요: {e}") from e
+
+    tag = str(data.get("tag_name", ""))
+    if not tag:
+        raise UpdateError("릴리스 정보를 읽지 못했습니다.")
+    if not is_newer(tag, current):
+        return None
+
+    prefix = f"https://github.com/{repo}/releases/download/"
+    urls = {a.get("name"): a.get("browser_download_url", "") for a in data.get("assets", [])}
+    zip_url, sums_url = urls.get(ASSET_ZIP, ""), urls.get(ASSET_SUMS, "")
+    if not zip_url or not sums_url:
+        raise UpdateError(f"릴리스에 {ASSET_ZIP} / {ASSET_SUMS} 가 없습니다.")
+    if not (zip_url.startswith(prefix) and sums_url.startswith(prefix)):
+        raise UpdateError("허용되지 않은 다운로드 주소입니다.")
+    return ReleaseInfo(tag, str(data.get("body") or ""), str(data.get("html_url") or ""), zip_url, sums_url)
+
+
+# ---------------- 다운로드 + 검증 ----------------
+def parse_sums(text: str) -> Dict[str, str]:
+    out: Dict[str, str] = {}
+    for line in text.splitlines():
+        m = re.fullmatch(r"\s*([0-9a-fA-F]{64})\s+\*?(.+?)\s*", line)
+        if m:
+            out[m.group(2)] = m.group(1).lower()
+    return out
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def safe_extract(zip_path: Path, dest: Path) -> None:
+    dest.mkdir(parents=True, exist_ok=True)
+    root = dest.resolve()
+    total = 0
+    with zipfile.ZipFile(zip_path) as z:
+        for m in z.infolist():
+            target = (root / m.filename).resolve()
+            if target != root and root not in target.parents:
+                raise UpdateError("압축 파일에 허용되지 않은 경로가 있습니다.")
+            total += m.file_size
+            if total > MAX_UNPACKED:
+                raise UpdateError("압축 해제 용량이 비정상적으로 큽니다.")
+        z.extractall(root)
+
+
+def discard(work: Path) -> None:
+    """임시 폴더(받은 zip + 풀어 둔 파일)를 지우고 추적에서 뺀다."""
+    _ACTIVE.discard(work)
+    shutil.rmtree(work, ignore_errors=True)
+
+
+def cleanup_active() -> None:
+    """프로그램 종료 시: 아직 교체에 쓰이지 않은 임시 폴더를 모두 지운다."""
+    for work in list(_ACTIVE):
+        discard(work)
+
+
+def download_and_stage(
+    info: ReleaseInfo, progress: Optional[Callable[[int, int], None]] = None
+) -> Tuple[Path, Path]:
+    """(교체할 새 파일 폴더, 정리할 임시 폴더) 를 반환. 해시 검증을 통과해야만 반환한다."""
+    work = Path(tempfile.mkdtemp(prefix="geodeonbar_update_"))
+    _ACTIVE.add(work)
+    try:
+        zpath = work / ASSET_ZIP
+        http_download(info.zip_url, zpath, MAX_ZIP, progress)
+        sums = parse_sums(http_get(info.sums_url, MAX_SUMS).decode("utf-8", "replace"))
+        expected = sums.get(ASSET_ZIP)
+        if not expected:
+            raise UpdateError("SHA256SUMS.txt 에 해당 파일의 해시가 없습니다.")
+        actual = sha256_file(zpath)
+        if actual != expected:
+            raise UpdateError(f"받은 파일의 해시가 맞지 않아서 중단했어요. (변조되었거나 받다가 깨졌을 수 있어요)\n받은 파일: {actual}\n기대값: {expected}")
+        extracted = work / "extracted"
+        safe_extract(zpath, extracted)
+        root = extracted / "Geodeonbar" if (extracted / "Geodeonbar").is_dir() else extracted
+        if not (root / "Geodeonbar.exe").is_file():
+            raise UpdateError("압축 파일에 Geodeonbar.exe 가 없습니다.")
+        return root, work
+    except BaseException:
+        discard(work)
+        raise
+
+
+def cleanup_stale(max_age_hours: float = 24.0) -> int:
+    """이전 업데이트가 비정상 종료돼 임시 폴더에 남은 찌꺼기(받은 zip, 풀어 둔 파일, 교체 스크립트) 정리."""
+    tmp = Path(tempfile.gettempdir())
+    now = time.time()
+    removed = 0
+    for pattern in ("geodeonbar_update_*", "geodeonbar_apply_*.ps1"):
+        for p in tmp.glob(pattern):
+            try:
+                if now - p.stat().st_mtime <= max_age_hours * 3600:
+                    continue
+                if p.is_dir():
+                    shutil.rmtree(p, ignore_errors=True)
+                else:
+                    p.unlink()
+                removed += 1
+            except OSError:
+                pass
+    return removed
+
+
+# ---------------- 교체 + 재시작 ----------------
+def _ps(s: str) -> str:
+    return "'" + s.replace("'", "''") + "'"
+
+
+def build_update_script(src: Path, cleanup: Path, target: Path, pid: int) -> str:
+    return "\n".join(
+        [
+            "$ErrorActionPreference = 'Continue'",
+            f"$src = {_ps(str(src))}",
+            f"$dst = {_ps(str(target))}",
+            f"$work = {_ps(str(cleanup))}",
+            f"try {{ Wait-Process -Id {int(pid)} -Timeout 60 -ErrorAction Stop }} catch {{}}",
+            "Start-Sleep -Milliseconds 500",
+            # 사용자 데이터는 덮어쓰지/지우지 않는다
+            "robocopy $src $dst /E /XD LimbusOverlay diagnostics /XF settings.json geodeonbar.log /R:5 /W:1 /NFL /NDL /NJH /NJS | Out-Null",
+            "if ($LASTEXITCODE -ge 8) {",
+            "  \"업데이트 복사 실패 (robocopy $LASTEXITCODE). 새 파일은 $src 에 있습니다.\" | Out-File -Encoding utf8 (Join-Path $dst 'update_error.txt')",
+            "} else {",
+            "  for ($i = 0; $i -lt 8 -and (Test-Path $work); $i++) {",
+            "    Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue",
+            "    if (Test-Path $work) { Start-Sleep -Seconds 1 }",
+            "  }",
+            "}",
+            "Start-Process (Join-Path $dst 'Geodeonbar.exe')",
+            "Remove-Item -Force $PSCommandPath -ErrorAction SilentlyContinue",
+            "",
+        ]
+    )
+
+
+def apply_and_restart(src: Path, cleanup: Path) -> None:
+    """현재 프로세스가 끝나길 기다렸다가 파일을 교체하고 재시작하는 PowerShell 스크립트를 띄운다."""
+    script = Path(tempfile.gettempdir()) / f"geodeonbar_apply_{os.getpid()}.ps1"
+    script.write_text(build_update_script(src, cleanup, app_dir(), os.getpid()), encoding="utf-8-sig")
+    flags = 0x08000000 | 0x00000008  # CREATE_NO_WINDOW | DETACHED_PROCESS
+    try:
+        subprocess.Popen(
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(script)],
+            creationflags=flags,
+            close_fds=True,
+        )
+    except Exception:
+        script.unlink(missing_ok=True)  # 시작 못 한 스크립트는 남기지 않는다
+        raise
+    _ACTIVE.discard(cleanup)  # 이제부터 임시 폴더 삭제는 교체 스크립트가 맡는다

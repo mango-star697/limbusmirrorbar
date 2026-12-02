@@ -1,0 +1,124 @@
+"""OCR 영역(ROI) 계산. 원본 ScreenLayoutCalculator.computeOcrRois 의 1:1 포팅.
+
+Unity 16:9 높이 기준 참조 폭(height * 16 / 9)을 중앙/좌/우 앵커에 맞춰 사용하므로
+해상도·화면비가 달라도 같은 비율로 인식 영역이 잡힌다.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from typing import List, NamedTuple
+
+
+class Rect(NamedTuple):
+    left: int
+    top: int
+    right: int
+    bottom: int
+
+    @property
+    def width(self) -> int:
+        return self.right - self.left
+
+    @property
+    def height(self) -> int:
+        return self.bottom - self.top
+
+
+@dataclass
+class OcrRois:
+    map_floor_pack: Rect
+    acquire_header: Rect
+    acquire_name: Rect
+    obs_header: Rect
+    obs_slots: List[Rect]
+    gift_list_header: Rect
+    gift_list_body: Rect
+    theme_gift_slots: List[Rect]
+    owned_tab_box: Rect
+
+    def named(self):
+        """디버그용 (이름, Rect) 목록."""
+        out = [
+            ("map_floor_pack", self.map_floor_pack),
+            ("acquire_header", self.acquire_header),
+            ("acquire_name", self.acquire_name),
+            ("obs_header", self.obs_header),
+        ]
+        out += [(f"obs_slot{i}", r) for i, r in enumerate(self.obs_slots)]
+        out += [
+            ("gift_list_header", self.gift_list_header),
+            ("gift_list_body", self.gift_list_body),
+            ("owned_tab_box", self.owned_tab_box),
+        ]
+        out += [(f"theme_slot{i}", r) for i, r in enumerate(self.theme_gift_slots)]
+        return out
+
+
+def _round(x: float) -> int:
+    # Kotlin roundToInt() 는 .5 를 올림 (파이썬 round 는 banker's rounding)
+    return int(math.floor(x + 0.5))
+
+
+def _clamp(v: int, lo: int, hi: int) -> int:
+    return max(lo, min(hi, v))
+
+
+def compute_ocr_rois(width: int, height: int, safe_left: int = 0, safe_right: int = 0) -> OcrRois:
+    w = float(width)
+    h = float(height)
+    cx = w / 2.0
+    ref_w = h * (16.0 / 9.0)
+
+    def rect(x1: float, y1: float, x2: float, y2: float) -> Rect:
+        left = _clamp(_round(x1), 0, max(width - 1, 0))
+        top = _clamp(_round(y1), 0, max(height - 1, 0))
+        right = _clamp(_round(x2), left + 1, max(width, left + 1))
+        bottom = _clamp(_round(y2), top + 1, max(height, top + 1))
+        return Rect(left, top, right, bottom)
+
+    # 1) 던전 맵 좌측 상단: 'N층 탐사 중' + '테마팩 이름'
+    map_floor_pack = rect(0, h * 0.02, safe_left + h * 0.65, h * 0.46)
+
+    # 2) 기프트 획득 팝업 헤더 / 이름 배지 (중앙 기준)
+    acquire_header = rect(cx - ref_w * 0.25, h * 0.145, cx + ref_w * 0.25, h * 0.245)
+    acquire_name = rect(cx - ref_w * 0.32, h * 0.555, cx - ref_w * 0.11, h * 0.725)
+
+    # 3) 시작 기프트 관측 화면 우측 패널 (우측 기준)
+    right_anchor = w - safe_right
+    obs_header = rect(right_anchor - h * 0.84, h * 0.135, right_anchor - h * 0.30, h * 0.225)
+    obs_slots = [
+        rect(right_anchor - h * 0.63, h * 0.235, right_anchor - h * 0.12, h * 0.305),
+        rect(right_anchor - h * 0.63, h * 0.425, right_anchor - h * 0.12, h * 0.495),
+        rect(right_anchor - h * 0.63, h * 0.615, right_anchor - h * 0.12, h * 0.685),
+    ]
+
+    # 4) 보유 E.G.O 기프트 화면
+    gift_list_header = rect(cx - ref_w * 0.20, h * 0.05, cx + ref_w * 0.35, h * 0.25)
+    gift_list_body = rect(cx - ref_w * 0.28, h * 0.21, cx + ref_w * 0.04, h * 0.36)
+
+    slot_start_x = cx + ref_w * 0.003
+    slot_start_y = h * 0.357
+    slot_size = h * 0.128
+    step_x = h * 0.148
+    step_y = h * 0.148
+    theme_slots: List[Rect] = []
+    for r in range(2):
+        for c in range(5):
+            sx = slot_start_x + c * step_x
+            sy = slot_start_y + r * step_y
+            theme_slots.append(rect(sx, sy, sx + slot_size, sy + slot_size))
+
+    owned_tab_box = rect(cx - ref_w * 0.015, h * 0.155, cx + ref_w * 0.095, h * 0.225)
+
+    return OcrRois(
+        map_floor_pack=map_floor_pack,
+        acquire_header=acquire_header,
+        acquire_name=acquire_name,
+        obs_header=obs_header,
+        obs_slots=obs_slots,
+        gift_list_header=gift_list_header,
+        gift_list_body=gift_list_body,
+        theme_gift_slots=theme_slots,
+        owned_tab_box=owned_tab_box,
+    )

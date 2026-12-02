@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+geodeonbar.log
+selftest.txt
+diagnostics/
+.pytest_cache/

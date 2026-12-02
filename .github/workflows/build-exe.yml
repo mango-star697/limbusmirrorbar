@@ -1,0 +1,98 @@
+name: build-exe
+
+# 사용법: __init__.py 의 __version__ 을 올리고 커밋 -> `git tag v0.1.1 && git push --tags`
+# 태그를 푸시하면 빌드 + 해시(SHA256SUMS.txt) + 빌드 증명(attestation) + Release 업로드까지 자동 진행.
+# 수동 실행(workflow_dispatch)은 빌드 결과를 Artifacts 로만 올린다.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write        # Release 업로드
+      id-token: write        # 빌드 증명 서명 (OIDC)
+      attestations: write    # 빌드 증명 저장
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check tag matches __version__
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path geodeonbar/__init__.py -Pattern '__version__ = "([^"]+)"').Matches[0].Groups[1].Value
+          if ("v$v" -ne "${{ github.ref_name }}") { throw "태그 ${{ github.ref_name }} 와 __version__ ($v) 가 다릅니다" }
+
+      - name: Stamp update repository into the build
+        shell: pwsh
+        run: |
+          $f = "geodeonbar/__init__.py"
+          $t = Get-Content $f -Raw -Encoding utf8
+          $t = $t -replace 'UPDATE_REPO = ""', 'UPDATE_REPO = "${{ github.repository }}"'
+          Set-Content $f $t -Encoding utf8 -NoNewline
+          Select-String -Path $f -Pattern 'UPDATE_REPO'
+
+      - name: Install
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller pytest
+
+      - name: Unit tests
+        shell: pwsh
+        run: python -m pytest -q tests
+
+      - name: Build exe
+        shell: pwsh
+        run: python -m PyInstaller --noconfirm --clean --windowed --name Geodeonbar main.py
+
+      - name: Copy data
+        shell: pwsh
+        run: Copy-Item -Recurse -Force LimbusOverlay dist/Geodeonbar/LimbusOverlay
+
+      - name: Self-test the built exe
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist/Geodeonbar/Geodeonbar.exe -ArgumentList "--selftest" -Wait -PassThru
+          if (Test-Path dist/Geodeonbar/selftest.txt) { Get-Content dist/Geodeonbar/selftest.txt }
+          if ($p.ExitCode -ne 0) { throw "selftest failed ($($p.ExitCode))" }
+
+      - name: Zip + SHA-256
+        shell: pwsh
+        run: |
+          Remove-Item dist/Geodeonbar/selftest.txt -ErrorAction SilentlyContinue
+          Remove-Item dist/Geodeonbar/geodeonbar.log -ErrorAction SilentlyContinue
+          Compress-Archive -Path dist/Geodeonbar -DestinationPath Geodeonbar-win64.zip
+          $h = (Get-FileHash Geodeonbar-win64.zip -Algorithm SHA256).Hash.ToLower()
+          "$h  Geodeonbar-win64.zip" | Out-File -Encoding ascii SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: Geodeonbar-win64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Geodeonbar-win64
+          path: |
+            Geodeonbar-win64.zip
+            SHA256SUMS.txt
+
+      - name: Attach to release (tag push)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            Geodeonbar-win64.zip
+            SHA256SUMS.txt
