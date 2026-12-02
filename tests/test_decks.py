@@ -17,22 +17,45 @@ def refs(n, start=0):
     return [PackRef(f"pack_{i:08x}", f"팩{i}") for i in range(start, start + n)]
 
 
-class FloorRules(unittest.TestCase):
-    def test_pack_kind(self):
-        self.assertEqual(D.pack_kind([1, 2, 3]), "early")
-        self.assertEqual(D.pack_kind([4, 5, 10]), "early")
-        self.assertEqual(D.pack_kind([5, 6, 15]), "any")
-        self.assertEqual(D.pack_kind([11, 12, 15]), "late")
-        self.assertEqual(D.pack_kind([]), "any")
+class SectionRules(unittest.TestCase):
+    """1~4층(순서) / 5~10층(6개) / 11층 이후(5개)."""
 
-    def test_early_cap_and_late_wait(self):
-        self.assertIsNone(D.kinds_problem(["early"] * 10))
-        self.assertEqual(D.kinds_problem(["early"] * 11), D.EARLY_FULL)
-        self.assertEqual(D.kinds_problem(["early"] * 9 + ["late"]), D.LATE_WAIT)
-        self.assertIsNone(D.kinds_problem(["early"] * 10 + ["late"]))
-        self.assertIsNone(D.kinds_problem(["early"] * 8 + ["any"] * 2 + ["late"] * 3))
-        self.assertEqual(D.kinds_problem(["any"] * 16), D.DECK_FULL)
-        self.assertIsNone(D.kinds_problem(["early"] * 10 + ["late"] * 5))
+    def test_mid_needs_four_and_caps_at_six(self):
+        pl = PackList("덱", refs(3))
+        with self.assertRaisesRegex(DeckError, "1~4층을 먼저"):
+            D.set_mid(pl, refs(2, 10))
+        pl = PackList("덱", refs(4))
+        D.set_mid(pl, refs(8, 10))  # 6개까지만
+        self.assertEqual(len(D.mid(pl)), 6)
+        self.assertEqual(len(pl.packs), 10)
+        self.assertEqual(D.late(pl), [])
+
+    def test_late_needs_ten_and_caps_at_five(self):
+        pl = PackList("덱", refs(4))
+        D.set_mid(pl, refs(5, 10))  # 6개가 안 참
+        with self.assertRaisesRegex(DeckError, "5~10층 팩 6개를 먼저"):
+            D.set_late(pl, refs(2, 30))
+        D.set_mid(pl, refs(6, 10))
+        D.set_late(pl, refs(9, 30) + refs(1, 10))  # 앞 10개에 있는 팩은 빠지고, 5개까지
+        self.assertEqual([r.id for r in D.late(pl)], [r.id for r in refs(5, 30)])
+        self.assertEqual(len(pl.packs), 15)
+
+    def test_shrinking_mid_clears_late(self):
+        pl = PackList("덱", refs(4))
+        D.set_mid(pl, refs(6, 10))
+        D.set_late(pl, refs(3, 30))
+        self.assertEqual(D.set_mid(pl, refs(6, 10)), 0)  # 그대로면 11층 이후 유지
+        self.assertEqual(len(D.late(pl)), 3)
+        self.assertEqual(D.set_mid(pl, refs(5, 10)), 3)  # 5개로 줄이면 11층 이후는 비워짐
+        self.assertEqual(D.late(pl), [])
+        self.assertEqual(len(pl.packs), 9)
+
+    def test_no_duplicates_across_sections(self):
+        pl = PackList("덱", refs(4))
+        D.set_mid(pl, refs(6, 10))
+        D.set_late(pl, refs(2, 20))
+        D.set_mid(pl, refs(5, 10) + refs(1, 20))  # 11층 이후에 있는 팩은 5~10층에 못 들어옴
+        self.assertEqual(len(D.mid(pl)), 5)
 
 
 class SlotRules(unittest.TestCase):
@@ -63,16 +86,13 @@ class SlotRules(unittest.TestCase):
         D.clear_slot(pl, 2)
         self.assertEqual(len(pl.packs), 2)
 
-    def test_pool_needs_four_and_blocks_clear(self):
-        pl = PackList("덱", refs(3))
-        with self.assertRaisesRegex(DeckError, "1~4층을 먼저"):
-            D.set_pool(pl, refs(2, 10))
+    def test_mid_dedupes_and_blocks_clear(self):
         pl = PackList("덱", refs(4))
-        D.set_pool(pl, refs(3, 10) + refs(1, 10) + refs(1, 0))  # 중복/1~4층에 있는 팩은 빠진다
-        self.assertEqual([r.id for r in D.pool(pl)], [r.id for r in refs(3, 10)])
+        D.set_mid(pl, refs(3, 10) + refs(1, 10) + refs(1, 0))  # 중복/1~4층에 있는 팩은 빠진다
+        self.assertEqual([r.id for r in D.mid(pl)], [r.id for r in refs(3, 10)])
         with self.assertRaisesRegex(DeckError, "5층 이후"):
             D.clear_slot(pl, 3)
-        D.set_pool(pl, [])
+        D.set_mid(pl, [])
         D.clear_slot(pl, 3)
         self.assertEqual(len(pl.packs), 3)
 

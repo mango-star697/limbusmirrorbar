@@ -1,4 +1,4 @@
-"""덱 메모 화면: 덱 목록(최대 15개) + 1~4층 칸 + 5층 이후 묶음 + 공유 코드 복사/붙여넣기."""
+"""덱 메모 화면: 덱 목록(최대 15개) + 1~4층 칸 + 5~10층 / 11층 이후 묶음 + 공유 코드 복사/붙여넣기."""
 from __future__ import annotations
 
 import tkinter as tk
@@ -56,23 +56,19 @@ def _bind_all(widget, seq: str, fn) -> None:
         _bind_all(c, seq, fn)
 
 
-SHORT_REASON = {D.EARLY_FULL: "10층까지 팩 가득", D.LATE_WAIT: "앞 10개를 채운 뒤", D.DECK_FULL: "15개 가득"}
-
-
 class PackPicker:
     """팩 고르는 서랍. 카드(팩 이름 + 대표 에깊 아이콘)를 눌러 고른다. 덱 메모 창 옆으로 열린다.
 
     multi=False: 누르면 바로 선택하고 닫힘 (1~4층 칸).  multi=True: 여러 개 체크 후 '선택 완료' (5층 이후).
-    base_kinds: 이미 덱에 들어 있는 팩들의 종류(decks.pack_kind) - 10층까지/11층부터 규칙을 계산하는 데 쓴다.
+    limit: 한 번에 고를 수 있는 최대 개수 (multi 일 때). 꽉 차면 나머지 카드는 잠기고 limit_text 를 알려준다.
     """
 
     def __init__(self, parent: tk.Misc, title: str, packs: list, selected_ids: set, multi: bool,
                  icons: IconCache, scale: float, on_done: Callable[[list], None], hint: str = "",
-                 base_kinds: Optional[List[str]] = None, on_close: Optional[Callable[[], None]] = None):
+                 limit: Optional[int] = None, limit_text: str = "", on_close: Optional[Callable[[], None]] = None):
         self.packs, self.multi, self.icons, self.on_done = packs, multi, icons, on_done
         self.on_close = on_close or (lambda: None)
-        self.base_kinds = list(base_kinds or [])
-        self.kinds = {p.pack_id: D.pack_kind(p.floors) for p in packs}
+        self.limit, self.limit_text = limit, limit_text
         self.selected: List[str] = [p.pack_id for p in packs if p.pack_id in selected_ids]
         self.cards: Dict[str, tk.Frame] = {}
         self.frame = f = tk.Frame(parent, bg=BG, highlightthickness=1, highlightbackground=TAN)
@@ -145,10 +141,9 @@ class PackPicker:
 
     def _reason(self, pid: str) -> Optional[str]:
         """이 팩을 지금 더 고를 수 없는 이유 (고를 수 있으면 None)."""
-        if not self.multi or pid in self.selected:
-            return None
-        cur = self.base_kinds + [self.kinds[s] for s in self.selected]
-        return D.kinds_problem(cur + [self.kinds[pid]])
+        if self.multi and self.limit is not None and pid not in self.selected and len(self.selected) >= self.limit:
+            return self.limit_text or "더 고를 수 없어요"
+        return None
 
     def _click(self, pack) -> None:
         pid = pack.pack_id
@@ -159,15 +154,6 @@ class PackPicker:
         self.notice_var.set("")
         if pid in self.selected:
             self.selected.remove(pid)
-            dropped = 0
-            while D.kinds_problem(self.base_kinds + [self.kinds[s] for s in self.selected]) == D.LATE_WAIT:
-                late = [s for s in self.selected if self.kinds[s] == "late"]
-                if not late:
-                    break
-                self.selected.remove(late[-1])
-                dropped += 1
-            if dropped:
-                self.notice_var.set(f"앞의 10개가 모자라져서 11층부터 나오는 팩 {dropped}개도 같이 뺐어요")
         else:
             why = self._reason(pid)
             if why:
@@ -190,9 +176,9 @@ class PackPicker:
                     cc.configure(bg=bg)
             card.name_lb.configure(fg=MUTED if why else TEXT)
             base = card.base_text
-            card.floor_lb.configure(text=f"{base}  ({SHORT_REASON.get(why, why)})" if why else base,
+            card.floor_lb.configure(text=f"{base}  (가득)" if why else base,
                                     fg=RED if why else MUTED)
-        self.count_var.set(f"{len(self.selected)}개 선택됨")
+        self.count_var.set(f"{len(self.selected)}/{self.limit}개 선택됨" if self.limit is not None else f"{len(self.selected)}개 선택됨")
 
     def _finish(self) -> None:
         chosen = [p for p in self.packs if p.pack_id in self.selected]  # packs.json 순서 (순서 무관 묶음이라 상관없음)
@@ -277,16 +263,21 @@ class DeckWindow:
             self.slot_btns.append(b)
             self.clear_btns.append(c)
 
-        section(right, "5층 이후 (순서 없음)", row=4, columnspan=1)
-        self.pool_var = tk.StringVar()
-        self.pool_label = ttk.Label(right, textvariable=self.pool_var, justify="left", wraplength=round(360 * scale))
-        self.pool_label.grid(row=5, column=0, sticky="w")
-        self.pool_btn = LimButton(right, "5층 이후 팩 고르기", self._pick_pool)
-        self.pool_btn.grid(row=6, column=0, sticky="ew", pady=(6, 0))
+        section(right, "5~10층 (순서 없음)", row=4, columnspan=1)
+        self.mid_var = tk.StringVar()
+        ttk.Label(right, textvariable=self.mid_var, justify="left", wraplength=round(360 * scale)).grid(row=5, column=0, sticky="w")
+        self.mid_btn = LimButton(right, "5~10층 팩 고르기", self._pick_mid)
+        self.mid_btn.grid(row=6, column=0, sticky="ew", pady=(6, 0))
 
-        section(right, "공유 코드", row=7, columnspan=1)
+        section(right, "11층 이후 (순서 없음)", row=7, columnspan=1)
+        self.late_var = tk.StringVar()
+        ttk.Label(right, textvariable=self.late_var, justify="left", wraplength=round(360 * scale)).grid(row=8, column=0, sticky="w")
+        self.late_btn = LimButton(right, "11층 이후 팩 고르기", self._pick_late)
+        self.late_btn.grid(row=9, column=0, sticky="ew", pady=(6, 0))
+
+        section(right, "공유 코드", row=10, columnspan=1)
         cf = ttk.Frame(right)
-        cf.grid(row=8, column=0, sticky="ew")
+        cf.grid(row=11, column=0, sticky="ew")
         cf.columnconfigure(0, weight=1, uniform="c")
         cf.columnconfigure(1, weight=1, uniform="c")
         LimButton(cf, "코드 복사", self._copy, accent=True).grid(row=0, column=0, sticky="ew", padx=(0, 3))
@@ -375,12 +366,20 @@ class DeckWindow:
                 b.configure(text=f" {i + 1}층   (앞 층을 먼저 고르세요)" if editing else f" {i + 1}층", state="disabled", fg=MUTED, image="")
             can_clear = bool(d) and ref is not None and i == n - 1 and len(d.packs) <= D.ORDERED
             c.configure(state="normal" if can_clear else "disabled", fg=TEXT if can_clear else MUTED)
-        pl = D.pool(d) if d else []
-        self.pool_var.set(", ".join(self._label(r) for r in pl) if pl else ("아직 고른 팩이 없어요" if editing else ""))
+        mid = D.mid(d) if d else []
+        late = D.late(d) if d else []
+        none = "아직 고른 팩이 없어요" if editing else ""
+        self.mid_var.set(", ".join(self._label(r) for r in mid) if mid else none)
+        self.late_var.set(", ".join(self._label(r) for r in late) if late else none)
         ok = editing and n >= D.ORDERED
-        self.pool_btn.configure(
+        self.mid_btn.configure(
             state="normal" if ok else "disabled", fg=TEXT if ok else MUTED,
-            text=f"5층 이후 팩 고르기 ({len(pl)}개)" if ok else "5층 이후 팩 고르기 (1~4층을 먼저 채우세요)",
+            text=f"5~10층 팩 고르기 ({len(mid)}/{D.MID_SLOTS})" if ok else "5~10층 팩 고르기 (1~4층을 먼저 채우세요)",
+        )
+        ok2 = editing and len(d.packs) >= D.MID_END
+        self.late_btn.configure(
+            state="normal" if ok2 else "disabled", fg=TEXT if ok2 else MUTED,
+            text=f"11층 이후 팩 고르기 ({len(late)}/{D.LATE_SLOTS})" if ok2 else "11층 이후 팩 고르기 (5~10층을 먼저 채우세요)",
         )
         self.win.update_idletasks()
 
@@ -477,7 +476,7 @@ class DeckWindow:
         tick()
 
     def _open_picker(self, title: str, packs: list, cur: set, multi: bool, on_done, hint: str = "",
-                     base_kinds: Optional[List[str]] = None) -> None:
+                     limit: Optional[int] = None, limit_text: str = "") -> None:
         import re
 
         w = self.win
@@ -500,7 +499,7 @@ class DeckWindow:
             self.drawer.grid(row=0, column=1, sticky="nsew")
             self._shown = True
         pk = PackPicker(self.drawer, title, packs, cur, multi, self.icons, self.scale, on_done, hint,
-                        base_kinds=base_kinds, on_close=self._close_picker)
+                        limit=limit, limit_text=limit_text, on_close=self._close_picker)
         pk.frame.place(x=0, y=0, width=self._dw, relheight=1)
         self._picker = pk
         if replacing:
@@ -552,25 +551,49 @@ class DeckWindow:
             return
         self._guard(lambda: (D.clear_slot(d, i), self.store.save(), self.refresh(), self.say(f"{i + 1}층을 비웠어요.")))
 
-    def _pick_pool(self) -> None:
+    def _pick_mid(self) -> None:
         d = self.deck
         if d is None:
             return
-        head = {r.id for r in d.packs[: D.ORDERED]}
-        cands = [p for p in self.repo.packs if any(f >= D.ORDERED + 1 for f in p.floors) and p.pack_id not in head]
-        cur = {r.id for r in D.pool(d)}
+        taken = {r.id for r in d.packs[: D.ORDERED]} | {r.id for r in D.late(d)}
+        cands = [p for p in self.repo.packs if any(D.ORDERED < f <= D.MID_END for f in p.floors) and p.pack_id not in taken]
+        cur = {r.id for r in D.mid(d)}
         # 내 데이터에 없는 팩(가져온 것)은 그대로 유지한다
-        unknown = [r for r in D.pool(d) if self._pack(r) is None]
+        unknown = [r for r in D.mid(d) if self._pack(r) is None]
 
         def done(chosen):
             refs = [D.ref_of(p) for p in chosen] + unknown
-            self._guard(lambda: (D.set_pool(d, refs), self.store.save(), self.refresh(), self.say(f"5층 이후 팩 {len(refs)}개를 골랐어요.")))
 
-        base = [D.pack_kind(self._pack(r).floors) if self._pack(r) else "any" for r in d.packs[: D.ORDERED]]
-        base += ["any"] * len(unknown)
-        self._open_picker("5층 이후 팩 고르기", cands, cur, True, done,
-                          "5층부터는 순서가 상관없어요. 먹을 팩을 모두 체크하세요.\n"
-                          "10층까지 나오는 팩은 10개까지, 11층부터 나오는 팩은 앞 10개를 채운 뒤에 고를 수 있어요.", base)
+            def go():
+                dropped = D.set_mid(d, refs)
+                self.store.save()
+                self.refresh()
+                extra = f" 6개가 안 차서 11층 이후 팩 {dropped}개는 비웠어요." if dropped else ""
+                self.say(f"5~10층 팩 {len(D.mid(d))}개를 골랐어요.{extra}")
+
+            self._guard(go)
+
+        self._open_picker("5~10층 팩 고르기", cands, cur, True, done,
+                          "순서는 상관없어요. 6개까지 고를 수 있고, 6개를 채워야 11층 이후 팩을 고를 수 있어요.",
+                          D.MID_SLOTS - len(unknown), "5~10층은 6개까지만 담을 수 있어요")
+
+    def _pick_late(self) -> None:
+        d = self.deck
+        if d is None:
+            return
+        taken = {r.id for r in d.packs[: D.MID_END]}
+        cands = [p for p in self.repo.packs if any(f > D.MID_END for f in p.floors) and p.pack_id not in taken]
+        cur = {r.id for r in D.late(d)}
+        unknown = [r for r in D.late(d) if self._pack(r) is None]
+
+        def done(chosen):
+            refs = [D.ref_of(p) for p in chosen] + unknown
+            self._guard(lambda: (D.set_late(d, refs), self.store.save(), self.refresh(),
+                                 self.say(f"11층 이후 팩 {len(D.late(d))}개를 골랐어요.")))
+
+        self._open_picker("11층 이후 팩 고르기", cands, cur, True, done,
+                          "순서는 상관없어요. 5개까지 고를 수 있어요.",
+                          D.LATE_SLOTS - len(unknown), "11층 이후는 5개까지만 담을 수 있어요")
 
     # ---------- 공유 코드 ----------
     def _copy(self) -> None:

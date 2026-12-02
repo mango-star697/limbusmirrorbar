@@ -5,8 +5,9 @@
 - 5번째부터(5층~) = 순서 없는 묶음.
 - 한 덱에 같은 팩은 한 번만.
 - 1~4층을 다 채워야 5층 이후 팩을 고를 수 있다 (코드는 순서 있는 한 줄 리스트라서, 칸 사이를 비울 수 없다).
-- 팩은 총 15개(15층)까지. 10층까지만 나오는 팩은 10개까지만 담을 수 있고,
-  11층부터 나오는 팩은 앞의 10개를 채운 뒤에만 담을 수 있다.
+- 5~10층(6개, 순서 없음)과 11층 이후(5개, 순서 없음)는 따로 고른다. 팩은 총 15개(15층)까지.
+- 11층 이후 팩은 앞의 10개(1~4층 + 5~10층)를 다 채운 뒤에만 고를 수 있다.
+  (코드는 한 줄 리스트라서 앞 10개 뒤부터가 11층 이후가 된다.)
 """
 from __future__ import annotations
 
@@ -30,12 +31,10 @@ from .sharecode import (
 
 MAX_DECKS = 15
 ORDERED = 4  # 1~4층 (순서 중요)
+MID_END = 10  # 5~10층까지는 앞 10개
 MAX_FLOOR = 15  # 덱에 담을 수 있는 팩 수 (거울 던전 15층)
-EARLY_MAX = 10  # '10층까지만' 나오는 팩의 마지막 층
-
-EARLY_FULL = "10층까지 나오는 팩은 10개까지만 담을 수 있어요"
-LATE_WAIT = "11층부터 나오는 팩은 앞의 10개를 채운 뒤에 고를 수 있어요"
-DECK_FULL = "팩은 15개까지만 담을 수 있어요"
+MID_SLOTS = MID_END - ORDERED  # 5~10층 팩 수 (6)
+LATE_SLOTS = MAX_FLOOR - MID_END  # 11층 이후 팩 수 (5)
 
 ERROR_TEXT = {
     "NOT_A_CODE": "거던바 공유 코드가 아니에요",
@@ -62,33 +61,14 @@ def ordered(pl: PackList) -> List[PackRef]:
     return pl.packs[:ORDERED]
 
 
-def pool(pl: PackList) -> List[PackRef]:
-    return pl.packs[ORDERED:]
+def mid(pl: PackList) -> List[PackRef]:
+    """5~10층 (순서 없음)"""
+    return pl.packs[ORDERED:MID_END]
 
 
-def pack_kind(floors) -> str:
-    """'early' = 10층까지만 나옴 / 'late' = 11층부터 나옴 / 'any' = 그 외(층 정보가 없는 팩 포함)."""
-    fs = list(floors or [])
-    if not fs:
-        return "any"
-    if max(fs) <= EARLY_MAX:
-        return "early"
-    if min(fs) > EARLY_MAX:
-        return "late"
-    return "any"
-
-
-def kinds_problem(kinds: List[str]) -> Optional[str]:
-    """덱 전체(1~4층 + 5층 이후)의 팩 종류 목록이 규칙에 맞는지. 어긋나면 이유를 돌려준다."""
-    if len(kinds) > MAX_FLOOR:
-        return DECK_FULL
-    early = kinds.count("early")
-    late = kinds.count("late")
-    if early > EARLY_MAX:
-        return EARLY_FULL
-    if late and len(kinds) - late < EARLY_MAX:
-        return LATE_WAIT
-    return None
+def late(pl: PackList) -> List[PackRef]:
+    """11층 이후 (순서 없음)"""
+    return pl.packs[MID_END:]
 
 
 def filled_slots(pl: PackList) -> int:
@@ -120,19 +100,39 @@ def clear_slot(pl: PackList, i: int) -> None:
     pl.packs.pop(i)
 
 
-def set_pool(pl: PackList, refs: List[PackRef]) -> None:
-    """5층 이후(순서 없음) 팩을 통째로 바꾼다."""
-    if filled_slots(pl) < ORDERED:
-        raise DeckError("1~4층을 먼저 모두 골라 주세요")
-    head = pl.packs[:ORDERED]
-    used = {r.id for r in head}
+def _dedupe(refs: List[PackRef], used: set) -> List[PackRef]:
     out: List[PackRef] = []
     for r in refs:
         if r.id in used:
             continue
         used.add(r.id)
         out.append(r)
-    pl.packs = head + out[: MAX_PACKS - ORDERED]
+    return out
+
+
+def set_mid(pl: PackList, refs: List[PackRef]) -> int:
+    """5~10층(순서 없음) 팩을 통째로 바꾼다. 6개가 안 차면 11층 이후 팩은 비운다 (줄이 밀리기 때문).
+
+    비운 11층 이후 팩 개수를 돌려준다.
+    """
+    if filled_slots(pl) < ORDERED:
+        raise DeckError("1~4층을 먼저 모두 골라 주세요")
+    head = pl.packs[:ORDERED]
+    old_late = late(pl)
+    new_mid = _dedupe(refs, {r.id for r in head} | {r.id for r in old_late})[:MID_SLOTS]
+    if len(new_mid) < MID_SLOTS:
+        pl.packs = head + new_mid
+        return len(old_late)
+    pl.packs = head + new_mid + old_late
+    return 0
+
+
+def set_late(pl: PackList, refs: List[PackRef]) -> None:
+    """11층 이후(순서 없음) 팩을 통째로 바꾼다. 앞의 10개가 모두 차 있어야 한다."""
+    if len(pl.packs) < MID_END:
+        raise DeckError("5~10층 팩 6개를 먼저 모두 골라 주세요")
+    first = pl.packs[:MID_END]
+    pl.packs = first + _dedupe(refs, {r.id for r in first})[:LATE_SLOTS]
 
 
 def normalize_refs(repo, pl: PackList) -> PackList:
