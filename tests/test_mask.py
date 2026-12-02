@@ -37,8 +37,9 @@ class MaskTests(unittest.TestCase):
         mask_overlay(f, (5000, 5000, 100, 100))
         self.assertEqual(f.image.getpixel((10, 10)), (255, 255, 255))
 
-    def test_default_shows_in_capture(self):
-        self.assertTrue(Settings().show_in_capture)
+    def test_overlay_is_not_excluded_from_capture(self):
+        """오버레이는 항상 녹화·스크린샷에 같이 찍힌다 (캡처 제외 설정은 없다)."""
+        self.assertFalse(hasattr(Settings(), "show_in_capture"))
 
 
 if __name__ == "__main__":

@@ -18,7 +18,7 @@ from .repository import PackRepository
 from .settings import Settings
 from .tracker import Action
 from .theme import BG, GOLD, MUTED, LimButton, Header, card, section, setup_style
-from .winutil import make_click_through, set_capture_exclusion
+from .winutil import make_click_through
 from .worker import Msg, Worker
 
 IS_WIN = sys.platform == "win32"
@@ -34,7 +34,6 @@ class OverlayWindow:
         self.photo = None
         self._styled = False
         self.visible = False
-        self.exclude = False  # True 면 녹화/스크린샷에서 제외
         self.rect = None  # 화면에 떠 있는 영역 (x, y, w, h)
 
     def _create(self) -> None:
@@ -71,15 +70,10 @@ class OverlayWindow:
         self.win.attributes("-topmost", True)
         self.win.update_idletasks()
         if not self._styled:
-            make_click_through(self.win, self.exclude)
+            make_click_through(self.win)
             self._styled = True
         self.rect = (x, y, img.width, img.height)
         self.visible = True
-
-    def set_exclude(self, exclude: bool) -> None:
-        self.exclude = exclude
-        if self.win is not None and self._styled:
-            set_capture_exclusion(self.win, exclude)
 
     def hide(self) -> None:
         if self.win is not None:
@@ -107,7 +101,6 @@ class App:
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         setup_style(self.root)
         self.overlay = OverlayWindow(self.root, settings.alpha)
-        self.overlay.exclude = not settings.show_in_capture
 
         self.last_action: Optional[Action] = None
         self.last_geo = None
@@ -161,9 +154,12 @@ class App:
             b.grid(row=i // 2, column=i % 2, sticky="ew", padx=3, pady=3)
             self._buttons.append(b)
 
-        section(f, "표시 설정", row=4)
+        self._settings_open = False
+        self.toggle_btn = LimButton(f, "표시 설정 ▾", self._toggle_settings)
+        self.toggle_btn.grid(row=4, column=0, columnspan=2, sticky="ew", padx=3, pady=(12, 4))
+        self._buttons.append(self.toggle_btn)
         sf = ttk.Frame(f)
-        sf.grid(row=5, column=0, columnspan=2, sticky="ew")
+        self.settings_panel = sf  # 평소에는 접어 둔다 (버튼을 눌렀을 때만 펼침)
         sf.columnconfigure(1, weight=1)
 
         def row_label(r, text):
@@ -197,11 +193,6 @@ class App:
         ys = ttk.Scale(sf, from_=0.0, to=0.85, variable=self.ypos_var, command=lambda _v: None)
         ys.grid(row=4, column=1, sticky="ew")
         ys.bind("<ButtonRelease-1>", lambda _e: self._on_pos())
-
-        self.cap_vis_var = tk.BooleanVar(value=self.settings.show_in_capture)
-        ttk.Checkbutton(
-            sf, text="녹화·스크린샷에 오버레이도 같이 나오게", variable=self.cap_vis_var, command=self._on_capture_visible
-        ).grid(row=5, column=0, columnspan=2, sticky="w", pady=(6, 0))
 
         tk.Frame(f, bg="#3b3428", height=1).grid(row=6, column=0, columnspan=2, sticky="ew", pady=(12, 8))
         lb = ttk.Label(
@@ -241,15 +232,19 @@ class App:
         self.root.geometry("")  # 내용에 맞게 창 크기 다시 계산
 
     def _mask_rect(self):
-        """캡처에 우리 오버레이가 같이 찍히는 설정일 때만, 그 영역을 인식에서 가린다."""
-        if self.settings.show_in_capture and self.overlay.visible:
-            return self.overlay.rect
-        return None
+        """오버레이는 녹화·스크린샷에 게임과 같이 찍힌다. 그 대신 인식할 때는 오버레이 자리를 가려서 읽는다."""
+        return self.overlay.rect if self.overlay.visible else None
 
-    def _on_capture_visible(self) -> None:
-        self.settings.show_in_capture = bool(self.cap_vis_var.get())
-        self.settings.save()
-        self.overlay.set_exclude(not self.settings.show_in_capture)
+    def _toggle_settings(self) -> None:
+        self._settings_open = not self._settings_open
+        if self._settings_open:
+            self.settings_panel.grid(row=5, column=0, columnspan=2, sticky="ew")
+            self.toggle_btn.configure(text="표시 설정 ▴")
+        else:
+            self.settings_panel.grid_remove()
+            self.toggle_btn.configure(text="표시 설정 ▾")
+        self.root.update_idletasks()
+        self.root.geometry("")  # 내용에 맞게 창 크기 다시 계산
 
     # ---------- 이벤트 ----------
     def _on_alpha(self, _v=None) -> None:
