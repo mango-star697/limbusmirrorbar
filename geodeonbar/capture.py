@@ -238,6 +238,25 @@ class GameGrabber:
         return Frame(img, left, top, width, height, from_window, source)
 
 
+def mask_overlay(frame: "Frame", rect) -> None:
+    """캡처된 프레임에 우리 오버레이가 같이 찍혔을 때, 그 자리를 검게 덮어 인식에 영향이 없게 한다.
+
+    rect = (x, y, w, h) 화면 좌표. 프레임이 축소돼 있으면 비율을 맞춰 계산한다.
+    """
+    from PIL import ImageDraw
+
+    ox, oy, ow, oh = rect
+    img = frame.image
+    sx = img.width / max(1, frame.width)
+    sy = img.height / max(1, frame.height)
+    x0 = max(0, round((ox - frame.left) * sx))
+    y0 = max(0, round((oy - frame.top) * sy))
+    x1 = min(img.width, round((ox + ow - frame.left) * sx))
+    y1 = min(img.height, round((oy + oh - frame.top) * sy))
+    if x1 > x0 and y1 > y0:
+        ImageDraw.Draw(img).rectangle((x0, y0, x1 - 1, y1 - 1), fill=(0, 0, 0))
+
+
 class ImageGrabber:
     """저장된 스크린샷을 프레임처럼 돌려주는 개발/테스트용 그래버."""
 

@@ -17,7 +17,8 @@ from .overlay_render import KEY, icon_size_for_height, render_overlay
 from .repository import PackRepository
 from .settings import Settings
 from .tracker import Action
-from .winutil import make_click_through
+from .theme import BG, GOLD, MUTED, LimButton, Header, card, section, setup_style
+from .winutil import make_click_through, set_capture_exclusion
 from .worker import Msg, Worker
 
 IS_WIN = sys.platform == "win32"
@@ -33,6 +34,8 @@ class OverlayWindow:
         self.photo = None
         self._styled = False
         self.visible = False
+        self.exclude = False  # True 면 녹화/스크린샷에서 제외
+        self.rect = None  # 화면에 떠 있는 영역 (x, y, w, h)
 
     def _create(self) -> None:
         w = tk.Toplevel(self.root)
@@ -68,14 +71,21 @@ class OverlayWindow:
         self.win.attributes("-topmost", True)
         self.win.update_idletasks()
         if not self._styled:
-            make_click_through(self.win)
+            make_click_through(self.win, self.exclude)
             self._styled = True
+        self.rect = (x, y, img.width, img.height)
         self.visible = True
+
+    def set_exclude(self, exclude: bool) -> None:
+        self.exclude = exclude
+        if self.win is not None and self._styled:
+            set_capture_exclusion(self.win, exclude)
 
     def hide(self) -> None:
         if self.win is not None:
             self.win.withdraw()
         self.visible = False
+        self.rect = None
 
 
 class App:
@@ -95,7 +105,9 @@ class App:
         self.root.title(f"거던바 PC {__version__}")
         self.root.resizable(False, False)
         self.root.protocol("WM_DELETE_WINDOW", self.close)
+        setup_style(self.root)
         self.overlay = OverlayWindow(self.root, settings.alpha)
+        self.overlay.exclude = not settings.show_in_capture
 
         self.last_action: Optional[Action] = None
         self.last_geo = None
@@ -105,75 +117,104 @@ class App:
         self._build_controls()
 
         self.worker = Worker(repo, ocr_factory, grabber_factory, self.out_q, settings.interval, diag_dir)
+        self.worker.mask_provider = self._mask_rect
 
     # ---------- UI 구성 ----------
     def _build_controls(self) -> None:
-        f = ttk.Frame(self.root, padding=10)
+        f = ttk.Frame(self.root, padding=(12, 8, 12, 12))
         f.grid(sticky="nsew")
         self._wrap_labels = []
+        self._buttons = []
 
         self._title_font = tkfont.Font(family="Malgun Gothic", weight="bold")
-        ttk.Label(f, text="거던바 PC", font=self._title_font).grid(row=0, column=0, columnspan=2, sticky="w")
+        self._small_font = tkfont.Font(family="Malgun Gothic")
+        self.header = Header(f, "거던바 PC", f"v{__version__}")
+        self.header.grid(row=0, column=0, columnspan=2, sticky="ew")
+
+        # 상태 카드
+        st = card(f)
+        st.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(10, 0))
         self.status_var = tk.StringVar(value="시작하는 중…")
-        lb = ttk.Label(f, textvariable=self.status_var, justify="left")
-        lb.grid(row=1, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        lb = ttk.Label(st.inner, textvariable=self.status_var, justify="left", style="Card.TLabel")
+        lb.pack(anchor="w")
         self._wrap_labels.append(lb)
         self.info_var = tk.StringVar(value="")
-        lb = ttk.Label(f, textvariable=self.info_var, justify="left", foreground="#555")
-        lb.grid(row=2, column=0, columnspan=2, sticky="w", pady=(2, 8))
+        lb = ttk.Label(st.inner, textvariable=self.info_var, justify="left", style="CardMuted.TLabel")
+        lb.pack(anchor="w", pady=(2, 0))
         self._wrap_labels.append(lb)
 
+        section(f, "기능", row=2)
+        bf = ttk.Frame(f)
+        bf.grid(row=3, column=0, columnspan=2, sticky="ew")
+        bf.columnconfigure(0, weight=1, uniform="b")
+        bf.columnconfigure(1, weight=1, uniform="b")
         btns = [
-            ("새 판 초기화", lambda: self.worker.command("reset")),
-            ("미리보기", self.preview),
-            ("JSON 다시 로드", lambda: self.worker.command("reload")),
-            ("데이터 업데이트", self._sync),
-            ("현재 화면 진단 저장", lambda: self.worker.command("diagnose")),
-            ("개선된 거던바 받기", self._update_check),
+            ("새 판 초기화", lambda: self.worker.command("reset"), False),
+            ("미리보기", self.preview, False),
+            ("JSON 다시 로드", lambda: self.worker.command("reload"), False),
+            ("데이터 업데이트", self._sync, False),
+            ("현재 화면 진단 저장", lambda: self.worker.command("diagnose"), False),
+            ("개선된 거던바 받기", self._update_check, True),
         ]
-        for i, (text, cmd) in enumerate(btns):
-            ttk.Button(f, text=text, command=cmd).grid(row=3 + i // 2, column=i % 2, sticky="ew", padx=2, pady=2)
+        for i, (text, cmd, accent) in enumerate(btns):
+            b = LimButton(bf, text, cmd, accent=accent)
+            b.grid(row=i // 2, column=i % 2, sticky="ew", padx=3, pady=3)
+            self._buttons.append(b)
 
-        ttk.Label(f, text="투명도").grid(row=6, column=0, sticky="w", pady=(8, 0))
+        section(f, "표시 설정", row=4)
+        sf = ttk.Frame(f)
+        sf.grid(row=5, column=0, columnspan=2, sticky="ew")
+        sf.columnconfigure(1, weight=1)
+
+        def row_label(r, text):
+            ttk.Label(sf, text=text).grid(row=r, column=0, sticky="w", pady=3, padx=(0, 12))
+
+        row_label(0, "투명도")
         self.alpha_var = tk.DoubleVar(value=self.settings.alpha)
-        ttk.Scale(f, from_=0.25, to=0.95, variable=self.alpha_var, command=self._on_alpha).grid(
-            row=6, column=1, sticky="ew", pady=(8, 0)
-        )
-        ttk.Label(f, text="아이콘 크기").grid(row=7, column=0, sticky="w")
+        ttk.Scale(sf, from_=0.25, to=0.95, variable=self.alpha_var, command=self._on_alpha).grid(row=0, column=1, sticky="ew")
+
+        row_label(1, "아이콘 크기")
         self.scale_var = tk.DoubleVar(value=self.settings.icon_scale)
-        sc = ttk.Scale(f, from_=0.6, to=3.0, variable=self.scale_var, command=lambda _v: None)
-        sc.grid(row=7, column=1, sticky="ew")
+        sc = ttk.Scale(sf, from_=0.6, to=3.0, variable=self.scale_var, command=lambda _v: None)
+        sc.grid(row=1, column=1, sticky="ew")
         sc.bind("<ButtonRelease-1>", self._on_scale)
 
-        ttk.Label(f, text="글자 크기").grid(row=8, column=0, sticky="w")
+        row_label(2, "글자 크기")
         self.ui_var = tk.DoubleVar(value=self.settings.ui_scale)
-        us = ttk.Scale(f, from_=0.9, to=2.6, variable=self.ui_var, command=lambda _v: None)
-        us.grid(row=8, column=1, sticky="ew")
+        us = ttk.Scale(sf, from_=0.9, to=2.6, variable=self.ui_var, command=lambda _v: None)
+        us.grid(row=2, column=1, sticky="ew")
         us.bind("<ButtonRelease-1>", self._on_ui_scale)
 
-        ttk.Label(f, text="붙는 위치").grid(row=9, column=0, sticky="w")
-        side = ttk.Frame(f)
-        side.grid(row=9, column=1, sticky="w")
+        row_label(3, "붙는 위치")
+        side = ttk.Frame(sf)
+        side.grid(row=3, column=1, sticky="w")
         self.side_var = tk.StringVar(value=self.settings.overlay_side)
         for txt, val in (("왼쪽", "left"), ("오른쪽", "right")):
-            ttk.Radiobutton(side, text=txt, value=val, variable=self.side_var, command=self._on_pos).pack(side="left", padx=(0, 8))
-        ttk.Label(f, text="세로 위치").grid(row=10, column=0, sticky="w")
+            ttk.Radiobutton(side, text=txt, value=val, variable=self.side_var, command=self._on_pos).pack(side="left", padx=(0, 10))
+
+        row_label(4, "세로 위치")
         self.ypos_var = tk.DoubleVar(value=self.settings.overlay_y)
-        ys = ttk.Scale(f, from_=0.0, to=0.85, variable=self.ypos_var, command=lambda _v: None)
-        ys.grid(row=10, column=1, sticky="ew")
+        ys = ttk.Scale(sf, from_=0.0, to=0.85, variable=self.ypos_var, command=lambda _v: None)
+        ys.grid(row=4, column=1, sticky="ew")
         ys.bind("<ButtonRelease-1>", lambda _e: self._on_pos())
 
+        self.cap_vis_var = tk.BooleanVar(value=self.settings.show_in_capture)
+        ttk.Checkbutton(
+            sf, text="녹화·스크린샷에 오버레이도 같이 나오게", variable=self.cap_vis_var, command=self._on_capture_visible
+        ).grid(row=5, column=0, columnspan=2, sticky="w", pady=(6, 0))
+
+        tk.Frame(f, bg="#3b3428", height=1).grid(row=6, column=0, columnspan=2, sticky="ew", pady=(12, 8))
         lb = ttk.Label(
             f,
-            text="※ 게임은 '창모드' 또는 '테두리 없는 창모드'로 실행하세요. (독점 전체화면에서는 오버레이가 보이지 않을 수 있어요)",
-            foreground="#555",
+            text="※ 게임은 '창모드'로 실행하는 걸 권장합니다.\n(전체 화면에서는 오버레이가 보이지 않을 수 있습니다.)",
+            style="Muted.TLabel",
             justify="left",
         )
-        lb.grid(row=11, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        lb.grid(row=7, column=0, columnspan=2, sticky="w")
         self._wrap_labels.append(lb)
         self.cap_var = tk.StringVar(value="")
-        lb = ttk.Label(f, textvariable=self.cap_var, foreground="#888", justify="left")
-        lb.grid(row=12, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        lb = ttk.Label(f, textvariable=self.cap_var, style="Muted.TLabel", justify="left")
+        lb.grid(row=8, column=0, columnspan=2, sticky="w", pady=(6, 0))
         self._wrap_labels.append(lb)
         f.columnconfigure(0, weight=1)
         f.columnconfigure(1, weight=1)
@@ -188,14 +229,27 @@ class App:
                 fo.configure(family="Malgun Gothic", size=base)
             except tk.TclError:
                 pass
-        self._title_font.configure(size=round(base * 1.35))
-        wrap = round(340 * sc)
+        self._title_font.configure(size=round(base * 1.6))
+        self._small_font.configure(size=max(8, round(base * 0.85)))
+        wrap = round(360 * sc)
         for lb in self._wrap_labels:
             lb.configure(wraplength=wrap)
-        style = ttk.Style(self.root)
-        style.configure("TButton", padding=(6, round(3 * sc)))
+        for b in self._buttons:
+            b.configure(pady=round(5 * sc), padx=round(8 * sc))
+        self.header.refresh(self._title_font, self._small_font, round(380 * sc))
         self.root.update_idletasks()
         self.root.geometry("")  # 내용에 맞게 창 크기 다시 계산
+
+    def _mask_rect(self):
+        """캡처에 우리 오버레이가 같이 찍히는 설정일 때만, 그 영역을 인식에서 가린다."""
+        if self.settings.show_in_capture and self.overlay.visible:
+            return self.overlay.rect
+        return None
+
+    def _on_capture_visible(self) -> None:
+        self.settings.show_in_capture = bool(self.cap_vis_var.get())
+        self.settings.save()
+        self.overlay.set_exclude(not self.settings.show_in_capture)
 
     # ---------- 이벤트 ----------
     def _on_alpha(self, _v=None) -> None:

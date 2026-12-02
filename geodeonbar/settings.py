@@ -15,6 +15,7 @@ class Settings:
     overlay_side: str = "left"  # 오버레이가 붙는 쪽 (left/right)
     overlay_y: float = 0.25  # 게임 화면 높이 기준 세로 위치 (0~0.85)
     hide_when_inactive: bool = True  # 게임이 맨 앞이 아니면 오버레이 숨김
+    show_in_capture: bool = True  # 녹화/스크린샷에 오버레이도 함께 찍히게 (끄면 캡처에서 제외)
     interval: float = 1.2  # 캡처/인식 주기(초)
     window_titles: List[str] = field(default_factory=lambda: ["LimbusCompany", "Limbus Company"])
     process_names: List[str] = field(default_factory=lambda: ["LimbusCompany.exe"])  # 작업 관리자의 프로세스 이름

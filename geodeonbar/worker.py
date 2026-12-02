@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Callable, Optional, Tuple
 
 from .analyzer import ScreenAnalyzer
+from .capture import mask_overlay
 from .diagnose import save_diagnostics
 from .ocr import OcrUnavailable
 from .repository import PackRepository
@@ -50,6 +51,7 @@ class Worker(threading.Thread):
         self.cmd_q: "queue.Queue[str]" = queue.Queue()
         self._halt = threading.Event()
         self.probe = None  # 게임 창 위치 확인 함수 (UI 가 주기적으로 호출)
+        self.mask_provider = None  # 캡처에 같이 찍힌 오버레이 영역(x,y,w,h) 또는 None 을 돌려주는 함수
 
     # UI 에서 호출
     def command(self, name: str) -> None:
@@ -116,6 +118,13 @@ class Worker(threading.Thread):
 
                 # ---- 캡처 + 인식 ----
                 frame = grabber.grab()
+                if frame is not None and self.mask_provider is not None:
+                    try:
+                        mr = self.mask_provider()
+                        if mr:
+                            mask_overlay(frame, mr)
+                    except Exception:  # noqa: BLE001
+                        log.exception("오버레이 가리기 실패")
                 if frame is None:
                     last_frame = None
                     act = tracker.force_hide()
