@@ -17,6 +17,24 @@ def refs(n, start=0):
     return [PackRef(f"pack_{i:08x}", f"팩{i}") for i in range(start, start + n)]
 
 
+class FloorRules(unittest.TestCase):
+    def test_pack_kind(self):
+        self.assertEqual(D.pack_kind([1, 2, 3]), "early")
+        self.assertEqual(D.pack_kind([4, 5, 10]), "early")
+        self.assertEqual(D.pack_kind([5, 6, 15]), "any")
+        self.assertEqual(D.pack_kind([11, 12, 15]), "late")
+        self.assertEqual(D.pack_kind([]), "any")
+
+    def test_early_cap_and_late_wait(self):
+        self.assertIsNone(D.kinds_problem(["early"] * 10))
+        self.assertEqual(D.kinds_problem(["early"] * 11), D.EARLY_FULL)
+        self.assertEqual(D.kinds_problem(["early"] * 9 + ["late"]), D.LATE_WAIT)
+        self.assertIsNone(D.kinds_problem(["early"] * 10 + ["late"]))
+        self.assertIsNone(D.kinds_problem(["early"] * 8 + ["any"] * 2 + ["late"] * 3))
+        self.assertEqual(D.kinds_problem(["any"] * 16), D.DECK_FULL)
+        self.assertIsNone(D.kinds_problem(["early"] * 10 + ["late"] * 5))
+
+
 class SlotRules(unittest.TestCase):
     def test_fill_in_order_and_replace(self):
         pl = PackList("덱", [])

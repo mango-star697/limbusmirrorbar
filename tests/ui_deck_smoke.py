@@ -21,39 +21,65 @@ assert w.alive()
 app.open_decks()  # 두 번 눌러도 창은 하나
 assert app._deck_win is w
 
-# ---- 진짜 PackPicker: 카드 수 = 후보 수, 누르면 선택 ----
-got = []
-cands = [p for p in repo.packs if 1 in p.floors]
-pk = deckui.PackPicker(w.win, "1층", cands, set(), False, w.icons, 1.4, got.extend)
-app.root.update()
-assert len(pk.cards) == len(cands) and cands, (len(pk.cards), len(cands))
-pk._click(cands[0]); app.root.update()
-assert got == [cands[0]]
+import time
 
-# ---- 덱 만들기 → 1~4층 → 5층 이후 ----
-w._new(); app.root.update()
+
+def pump(sec=0.4):
+    end = time.time() + sec
+    while time.time() < end:
+        app.root.update()
+        time.sleep(0.01)
+
+
+# ---- 덱 만들기 → 1~4층 (서랍이 옆으로 열렸다 닫힘) ----
+w._new(); pump(0.1)
 assert len(app.decks.decks) == 1 and w.slot_btns[0].cget("state") == "normal"
 assert w.slot_btns[1].cget("state") == "disabled" and w.pool_btn.cget("state") == "disabled"
-
-
-class StubPicker:
-    """고르는 창 대신, 후보 중 처음 몇 개를 바로 고른 것처럼 동작."""
-    last = None
-    def __init__(self, owner, title, packs, selected_ids, multi, icons, scale, on_done, hint=""):
-        StubPicker.last = (title, packs, multi)
-        on_done(packs[:3] if multi else packs[:1])
-
-
-deckui.PackPicker = StubPicker
-for i in range(4):
-    w._pick_slot(i); app.root.update()
+base_w = w.win.winfo_width()
 deck = app.decks.decks[0]
+for i in range(4):
+    w._pick_slot(i); pump(0.5)
+    pk = w._picker
+    assert pk is not None and all(i + 1 in p.floors for p in pk.packs), "그 층에 나오는 팩만 보여야 함"
+    assert w.win.winfo_width() >= base_w + 300, ("서랍이 열려야 함", w.win.winfo_width(), base_w)
+    pk._click(pk.packs[0]); pump(0.5)
+    assert w._picker is None and w.win.winfo_width() == w.win.winfo_reqwidth(), ("서랍이 닫혀야 함", w.win.winfo_width(), w.win.winfo_reqwidth())
 assert len(deck.packs) == 4, deck.packs
-for i in range(4):  # 각 층에는 그 층에 나올 수 있는 팩만 들어간다
+for i in range(4):
     assert i + 1 in repo.get_pack_by_id(deck.packs[i].id).floors, (i, deck.packs[i])
-assert w.pool_btn.cget("state") == "normal"
-w._pick_pool(); app.root.update()
-assert StubPicker.last[2] is True and len(deck.packs) == 7, len(deck.packs)
+
+# ---- 열려 있는 서랍을 다른 팩 고르기로 바꾸기 / 닫기 버튼 / 덱을 바꾸면 닫힘 ----
+w._pick_slot(0); pump(0.5)
+first = w._picker
+w._pick_pool(); pump(0.1)
+assert w._picker is not first and w._picker.multi
+assert w.win.winfo_width() >= base_w + 300
+w._close_picker(); pump(0.5)
+assert w._picker is None and w.win.winfo_width() == w.win.winfo_reqwidth()
+
+# ---- 5층 이후: 10층까지 팩은 10개까지, 11층부터 팩은 앞 10개를 채운 뒤에 ----
+w._pick_pool(); pump(0.5)
+pk = w._picker
+kinds = {p.pack_id: D.pack_kind(p.floors) for p in pk.packs}
+early = [p for p in pk.packs if kinds[p.pack_id] == "early"]
+late = [p for p in pk.packs if kinds[p.pack_id] == "late"]
+assert len(early) > 7 and late, (len(early), len(late))
+pk._click(late[0]); pump(0.05)
+assert late[0].pack_id not in pk.selected and "10개" in pk.notice_var.get(), "앞 10개 전에는 11층 팩을 못 고름"
+for p in early[:6]:
+    pk._click(p)
+assert len(pk.selected) == 6
+pk._click(early[6]); pump(0.05)
+assert early[6].pack_id not in pk.selected and "10개까지" in pk.notice_var.get(), "10층까지 팩은 10개(1~4층 포함)까지"
+assert pk._reason(early[6].pack_id) is not None and pk._reason(late[0].pack_id) is None
+pk._click(late[0]); pump(0.05)
+assert late[0].pack_id in pk.selected, "앞 10개가 차면 11층 팩 선택 가능"
+pk._click(early[0]); pump(0.05)  # 앞 10개가 깨지면 11층 팩도 같이 빠짐
+assert late[0].pack_id not in pk.selected and "같이 뺐어요" in pk.notice_var.get()
+pk._click(early[0]); pk._click(late[0]); pump(0.05)
+assert late[0].pack_id in pk.selected
+pk._finish(); pump(0.5)
+assert w._picker is None and len(deck.packs) == 4 + 7, len(deck.packs)
 assert w.clear_btns[3].cget("state") == "disabled"  # 5층 이후가 있으면 4층은 못 비운다
 
 # ---- 이름 바꾸기 / 코드 복사 → 붙여넣기 ----

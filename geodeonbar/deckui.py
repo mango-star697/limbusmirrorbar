@@ -56,36 +56,45 @@ def _bind_all(widget, seq: str, fn) -> None:
         _bind_all(c, seq, fn)
 
 
+SHORT_REASON = {D.EARLY_FULL: "10층까지 팩 가득", D.LATE_WAIT: "앞 10개를 채운 뒤", D.DECK_FULL: "15개 가득"}
+
+
 class PackPicker:
-    """팩 고르는 창. 카드(팩 이름 + 대표 에깊 아이콘)를 눌러 고른다.
+    """팩 고르는 서랍. 카드(팩 이름 + 대표 에깊 아이콘)를 눌러 고른다. 덱 메모 창 옆으로 열린다.
 
     multi=False: 누르면 바로 선택하고 닫힘 (1~4층 칸).  multi=True: 여러 개 체크 후 '선택 완료' (5층 이후).
+    base_kinds: 이미 덱에 들어 있는 팩들의 종류(decks.pack_kind) - 10층까지/11층부터 규칙을 계산하는 데 쓴다.
     """
 
-    def __init__(self, owner: tk.Misc, title: str, packs: list, selected_ids: set, multi: bool,
-                 icons: IconCache, scale: float, on_done: Callable[[list], None], hint: str = ""):
+    def __init__(self, parent: tk.Misc, title: str, packs: list, selected_ids: set, multi: bool,
+                 icons: IconCache, scale: float, on_done: Callable[[list], None], hint: str = "",
+                 base_kinds: Optional[List[str]] = None, on_close: Optional[Callable[[], None]] = None):
         self.packs, self.multi, self.icons, self.on_done = packs, multi, icons, on_done
+        self.on_close = on_close or (lambda: None)
+        self.base_kinds = list(base_kinds or [])
+        self.kinds = {p.pack_id: D.pack_kind(p.floors) for p in packs}
         self.selected: List[str] = [p.pack_id for p in packs if p.pack_id in selected_ids]
         self.cards: Dict[str, tk.Frame] = {}
-        w = tk.Toplevel(owner)
-        self.win = w
-        w.title(title)
-        w.configure(bg=BG)
-        w.transient(owner)
-        sw, sh = w.winfo_screenwidth(), w.winfo_screenheight()
-        w.geometry(f"{min(round(620 * scale), sw - 80)}x{min(round(620 * scale), sh - 120)}")
-        w.minsize(round(380 * scale), round(300 * scale))
+        self.frame = f = tk.Frame(parent, bg=BG, highlightthickness=1, highlightbackground=TAN)
 
-        head = ttk.Frame(w, padding=(12, 10, 12, 4))
+        head = ttk.Frame(f, padding=(12, 10, 12, 4))
         head.pack(fill="x")
         ttk.Label(head, text=title, style="Section.TLabel").pack(anchor="w")
         if hint:
-            ttk.Label(head, text=hint, style="Muted.TLabel", wraplength=round(560 * scale), justify="left").pack(anchor="w")
+            ttk.Label(head, text=hint, style="Muted.TLabel", wraplength=round(400 * scale), justify="left").pack(anchor="w")
         self.count_var = tk.StringVar()
         if multi:
             ttk.Label(head, textvariable=self.count_var, style="Muted.TLabel").pack(anchor="w", pady=(2, 0))
+        self.notice_var = tk.StringVar()
+        ttk.Label(head, textvariable=self.notice_var, foreground=RED, wraplength=round(400 * scale), justify="left").pack(anchor="w")
 
-        body = ttk.Frame(w)
+        foot = ttk.Frame(f, padding=(12, 6, 12, 10))
+        foot.pack(side="bottom", fill="x")
+        if multi:
+            LimButton(foot, "선택 완료", self._finish, accent=True).pack(side="right", padx=(6, 0))
+        LimButton(foot, "닫기", self.on_close).pack(side="right")
+
+        body = ttk.Frame(f)
         body.pack(fill="both", expand=True, padx=(12, 0))
         self.canvas = tk.Canvas(body, bg=BG, highlightthickness=0, bd=0)
         sb = ttk.Scrollbar(body, orient="vertical", command=self.canvas.yview)
@@ -96,7 +105,6 @@ class PackPicker:
         self._win_id = self.canvas.create_window((0, 0), window=self.inner, anchor="nw")
         self.inner.bind("<Configure>", lambda _e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
         self.canvas.bind("<Configure>", lambda e: self.canvas.itemconfigure(self._win_id, width=e.width))
-        w.bind("<MouseWheel>", lambda e: self.canvas.yview_scroll(-1 if e.delta > 0 else 1, "units"))
 
         self.cols = 2
         for c in range(self.cols):
@@ -107,18 +115,20 @@ class PackPicker:
             card = self._make_card(p, scale)
             card.grid(row=k // self.cols, column=k % self.cols, sticky="nsew", padx=(0, 8), pady=(0, 8))
             self.cards[p.pack_id] = card
+        _bind_all(f, "<MouseWheel>", lambda e: self.canvas.yview_scroll(-1 if e.delta > 0 else 1, "units"))
         self._refresh_cards()
 
-        foot = ttk.Frame(w, padding=(12, 6, 12, 10))
-        foot.pack(fill="x")
-        if multi:
-            LimButton(foot, "선택 완료", self._finish, accent=True).pack(side="right", padx=(6, 0))
-        LimButton(foot, "닫기", w.destroy).pack(side="right")
+    def destroy(self) -> None:
+        try:
+            self.frame.destroy()
+        except tk.TclError:
+            pass
 
     def _make_card(self, pack, scale: float) -> tk.Frame:
         f = tk.Frame(self.inner, bg=PANEL2, highlightthickness=1, highlightbackground=TAN, cursor="hand2")
-        tk.Label(f, text=pack.pack_name, bg=PANEL2, fg=TEXT, anchor="w", justify="left",
-                 wraplength=round(230 * scale)).pack(fill="x", padx=8, pady=(6, 2))
+        f.name_lb = tk.Label(f, text=pack.pack_name, bg=PANEL2, fg=TEXT, anchor="w", justify="left",
+                             wraplength=round(170 * scale))
+        f.name_lb.pack(fill="x", padx=8, pady=(6, 2))
         row = tk.Frame(f, bg=PANEL2)
         row.pack(fill="x", padx=8)
         for g in pack.gifts[:3]:
@@ -127,36 +137,66 @@ class PackPicker:
                 lb = tk.Label(row, image=ph, bg=PANEL2)
                 lb.image = ph  # type: ignore[attr-defined]
                 lb.pack(side="left", padx=(0, 4))
-        tk.Label(f, text=floors_text(pack.floors), bg=PANEL2, fg=MUTED, anchor="w").pack(fill="x", padx=8, pady=(2, 6))
+        f.base_text = floors_text(pack.floors)
+        f.floor_lb = tk.Label(f, text=f.base_text, bg=PANEL2, fg=MUTED, anchor="w")
+        f.floor_lb.pack(fill="x", padx=8, pady=(2, 6))
         _bind_all(f, "<Button-1>", lambda _e, p=pack: self._click(p))
         return f
 
+    def _reason(self, pid: str) -> Optional[str]:
+        """이 팩을 지금 더 고를 수 없는 이유 (고를 수 있으면 None)."""
+        if not self.multi or pid in self.selected:
+            return None
+        cur = self.base_kinds + [self.kinds[s] for s in self.selected]
+        return D.kinds_problem(cur + [self.kinds[pid]])
+
     def _click(self, pack) -> None:
+        pid = pack.pack_id
         if not self.multi:
-            self.win.destroy()
+            self.on_close()
             self.on_done([pack])
             return
-        if pack.pack_id in self.selected:
-            self.selected.remove(pack.pack_id)
+        self.notice_var.set("")
+        if pid in self.selected:
+            self.selected.remove(pid)
+            dropped = 0
+            while D.kinds_problem(self.base_kinds + [self.kinds[s] for s in self.selected]) == D.LATE_WAIT:
+                late = [s for s in self.selected if self.kinds[s] == "late"]
+                if not late:
+                    break
+                self.selected.remove(late[-1])
+                dropped += 1
+            if dropped:
+                self.notice_var.set(f"앞의 10개가 모자라져서 11층부터 나오는 팩 {dropped}개도 같이 뺐어요")
         else:
-            self.selected.append(pack.pack_id)
+            why = self._reason(pid)
+            if why:
+                self.notice_var.set(why)
+                return
+            self.selected.append(pid)
         self._refresh_cards()
 
     def _refresh_cards(self) -> None:
         for pid, card in self.cards.items():
             on = pid in self.selected
-            card.configure(highlightbackground=GOLD if on else TAN, highlightthickness=2 if on else 1)
+            why = self._reason(pid)
+            card.configure(highlightbackground=GOLD if on else TAN, highlightthickness=2 if on else 1,
+                           cursor="arrow" if why else "hand2")
             bg = HOVER if on else PANEL2
             card.configure(bg=bg)
             for c in card.winfo_children():
                 c.configure(bg=bg)
                 for cc in c.winfo_children():
                     cc.configure(bg=bg)
+            card.name_lb.configure(fg=MUTED if why else TEXT)
+            base = card.base_text
+            card.floor_lb.configure(text=f"{base}  ({SHORT_REASON.get(why, why)})" if why else base,
+                                    fg=RED if why else MUTED)
         self.count_var.set(f"{len(self.selected)}개 선택됨")
 
     def _finish(self) -> None:
         chosen = [p for p in self.packs if p.pack_id in self.selected]  # packs.json 순서 (순서 무관 묶음이라 상관없음)
-        self.win.destroy()
+        self.on_close()
         self.on_done(chosen)
 
 
@@ -176,7 +216,17 @@ class DeckWindow:
         w.resizable(False, False)
 
         root = ttk.Frame(w, padding=12)
-        root.grid(sticky="nsew")
+        root.grid(row=0, column=0, sticky="nsew")
+        # 팩 고르는 서랍: 평소엔 숨겨 두었다가, 열면 창이 오른쪽으로 늘어나면서 보인다
+        w.columnconfigure(1, weight=1)
+        w.rowconfigure(0, weight=1)
+        self.drawer = tk.Frame(w, bg=BG)
+        self._picker: Optional[PackPicker] = None
+        self._leaving: Optional[PackPicker] = None  # 닫히는 중인 서랍
+        self._shown = False  # 서랍이 (열리는 중이거나) 열려 있음
+        self._anim = None
+        self._w0 = self._h0 = self._dw = 0
+        w.bind("<Escape>", lambda _e: self._close_picker())
 
         # ---- 왼쪽: 덱 목록 ----
         left = ttk.Frame(root)
@@ -268,6 +318,7 @@ class DeckWindow:
 
     def close(self) -> None:
         self._commit_name()
+        self._cancel_anim()
         self.win.destroy()
         if self.on_close:
             self.on_close()
@@ -344,6 +395,7 @@ class DeckWindow:
     def _on_select(self, _e=None) -> None:
         sel = self.listbox.curselection()
         if sel and sel[0] != self.store.selected:
+            self._close_picker()
             self._commit_name()
             self.store.selected = sel[0]
             self.store.save()
@@ -357,6 +409,7 @@ class DeckWindow:
             self.say(str(e), error=True)
 
     def _new(self) -> None:
+        self._close_picker()
         self._commit_name()
 
         def go():
@@ -371,6 +424,7 @@ class DeckWindow:
     def _dup(self) -> None:
         if self.idx is None:
             return
+        self._close_picker()
         self._commit_name()
 
         def go():
@@ -386,10 +440,94 @@ class DeckWindow:
         from tkinter import messagebox
 
         name = self.deck.name
+        self._close_picker()
         if messagebox.askyesno("덱 삭제", f"'{name}' 덱을 지울까요?\n(되돌릴 수 없어요)", parent=self.win):
             self.store.delete(self.idx)
             self.refresh()
             self.say(f"'{name}' 덱을 지웠어요.")
+
+    # ---------- 팩 고르는 서랍 ----------
+    def _cancel_anim(self) -> None:
+        if self._anim is not None:
+            try:
+                self.win.after_cancel(self._anim)
+            except tk.TclError:
+                pass
+            self._anim = None
+
+    def _slide(self, start: int, end: int, finish=None) -> None:
+        """창 너비를 start -> end 로 부드럽게 바꾼다 (서랍이 스르륵 열리고 닫히는 느낌)."""
+        self._cancel_anim()
+        steps = 10
+        state = {"t": 0}
+
+        def tick():
+            if not self.alive():
+                return
+            state["t"] += 1
+            k = 1 - (1 - state["t"] / steps) ** 3  # ease-out
+            self.win.geometry(f"{round(start + (end - start) * k)}x{self._h0}")
+            if state["t"] < steps:
+                self._anim = self.win.after(14, tick)
+            else:
+                self._anim = None
+                if finish:
+                    finish()
+
+        tick()
+
+    def _open_picker(self, title: str, packs: list, cur: set, multi: bool, on_done, hint: str = "",
+                     base_kinds: Optional[List[str]] = None) -> None:
+        import re
+
+        w = self.win
+        self._cancel_anim()
+        replacing = self._shown
+        for old in (self._picker, self._leaving):
+            if old is not None:
+                old.destroy()
+        self._picker = self._leaving = None
+        if not replacing:
+            w.update_idletasks()
+            m = re.match(r"(\d+)x(\d+)\+(-?\d+)\+(-?\d+)", w.geometry())
+            gw, gh, gx, gy = (int(v) for v in m.groups()) if m else (w.winfo_width(), w.winfo_height(), w.winfo_x(), w.winfo_y())
+            self._w0, self._h0 = gw, max(gh, round(430 * self.scale))
+            sw = w.winfo_screenwidth()
+            self._dw = max(360, min(round(450 * self.scale), sw - self._w0 - 20))
+            if gx + self._w0 + self._dw > sw:  # 화면 밖으로 나가면 창을 왼쪽으로 옮긴다
+                gx = max(0, sw - self._w0 - self._dw - 10)
+            w.geometry(f"{self._w0}x{self._h0}+{gx}+{gy}")
+            self.drawer.grid(row=0, column=1, sticky="nsew")
+            self._shown = True
+        pk = PackPicker(self.drawer, title, packs, cur, multi, self.icons, self.scale, on_done, hint,
+                        base_kinds=base_kinds, on_close=self._close_picker)
+        pk.frame.place(x=0, y=0, width=self._dw, relheight=1)
+        self._picker = pk
+        if replacing:
+            w.geometry(f"{self._w0 + self._dw}x{self._h0}")
+        else:
+            self._slide(self._w0, self._w0 + self._dw)
+
+    def _close_picker(self, animate: bool = True) -> None:
+        pk = self._picker
+        if pk is None:
+            return
+        self._cancel_anim()
+        self._picker = None
+        self._leaving = pk
+
+        def fin():
+            pk.destroy()
+            self._leaving = None
+            self._shown = False
+            if self.alive():
+                self.drawer.grid_remove()
+                self.win.geometry("")  # 내용에 맞게 다시 줄인다
+
+        if animate and self.alive():
+            self._slide(self.win.winfo_width(), self._w0, fin)
+        else:
+            fin()
 
     # ---------- 팩 고르기 ----------
     def _pick_slot(self, i: int) -> None:
@@ -406,7 +544,7 @@ class DeckWindow:
                 self._guard(lambda: (D.set_slot(d, i, D.ref_of(chosen[0])), self.store.save(), self.refresh(), self.say(f"{floor}층: {chosen[0].pack_name}")))
 
         hint = "이 층에 나올 수 있는 팩만 보여요." if cands else "이 층에 나올 수 있는 팩이 데이터에 없어요."
-        PackPicker(self.win, f"{floor}층 팩 고르기", cands, cur, False, self.icons, self.scale, done, hint)
+        self._open_picker(f"{floor}층 팩 고르기", cands, cur, False, done, hint)
 
     def _clear_slot(self, i: int) -> None:
         d = self.deck
@@ -428,8 +566,11 @@ class DeckWindow:
             refs = [D.ref_of(p) for p in chosen] + unknown
             self._guard(lambda: (D.set_pool(d, refs), self.store.save(), self.refresh(), self.say(f"5층 이후 팩 {len(refs)}개를 골랐어요.")))
 
-        PackPicker(self.win, "5층 이후 팩 고르기", cands, cur, True, self.icons, self.scale, done,
-                   "5층부터는 순서가 상관없어요. 먹을 팩을 모두 체크하세요.")
+        base = [D.pack_kind(self._pack(r).floors) if self._pack(r) else "any" for r in d.packs[: D.ORDERED]]
+        base += ["any"] * len(unknown)
+        self._open_picker("5층 이후 팩 고르기", cands, cur, True, done,
+                          "5층부터는 순서가 상관없어요. 먹을 팩을 모두 체크하세요.\n"
+                          "10층까지 나오는 팩은 10개까지, 11층부터 나오는 팩은 앞 10개를 채운 뒤에 고를 수 있어요.", base)
 
     # ---------- 공유 코드 ----------
     def _copy(self) -> None:
@@ -453,6 +594,7 @@ class DeckWindow:
         except tk.TclError:
             self.say("클립보드가 비어 있어요. 코드를 복사한 뒤 눌러 주세요.", error=True)
             return
+        self._close_picker()
         self._commit_name()
         try:
             idx = self.store.import_code(raw, self.repo)

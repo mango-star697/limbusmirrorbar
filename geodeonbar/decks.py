@@ -5,6 +5,8 @@
 - 5번째부터(5층~) = 순서 없는 묶음.
 - 한 덱에 같은 팩은 한 번만.
 - 1~4층을 다 채워야 5층 이후 팩을 고를 수 있다 (코드는 순서 있는 한 줄 리스트라서, 칸 사이를 비울 수 없다).
+- 팩은 총 15개(15층)까지. 10층까지만 나오는 팩은 10개까지만 담을 수 있고,
+  11층부터 나오는 팩은 앞의 10개를 채운 뒤에만 담을 수 있다.
 """
 from __future__ import annotations
 
@@ -28,6 +30,12 @@ from .sharecode import (
 
 MAX_DECKS = 15
 ORDERED = 4  # 1~4층 (순서 중요)
+MAX_FLOOR = 15  # 덱에 담을 수 있는 팩 수 (거울 던전 15층)
+EARLY_MAX = 10  # '10층까지만' 나오는 팩의 마지막 층
+
+EARLY_FULL = "10층까지 나오는 팩은 10개까지만 담을 수 있어요"
+LATE_WAIT = "11층부터 나오는 팩은 앞의 10개를 채운 뒤에 고를 수 있어요"
+DECK_FULL = "팩은 15개까지만 담을 수 있어요"
 
 ERROR_TEXT = {
     "NOT_A_CODE": "거던바 공유 코드가 아니에요",
@@ -56,6 +64,31 @@ def ordered(pl: PackList) -> List[PackRef]:
 
 def pool(pl: PackList) -> List[PackRef]:
     return pl.packs[ORDERED:]
+
+
+def pack_kind(floors) -> str:
+    """'early' = 10층까지만 나옴 / 'late' = 11층부터 나옴 / 'any' = 그 외(층 정보가 없는 팩 포함)."""
+    fs = list(floors or [])
+    if not fs:
+        return "any"
+    if max(fs) <= EARLY_MAX:
+        return "early"
+    if min(fs) > EARLY_MAX:
+        return "late"
+    return "any"
+
+
+def kinds_problem(kinds: List[str]) -> Optional[str]:
+    """덱 전체(1~4층 + 5층 이후)의 팩 종류 목록이 규칙에 맞는지. 어긋나면 이유를 돌려준다."""
+    if len(kinds) > MAX_FLOOR:
+        return DECK_FULL
+    early = kinds.count("early")
+    late = kinds.count("late")
+    if early > EARLY_MAX:
+        return EARLY_FULL
+    if late and len(kinds) - late < EARLY_MAX:
+        return LATE_WAIT
+    return None
 
 
 def filled_slots(pl: PackList) -> int:
