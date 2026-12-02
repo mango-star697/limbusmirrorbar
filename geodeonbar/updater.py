@@ -235,25 +235,40 @@ def _ps(s: str) -> str:
 
 
 def build_update_script(src: Path, cleanup: Path, target: Path, pid: int) -> str:
+    pid = int(pid)
     return "\n".join(
         [
             "$ErrorActionPreference = 'Continue'",
             f"$src = {_ps(str(src))}",
             f"$dst = {_ps(str(target))}",
             f"$work = {_ps(str(cleanup))}",
-            f"try {{ Wait-Process -Id {int(pid)} -Timeout 60 -ErrorAction Stop }} catch {{}}",
-            "Start-Sleep -Milliseconds 500",
+            "$log = Join-Path $dst 'update_log.txt'",
+            "$err = Join-Path $dst 'update_error.txt'",
+            "function L($m) { ('{0:HH:mm:ss} {1}' -f (Get-Date), $m) | Out-File -Append -Encoding utf8 $log }",
+            "'' | Out-File -Encoding utf8 $log",
+            f"L \"시작: 기다릴 프로세스 {pid} / 새 파일 $src / 바꿀 곳 $dst\"",
+            f"try {{ Wait-Process -Id {pid} -Timeout 60 -ErrorAction Stop }} catch {{}}",
+            f"if (Get-Process -Id {pid} -ErrorAction SilentlyContinue) {{ L '아직 안 꺼져서 강제 종료'; Stop-Process -Id {pid} -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1 }}",
+            "$exe = Join-Path $dst 'Geodeonbar.exe'",
+            # exe 가 완전히 풀릴 때까지(백신 검사 등 포함) 최대 30초 기다린다
+            "$i = 0",
+            "for (; $i -lt 30; $i++) { try { $fs = [IO.File]::Open($exe, 'Open', 'ReadWrite', 'None'); $fs.Close(); break } catch { Start-Sleep -Seconds 1 } }",
+            "L \"exe 잠금 대기 $i 초\"",
             # 사용자 데이터는 덮어쓰지/지우지 않는다
-            "robocopy $src $dst /E /XD LimbusOverlay diagnostics /XF settings.json geodeonbar.log /R:5 /W:1 /NFL /NDL /NJH /NJS | Out-Null",
-            "if ($LASTEXITCODE -ge 8) {",
-            "  \"업데이트 복사 실패 (robocopy $LASTEXITCODE). 새 파일은 $src 에 있습니다.\" | Out-File -Encoding utf8 (Join-Path $dst 'update_error.txt')",
+            "$out = robocopy $src $dst /E /XD LimbusOverlay diagnostics /XF settings.json geodeonbar.log update_log.txt update_error.txt /R:5 /W:1 /NFL /NDL /NJH",
+            "$code = $LASTEXITCODE",
+            "L \"robocopy 종료코드 $code\"",
+            "$out | Out-File -Append -Encoding utf8 $log",
+            "if ($code -ge 8) {",
+            "  \"바꾸기에 실패했어요 (robocopy $code). 새 파일은 $src 에 있어요. 자세한 내용은 update_log.txt\" | Out-File -Encoding utf8 $err",
             "} else {",
-            "  for ($i = 0; $i -lt 8 -and (Test-Path $work); $i++) {",
+            "  Remove-Item -Force $err -ErrorAction SilentlyContinue",
+            "  for ($j = 0; $j -lt 8 -and (Test-Path $work); $j++) {",
             "    Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue",
             "    if (Test-Path $work) { Start-Sleep -Seconds 1 }",
             "  }",
             "}",
-            "Start-Process (Join-Path $dst 'Geodeonbar.exe')",
+            "Start-Process $exe",
             "Remove-Item -Force $PSCommandPath -ErrorAction SilentlyContinue",
             "",
         ]

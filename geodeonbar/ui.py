@@ -12,6 +12,7 @@ from typing import Callable, Optional
 from PIL import ImageTk
 
 from . import __version__, updater
+from .paths import app_dir
 from .overlay_render import KEY, icon_size_for_height, render_overlay
 from .repository import PackRepository
 from .settings import Settings
@@ -384,6 +385,12 @@ class App:
     def run(self) -> None:
         try:
             updater.cleanup_stale()  # 예전 업데이트 찌꺼기 정리
+        except Exception:  # noqa: BLE001
+            pass
+        try:  # 지난 번 바꾸기가 실패했다면 이유를 알려 준다
+            ef = app_dir() / "update_error.txt"
+            if ef.is_file():
+                self.info_var.set(ef.read_text(encoding="utf-8-sig", errors="replace").strip()[:300])
         except Exception:  # noqa: BLE001
             pass
         self.worker.start()
