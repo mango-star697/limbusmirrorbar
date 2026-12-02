@@ -1,7 +1,7 @@
 # 거던바 PC (Geodeonbar PC)
 
 림버스 컴퍼니 거울 던전에서 **테마팩별 고유 에고기프트를 이미 먹었는지** 게임 화면 위에 띄워 주는 오버레이의 **Windows PC 버전 포팅**입니다.
-원작: [dbsyhz/Geodeonbar](https://github.com/dbsyhz/Geodeonbar) (안드로이드 앱). 인식 로직·데이터(packs.json, 아이콘)는 기존 앱의 것을 그대로 가져왔습니다.
+원 개발자 : [dbsyhz/Geodeonbar](https://github.com/dbsyhz/Geodeonbar) (안드로이드 앱). 인식 로직·데이터(packs.json, 아이콘)는 기존 앱의 것을 그대로 가져왔습니다.
 
 ## 사용법
 1. `Geodeonbar.exe` 실행 (작은 컨트롤 창이 뜹니다)
