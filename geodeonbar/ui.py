@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import queue
 import sys
+from pathlib import Path
 import threading
 import tkinter as tk
 import tkinter.font as tkfont
@@ -13,6 +14,8 @@ from PIL import ImageTk
 
 from . import __version__, updater
 from .paths import app_dir
+from .decks import DeckStore
+from .deckui import DeckWindow
 from .overlay_render import KEY, icon_size_for_height, render_overlay
 from .repository import PackRepository
 from .settings import Settings
@@ -111,6 +114,8 @@ class App:
 
         self.worker = Worker(repo, ocr_factory, grabber_factory, self.out_q, settings.interval, diag_dir)
         self.worker.mask_provider = self._mask_rect
+        self.decks = DeckStore(Path(settings.path).parent / "decks.json")
+        self._deck_win: Optional[DeckWindow] = None
 
     # ---------- UI 구성 ----------
     def _build_controls(self) -> None:
@@ -153,6 +158,10 @@ class App:
             b = LimButton(bf, text, cmd, accent=accent)
             b.grid(row=i // 2, column=i % 2, sticky="ew", padx=3, pady=3)
             self._buttons.append(b)
+
+        deck_btn = LimButton(bf, "덱 메모 · 공유 코드", self.open_decks, accent=True)
+        deck_btn.grid(row=3, column=0, columnspan=2, sticky="ew", padx=3, pady=3)
+        self._buttons.append(deck_btn)
 
         self._settings_open = False
         self.toggle_btn = LimButton(f, "표시 설정 ▾", self._toggle_settings)
@@ -230,6 +239,16 @@ class App:
         self.header.refresh(self._title_font, self._small_font, round(380 * sc))
         self.root.update_idletasks()
         self.root.geometry("")  # 내용에 맞게 창 크기 다시 계산
+
+    def open_decks(self) -> None:
+        """덱 메모 창 (이미 열려 있으면 앞으로 가져온다)."""
+        if self._deck_win is not None and self._deck_win.alive():
+            self._deck_win.focus()
+            return
+        self._deck_win = DeckWindow(self.root, self.repo, self.decks, float(self.settings.ui_scale), on_close=self._deck_closed)
+
+    def _deck_closed(self) -> None:
+        self._deck_win = None
 
     def _mask_rect(self):
         """오버레이는 녹화·스크린샷에 게임과 같이 찍힌다. 그 대신 인식할 때는 오버레이 자리를 가려서 읽는다."""

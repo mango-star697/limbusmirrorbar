@@ -1,0 +1,225 @@
+"""덱 메모: 덱(팩 리스트) 최대 15개 저장 + 공유 코드 가져오기/내보내기. (화면 코드 없음)
+
+규칙
+- 리스트의 앞 4개 = 1~4층. 칸마다 팩 1개, 순서가 중요하다.
+- 5번째부터(5층~) = 순서 없는 묶음.
+- 한 덱에 같은 팩은 한 번만.
+- 1~4층을 다 채워야 5층 이후 팩을 고를 수 있다 (코드는 순서 있는 한 줄 리스트라서, 칸 사이를 비울 수 없다).
+"""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+from typing import List, Optional
+
+from .sharecode import (
+    MAX_LIST_NAME,
+    MAX_PACK_NAME,
+    MAX_PACKS,
+    PackList,
+    PackRef,
+    ShareCodeError,
+    _ID_RE,
+    _has_control,
+    decode,
+    encode,
+)
+
+MAX_DECKS = 15
+ORDERED = 4  # 1~4층 (순서 중요)
+
+ERROR_TEXT = {
+    "NOT_A_CODE": "거던바 공유 코드가 아니에요",
+    "UNSUPPORTED_VERSION": "더 새로운 코드예요. 거던바를 업데이트해 주세요",
+    "CORRUPTED": "코드가 깨졌거나 일부가 빠졌어요",
+    "TOO_LARGE": "코드가 너무 길어요",
+    "INVALID_CONTENT": "내용을 읽을 수 없어요",
+}
+
+
+class DeckError(ValueError):
+    """사용자에게 그대로 보여줄 수 있는 한국어 메시지를 담는다."""
+
+
+def describe_share_error(e: ShareCodeError) -> str:
+    return ERROR_TEXT.get(getattr(e, "kind", ""), "코드를 읽을 수 없어요")
+
+
+def ref_of(pack) -> PackRef:
+    return PackRef(pack.pack_id, pack.pack_name[:MAX_PACK_NAME])
+
+
+def ordered(pl: PackList) -> List[PackRef]:
+    return pl.packs[:ORDERED]
+
+
+def pool(pl: PackList) -> List[PackRef]:
+    return pl.packs[ORDERED:]
+
+
+def filled_slots(pl: PackList) -> int:
+    return min(len(pl.packs), ORDERED)
+
+
+def set_slot(pl: PackList, i: int, ref: PackRef) -> None:
+    """i(0~3) 번째 칸(=i+1층)에 팩을 넣는다. 비어 있는 칸은 차례대로만 채울 수 있다."""
+    if not 0 <= i < ORDERED:
+        raise DeckError("순서를 정하는 건 1~4층까지예요")
+    n = filled_slots(pl)
+    if i > n:
+        raise DeckError(f"{n + 1}층부터 차례대로 골라 주세요")
+    if any(r.id == ref.id for k, r in enumerate(pl.packs) if k != i):
+        raise DeckError("이 덱에 이미 들어 있는 팩이에요")
+    if i == n:
+        pl.packs.insert(i, ref)
+    else:
+        pl.packs[i] = ref
+
+
+def clear_slot(pl: PackList, i: int) -> None:
+    """맨 마지막으로 채운 칸만 비울 수 있다 (가운데를 비우면 층이 밀려서 헷갈리기 때문)."""
+    n = filled_slots(pl)
+    if len(pl.packs) > ORDERED:
+        raise DeckError("5층 이후 팩을 먼저 비워 주세요")
+    if i != n - 1:
+        raise DeckError("마지막 칸부터 비울 수 있어요")
+    pl.packs.pop(i)
+
+
+def set_pool(pl: PackList, refs: List[PackRef]) -> None:
+    """5층 이후(순서 없음) 팩을 통째로 바꾼다."""
+    if filled_slots(pl) < ORDERED:
+        raise DeckError("1~4층을 먼저 모두 골라 주세요")
+    head = pl.packs[:ORDERED]
+    used = {r.id for r in head}
+    out: List[PackRef] = []
+    for r in refs:
+        if r.id in used:
+            continue
+        used.add(r.id)
+        out.append(r)
+    pl.packs = head + out[: MAX_PACKS - ORDERED]
+
+
+def normalize_refs(repo, pl: PackList) -> PackList:
+    """가져온 덱의 팩을 내 데이터의 id/이름으로 맞춘다 (id 우선, 없으면 이름). 못 찾은 팩은 그대로 둔다."""
+    from .repository import normalize
+
+    by_id = {p.pack_id: p for p in repo.packs}
+    by_name = {normalize(p.pack_name): p for p in repo.packs}
+    out: List[PackRef] = []
+    seen = set()
+    for ref in pl.packs:
+        pack = by_id.get(ref.id) or (by_name.get(normalize(ref.name)) if ref.name else None)
+        new = ref_of(pack) if pack else ref
+        if new.id in seen:
+            continue
+        seen.add(new.id)
+        out.append(new)
+    return PackList(pl.name, out)
+
+
+class DeckStore:
+    """decks.json 에 저장되는 덱 목록."""
+
+    def __init__(self, path):
+        self.path = Path(path)
+        self.decks: List[PackList] = []
+        self.selected = 0
+        self.load()
+
+    # ---------- 저장/불러오기 ----------
+    def load(self) -> None:
+        self.decks, self.selected = [], 0
+        try:
+            raw = json.loads(self.path.read_text(encoding="utf-8"))
+            items = raw.get("decks", [])
+        except (OSError, ValueError, AttributeError):
+            return
+        for d in items[:MAX_DECKS]:
+            try:
+                name = str(d.get("n", "")).strip()[:MAX_LIST_NAME]
+                if not name or _has_control(name):
+                    name = "이름 없는 덱"
+                refs, seen = [], set()
+                for p in d.get("p", [])[:MAX_PACKS]:
+                    pid = str(p.get("i", ""))
+                    title = str(p.get("t", ""))[:MAX_PACK_NAME]
+                    if not _ID_RE.fullmatch(pid) or pid in seen or _has_control(title):
+                        continue
+                    seen.add(pid)
+                    refs.append(PackRef(pid, title))
+                self.decks.append(PackList(name, refs))
+            except AttributeError:
+                continue
+        try:
+            sel = int(raw.get("selected", 0))
+        except (TypeError, ValueError):
+            sel = 0
+        self.selected = min(max(sel, 0), max(len(self.decks) - 1, 0))
+
+    def save(self) -> None:
+        data = {
+            "v": 1,
+            "selected": self.selected,
+            "decks": [{"n": d.name, "p": [{"i": r.id, "t": r.name} for r in d.packs]} for d in self.decks],
+        }
+        tmp = self.path.with_suffix(".tmp")
+        try:
+            tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+            os.replace(tmp, self.path)
+        except OSError:
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+
+    # ---------- 덱 관리 ----------
+    def _check_room(self) -> None:
+        if len(self.decks) >= MAX_DECKS:
+            raise DeckError(f"덱은 {MAX_DECKS}개까지 저장할 수 있어요. 안 쓰는 덱을 지워 주세요")
+
+    def add(self, name: Optional[str] = None) -> int:
+        self._check_room()
+        self.decks.append(PackList((name or f"새 덱 {len(self.decks) + 1}")[:MAX_LIST_NAME], []))
+        self.selected = len(self.decks) - 1
+        self.save()
+        return self.selected
+
+    def duplicate(self, idx: int) -> int:
+        self._check_room()
+        src = self.decks[idx]
+        self.decks.insert(idx + 1, PackList((src.name + " 복사")[:MAX_LIST_NAME], list(src.packs)))
+        self.selected = idx + 1
+        self.save()
+        return self.selected
+
+    def delete(self, idx: int) -> None:
+        del self.decks[idx]
+        self.selected = min(self.selected, max(len(self.decks) - 1, 0))
+        self.save()
+
+    def rename(self, idx: int, name: str) -> None:
+        name = name.strip()[:MAX_LIST_NAME]
+        if name and not _has_control(name):
+            self.decks[idx].name = name
+            self.save()
+
+    # ---------- 공유 코드 ----------
+    def export_code(self, idx: int) -> str:
+        pl = self.decks[idx]
+        if not pl.packs:
+            raise DeckError("팩을 1개 이상 고른 뒤에 코드를 만들 수 있어요")
+        return encode(pl)
+
+    def import_code(self, raw: str, repo=None) -> int:
+        """코드를 읽어 새 덱으로 추가한다. 형식이 틀리면 ShareCodeError, 자리가 없으면 DeckError."""
+        pl = decode(raw)
+        self._check_room()
+        if repo is not None:
+            pl = normalize_refs(repo, pl)
+        self.decks.append(PackList(pl.name, list(pl.packs)))
+        self.selected = len(self.decks) - 1
+        self.save()
+        return self.selected

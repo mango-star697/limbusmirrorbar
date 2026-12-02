@@ -1,0 +1,142 @@
+import json
+import pathlib
+import sys
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from geodeonbar import decks as D
+from geodeonbar.decks import DeckError, DeckStore
+from geodeonbar.repository import PackRepository
+from geodeonbar.sharecode import PackList, PackRef, ShareCodeError, encode
+
+
+def refs(n, start=0):
+    return [PackRef(f"pack_{i:08x}", f"팩{i}") for i in range(start, start + n)]
+
+
+class SlotRules(unittest.TestCase):
+    def test_fill_in_order_and_replace(self):
+        pl = PackList("덱", [])
+        for i, r in enumerate(refs(4)):
+            D.set_slot(pl, i, r)
+        self.assertEqual([r.name for r in pl.packs], ["팩0", "팩1", "팩2", "팩3"])
+        D.set_slot(pl, 1, PackRef("pack_99", "교체"))  # 바꾸기
+        self.assertEqual(pl.packs[1].name, "교체")
+        self.assertEqual(len(pl.packs), 4)
+
+    def test_cannot_skip_slots(self):
+        pl = PackList("덱", [])
+        with self.assertRaisesRegex(DeckError, "1층부터"):
+            D.set_slot(pl, 1, refs(1)[0])
+
+    def test_no_duplicate_pack(self):
+        pl = PackList("덱", refs(2))
+        with self.assertRaisesRegex(DeckError, "이미"):
+            D.set_slot(pl, 2, refs(1)[0])
+        D.set_slot(pl, 0, refs(1)[0])  # 자기 자리를 같은 팩으로 바꾸는 건 허용
+
+    def test_clear_only_last(self):
+        pl = PackList("덱", refs(3))
+        with self.assertRaises(DeckError):
+            D.clear_slot(pl, 0)
+        D.clear_slot(pl, 2)
+        self.assertEqual(len(pl.packs), 2)
+
+    def test_pool_needs_four_and_blocks_clear(self):
+        pl = PackList("덱", refs(3))
+        with self.assertRaisesRegex(DeckError, "1~4층을 먼저"):
+            D.set_pool(pl, refs(2, 10))
+        pl = PackList("덱", refs(4))
+        D.set_pool(pl, refs(3, 10) + refs(1, 10) + refs(1, 0))  # 중복/1~4층에 있는 팩은 빠진다
+        self.assertEqual([r.id for r in D.pool(pl)], [r.id for r in refs(3, 10)])
+        with self.assertRaisesRegex(DeckError, "5층 이후"):
+            D.clear_slot(pl, 3)
+        D.set_pool(pl, [])
+        D.clear_slot(pl, 3)
+        self.assertEqual(len(pl.packs), 3)
+
+
+class StoreTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.path = pathlib.Path(self.tmp.name) / "decks.json"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_persist_roundtrip(self):
+        s = DeckStore(self.path)
+        i = s.add("내 덱")
+        D.set_slot(s.decks[i], 0, refs(1)[0])
+        s.save()
+        s2 = DeckStore(self.path)
+        self.assertEqual(s2.decks[0].name, "내 덱")
+        self.assertEqual(s2.decks[0].packs, refs(1))
+
+    def test_limit_15(self):
+        s = DeckStore(self.path)
+        for _ in range(D.MAX_DECKS):
+            s.add()
+        with self.assertRaisesRegex(DeckError, "15개"):
+            s.add()
+        with self.assertRaises(DeckError):
+            s.duplicate(0)
+        with self.assertRaises(DeckError):
+            s.import_code(encode(PackList("x", refs(1))))
+
+    def test_duplicate_and_delete(self):
+        s = DeckStore(self.path)
+        s.add("A")
+        s.decks[0].packs = refs(2)
+        j = s.duplicate(0)
+        self.assertEqual((j, s.decks[1].name), (1, "A 복사"))
+        s.decks[1].packs.append(refs(1, 9)[0])
+        self.assertEqual(len(s.decks[0].packs), 2)  # 복제본을 고쳐도 원본은 그대로
+        s.delete(0)
+        self.assertEqual([d.name for d in s.decks], ["A 복사"])
+
+    def test_export_import_roundtrip(self):
+        s = DeckStore(self.path)
+        s.add("공유 덱")
+        s.decks[0].packs = refs(6)
+        code = s.export_code(0)
+        self.assertTrue(code.startswith("GDB1:"))
+        s.import_code("  " + code + "\n")
+        self.assertEqual(s.decks[1].name, "공유 덱")
+        self.assertEqual(s.decks[1].packs, refs(6))  # 순서 유지
+
+    def test_export_empty_and_bad_codes(self):
+        s = DeckStore(self.path)
+        s.add("빈 덱")
+        with self.assertRaises(DeckError):
+            s.export_code(0)
+        for raw, kind in (("hello", "NOT_A_CODE"), ("GDB9:abc", "UNSUPPORTED_VERSION"), ("GDB1:@@@", "CORRUPTED")):
+            with self.assertRaises(ShareCodeError) as cm:
+                s.import_code(raw)
+            self.assertEqual(cm.exception.kind, kind)
+        self.assertEqual(len(s.decks), 1)  # 실패한 가져오기는 아무것도 추가하지 않는다
+
+    def test_import_maps_to_my_data_by_id_then_name(self):
+        repo = PackRepository(ROOT / "LimbusOverlay")
+        a, b = repo.packs[0], repo.packs[1]
+        pl = PackList("다른 id", [PackRef("pack_zzzzzzzz", b.pack_name), PackRef(a.pack_id, "엉뚱한 이름"), PackRef("pack_unknown", "없는 팩")])
+        s = DeckStore(self.path)
+        s.import_code(encode(pl), repo)
+        got = s.decks[0].packs
+        self.assertEqual(got[0].id, b.pack_id)  # id 가 달라도 이름으로 연결
+        self.assertEqual(got[1], D.ref_of(a))
+        self.assertEqual(got[2].id, "pack_unknown")  # 못 찾은 팩은 그대로 유지
+
+    def test_corrupt_file_is_ignored(self):
+        self.path.write_text("{ not json", encoding="utf-8")
+        self.assertEqual(DeckStore(self.path).decks, [])
+        self.path.write_text(json.dumps({"decks": [{"n": "ok", "p": [{"i": "../x", "t": "bad"}, {"i": "pack_1", "t": "good"}]}, 5]}), encoding="utf-8")
+        s = DeckStore(self.path)
+        self.assertEqual([r.id for r in s.decks[0].packs], ["pack_1"])  # 이상한 id 는 버린다
+
+
+if __name__ == "__main__":
+    unittest.main()

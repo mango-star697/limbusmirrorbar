@@ -39,6 +39,11 @@ def setup_style(root: tk.Tk) -> ttk.Style:
     s.configure("CardMuted.TLabel", background=PANEL, foreground=MUTED)
     s.configure("Horizontal.TScale", background=TAN, troughcolor=PANEL2, bordercolor=EDGE, lightcolor=TAN, darkcolor=TAN)
     s.map("Horizontal.TScale", background=[("active", GOLD), ("pressed", GOLD)])
+    s.configure(
+        "Vertical.TScrollbar", background=TAN, troughcolor=PANEL2, bordercolor=EDGE, arrowcolor=TEXT,
+        lightcolor=TAN, darkcolor=TAN,
+    )
+    s.map("Vertical.TScrollbar", background=[("active", GOLD)])
     for name in ("TRadiobutton", "TCheckbutton"):
         s.configure(
             name, background=BG, foreground=TEXT, indicatorbackground=PANEL2, indicatorforeground=BG,
