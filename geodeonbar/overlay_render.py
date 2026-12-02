@@ -42,7 +42,8 @@ def _font(size: int):
 
 
 def icon_size_for_height(game_height: int, scale: float = 1.0) -> int:
-    return max(24, min(96, round(game_height * 0.050 * scale)))
+    # 기본 크기: 게임 화면 높이의 6.5% (예전 5.0% 보다 30% 크게). 슬라이더 배율을 곱한다
+    return max(31, min(180, round(game_height * 0.065 * scale)))
 
 
 def _clamp(v, lo, hi):
