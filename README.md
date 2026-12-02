@@ -1,6 +1,6 @@
 # 거던바 PC (Geodeonbar PC)
 
-림버스 컴퍼니 거울 던전에서 **테마팩별 고유 에고기프트를 이미 먹었는지** 게임 화면 위에 띄워 주는 오버레이의 **Windows PC 포팅**입니다.
+림버스 컴퍼니 거울 던전에서 **테마팩별 고유 에고기프트를 이미 먹었는지** 게임 화면 위에 띄워 주는 오버레이의 **Windows PC 버전 포팅**입니다.
 원작: [dbsyhz/Geodeonbar](https://github.com/dbsyhz/Geodeonbar) (안드로이드 앱). 인식 로직·데이터(packs.json, 아이콘)는 원작 것을 그대로 가져왔습니다.
 
 ## 사용법
@@ -27,7 +27,7 @@
 `현재 화면 진단 저장` 을 누르면 `diagnostics/` 에 `_frame.png`(화면), `_rois.png`(인식 영역 표시), `_ocr.txt`(영역별 OCR 결과)가 저장됩니다. 던전 맵 / 시작 기프트 관측 / 획득 팝업 / 보유 목록 화면에서 하나씩 저장해 두면 영역 비율을 보정하기 쉬워요.
 스크린샷 한 장으로도 `Geodeonbar.exe --image 스크린샷.png` 로 같은 진단 파일을 만들 수 있습니다.
 
-## 원작과 달라진 점
+## 달라진 점
 - 캡처: MediaProjection → `mss` 로 림버스 창(클라이언트 영역) 캡처. 창은 **프로세스 이름(`LimbusCompany.exe`) 또는 창 제목으로 자동 검색**하고(여러 개면 가장 큰 창), 못 찾으면 주 모니터 전체를 캡처. 컨트롤 창 아래쪽에 '캡처: 프로세스 LimbusCompany.exe (1920x1080)' 처럼 어떤 창을 잡았는지 표시됨. exe 이름이 다르면 `LimbusOverlay/settings.json` 의 `process_names` 를 수정
 - OCR: ML Kit → Windows 내장 OCR (Windows.Media.Ocr)
 - 오버레이: WindowManager → tkinter 투명 창 (클릭 투과 + 캡처 제외)
