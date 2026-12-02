@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import os
 import sys
 from dataclasses import dataclass
 from typing import List, Optional
@@ -179,6 +180,33 @@ class GameGrabber:
         if w < 320 or h < 180:
             return None
         return pt.x, pt.y, w, h
+
+    def peek(self):
+        """게임 창 위치/활성 여부만 빠르게 확인 (캡처 없음, 가벼움).
+
+        반환: None = 추적 중인 창이 없음(모니터 전체 모드 등),
+              (rect|None, active) = rect 가 None 이면 최소화/종료,
+              active 는 게임 창(또는 이 프로그램)이 맨 앞인지.
+        """
+        if sys.platform != "win32" or not self._hwnd:
+            return None
+        import ctypes
+        from ctypes import wintypes
+
+        user32 = ctypes.windll.user32
+        hwnd = self._hwnd
+        if not user32.IsWindow(hwnd):
+            return (None, False)
+        rect = self._client_rect(hwnd)
+        if rect is None:
+            return (None, False)
+        fg = user32.GetForegroundWindow()
+        active = fg == hwnd
+        if not active and fg:
+            pid = wintypes.DWORD(0)
+            user32.GetWindowThreadProcessId(fg, ctypes.byref(pid))
+            active = pid.value == os.getpid()  # 이 프로그램의 설정 창이 앞이어도 유지
+        return (rect, bool(active))
 
     # ---------- public ----------
     def grab(self) -> Optional[Frame]:

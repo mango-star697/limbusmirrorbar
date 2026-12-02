@@ -99,6 +99,7 @@ class App:
         self.last_action: Optional[Action] = None
         self.last_geo = None
         self._fatal_shown = False
+        self._hidden_by_follow = False
 
         self._build_controls()
 
@@ -149,17 +150,29 @@ class App:
         us.grid(row=8, column=1, sticky="ew")
         us.bind("<ButtonRelease-1>", self._on_ui_scale)
 
+        ttk.Label(f, text="붙는 위치").grid(row=9, column=0, sticky="w")
+        side = ttk.Frame(f)
+        side.grid(row=9, column=1, sticky="w")
+        self.side_var = tk.StringVar(value=self.settings.overlay_side)
+        for txt, val in (("왼쪽", "left"), ("오른쪽", "right")):
+            ttk.Radiobutton(side, text=txt, value=val, variable=self.side_var, command=self._on_pos).pack(side="left", padx=(0, 8))
+        ttk.Label(f, text="세로 위치").grid(row=10, column=0, sticky="w")
+        self.ypos_var = tk.DoubleVar(value=self.settings.overlay_y)
+        ys = ttk.Scale(f, from_=0.0, to=0.85, variable=self.ypos_var, command=lambda _v: None)
+        ys.grid(row=10, column=1, sticky="ew")
+        ys.bind("<ButtonRelease-1>", lambda _e: self._on_pos())
+
         lb = ttk.Label(
             f,
             text="※ 게임은 '창모드' 또는 '테두리 없는 창모드'로 실행하세요. (독점 전체화면에서는 오버레이가 보이지 않을 수 있어요)",
             foreground="#555",
             justify="left",
         )
-        lb.grid(row=9, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        lb.grid(row=11, column=0, columnspan=2, sticky="w", pady=(10, 0))
         self._wrap_labels.append(lb)
         self.cap_var = tk.StringVar(value="")
         lb = ttk.Label(f, textvariable=self.cap_var, foreground="#888", justify="left")
-        lb.grid(row=10, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        lb.grid(row=12, column=0, columnspan=2, sticky="w", pady=(6, 0))
         self._wrap_labels.append(lb)
         f.columnconfigure(0, weight=1)
         f.columnconfigure(1, weight=1)
@@ -188,6 +201,36 @@ class App:
         a = float(self.alpha_var.get())
         self.settings.alpha = a
         self.overlay.set_alpha(a)
+
+    def _on_pos(self) -> None:
+        self.settings.overlay_side = self.side_var.get()
+        self.settings.overlay_y = float(self.ypos_var.get())
+        self.settings.save()
+        self._redraw()
+
+    def _follow(self) -> None:
+        """게임 창이 움직이거나 가려지면 오버레이가 같이 따라가게 한다 (0.2초마다)."""
+        try:
+            probe = getattr(self.worker, "probe", None)
+            res = probe() if probe else None
+            if res is not None:
+                rect, active = res
+                showing = self.last_action is not None and self.last_action.kind == "show"
+                if rect is None or (self.settings.hide_when_inactive and not active):
+                    if self.overlay.visible and showing:
+                        self.overlay.hide()
+                        self._hidden_by_follow = True
+                else:
+                    changed = rect != self.last_geo
+                    if changed:
+                        self.last_geo = rect
+                    if showing and (changed or self._hidden_by_follow):
+                        self._render(self.last_action, self.last_geo)
+                    self._hidden_by_follow = False
+        except Exception:  # noqa: BLE001
+            pass
+        finally:
+            self.root.after(200, self._follow)
 
     def _on_ui_scale(self, _e=None) -> None:
         self.settings.ui_scale = float(self.ui_var.get())
@@ -263,8 +306,9 @@ class App:
         left, top, w, h = geo
         icon_px = icon_size_for_height(h, self.settings.icon_scale)
         img = render_overlay(self.repo, action.pack, action.acquired, icon_px, action.empty_message)
-        # 원본과 동일: 게임 영역 좌측 벽, 높이의 25% 지점
-        self.overlay.show(img, left, top + round(h * 0.25))
+        # 기본: 게임 영역 좌측 벽, 높이의 25% 지점 (원본과 동일). 좌/우, 세로 위치는 설정에서 변경
+        x = left if self.settings.overlay_side != "right" else left + w - img.width
+        self.overlay.show(img, x, top + round(h * float(self.settings.overlay_y)))
 
     def _redraw(self) -> None:
         """현재 상태 기준으로 오버레이를 다시 그림 (크기 변경/미리보기 종료 후)."""
@@ -344,6 +388,7 @@ class App:
             pass
         self.worker.start()
         self.root.after(100, self._poll)
+        self.root.after(200, self._follow)
         self.root.mainloop()
 
     def close(self) -> None:

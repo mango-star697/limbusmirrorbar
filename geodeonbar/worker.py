@@ -49,6 +49,7 @@ class Worker(threading.Thread):
         self.diag_dir = Path(diag_dir) if diag_dir else Path("diagnostics")
         self.cmd_q: "queue.Queue[str]" = queue.Queue()
         self._halt = threading.Event()
+        self.probe = None  # 게임 창 위치 확인 함수 (UI 가 주기적으로 호출)
 
     # UI 에서 호출
     def command(self, name: str) -> None:
@@ -74,6 +75,7 @@ class Worker(threading.Thread):
             self._post("fatal", f"OCR 초기화 오류: {e!r}")
 
         grabber = self.grabber_factory()
+        self.probe = getattr(grabber, "peek", None)
         tracker = RunTracker(self.repo)
         geometry: Optional[Geometry] = None
         last_frame = None
