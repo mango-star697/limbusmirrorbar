@@ -11,7 +11,7 @@ from PIL import Image, ImageTk
 
 from .glasstime import GlassTime
 from .stopwatch_assets import asset_path
-from .theme import MUTED, PANEL, LimButton
+from .theme import MUTED, PANEL, PANEL2, TEXT, LimButton
 
 MAX_RECORDS = 30
 SRC_LABEL = {"auto": "자동", "manual": "수동"}  # 기록이 화면 인식으로 쟀는지, 손으로 쟀는지
@@ -47,17 +47,19 @@ class Stopwatch:
             return self._acc + (self.clock() - self._t0)
         return self._acc
 
-    def start(self) -> None:
+    def start(self, backdate: float = 0.0) -> None:
+        """backdate: 실제 시작이 몇 초 전이었는지 (화면 인식은 조금 늦게 알아채므로 그만큼 당겨 잰다)."""
         if self.state == "running":
             return
         if self.state == "stopped":  # 정지 뒤에 다시 시작하면 새로 잰다
             self._acc = 0.0
-        self._t0 = self.clock()
+        self._t0 = self.clock() - max(0.0, float(backdate))
         self.state = "running"
 
-    def stop(self) -> float:
+    def stop(self, backdate: float = 0.0) -> float:
+        """backdate: 실제로 끝난 게 몇 초 전이었는지 (화면 인식이 늦게 알아챈 만큼 당겨서 잰다)."""
         if self.state == "running":
-            self._acc += self.clock() - self._t0
+            self._acc += max(0.0, self.clock() - self._t0 - max(0.0, float(backdate)))
             self.state = "stopped"
         return self._acc
 
@@ -125,7 +127,8 @@ class StopwatchPanel(tk.Frame):
     RUN_MS = 85  # 달릴 때 프레임 간격
     IDLE_MS = 260  # 쉬고 있을 때(집계 안 할 때) 프레임 간격
 
-    def __init__(self, master, log: RunLog, bg: str = PANEL, clock: Callable[[], float] = time.monotonic):
+    def __init__(self, master, log: RunLog, bg: str = PANEL, clock: Callable[[], float] = time.monotonic,
+                 auto: bool = True, on_auto_change: Optional[Callable[[bool], None]] = None):
         super().__init__(master, bg=bg)
         self.log, self.bg = log, bg
         self._start_src = "manual"
@@ -161,6 +164,14 @@ class StopwatchPanel(tk.Frame):
         self.reset_btn = LimButton(row, "초기화", self.reset)
         self.reset_btn.pack(side="left")
         self.buttons = [self.toggle_btn, self.reset_btn]
+        self.auto_var = tk.BooleanVar(value=bool(auto))
+        self._on_auto = on_auto_change
+        self.auto_chk = tk.Checkbutton(
+            mid, text="화면 인식으로 자동 시작 · 종료", variable=self.auto_var, command=self._auto_changed,
+            bg=bg, fg=MUTED, activebackground=bg, activeforeground=TEXT, selectcolor=PANEL2,
+            highlightthickness=0, bd=0, anchor="w", cursor="hand2",
+        )
+        self.auto_chk.pack(fill="x", pady=(4, 0))
         self.refresh(1.0)
         self._tick_text()
         self._tick_anim()
@@ -173,6 +184,7 @@ class StopwatchPanel(tk.Frame):
         base = max(8, round(10 * scale))
         self.time_view.refresh(scale)
         self.rec_lb.configure(font=tkfont.Font(family="Malgun Gothic", size=max(8, round(base * 0.85))))
+        self.auto_chk.configure(font=tkfont.Font(family="Malgun Gothic", size=max(8, round(base * 0.8))))
         self._height = max(40, round(60 * scale))
         self._photos = {"run": [], "idle": []}
         for key, (sheet, n) in self._sheets.items():
@@ -199,6 +211,10 @@ class StopwatchPanel(tk.Frame):
             self.sprite.configure(image=ph)
             self.sprite.image = ph  # type: ignore[attr-defined]
 
+    def _auto_changed(self) -> None:
+        if self._on_auto:
+            self._on_auto(bool(self.auto_var.get()))
+
     # ---------- 동작 ----------
     def toggle(self) -> None:
         if self.sw.running:
@@ -206,19 +222,19 @@ class StopwatchPanel(tk.Frame):
         else:
             self.start()
 
-    def start(self, auto: bool = False) -> None:
+    def start(self, auto: bool = False, backdate: float = 0.0) -> None:
         """auto=True 는 화면 인식이 시작시킨 경우 (직접 누르면 수동)."""
         if not self.sw.running:
             self._start_src = "auto" if auto else "manual"
-        self.sw.start()
+        self.sw.start(backdate)
         self._fi = 0
         self.toggle_btn.configure(text="정지")
         self._show_frame()
 
-    def stop(self, auto: bool = False) -> None:
+    def stop(self, auto: bool = False, backdate: float = 0.0) -> None:
         if not self.sw.running:
             return
-        sec = self.sw.stop()
+        sec = self.sw.stop(backdate)
         # 시작과 종료가 둘 다 자동일 때만 '자동' 기록, 하나라도 손으로 했으면 '수동'
         self.log.add(sec, "auto" if (auto and self._start_src == "auto") else "manual")
         self.toggle_btn.configure(text="시작")
@@ -226,6 +242,28 @@ class StopwatchPanel(tk.Frame):
         self._show_frame()
         self._update_records()
         self._tick_text(once=True)
+
+    def auto_start(self, backdate: float = 0.0) -> bool:
+        """화면 인식이 보낸 시작 신호. 이미 재고 있으면(직접 시작했거나 이미 시작됨) 무시한다."""
+        if self.sw.running:
+            return False
+        self.start(auto=True, backdate=backdate)
+        return True
+
+    def auto_stop(self, backdate: float = 0.0) -> bool:
+        """화면 인식이 보낸 끝 신호('탐사 완료' 화면). 재고 있을 때만 멈춘다.
+        시작도 자동이었으면 '자동', 직접 시작했으면 '수동' 기록이 된다."""
+        if not self.sw.running:
+            return False
+        self.stop(auto=True, backdate=backdate)
+        return True
+
+    def auto_cancel(self) -> bool:
+        """시작 직후 편성 화면으로 되돌아온 경우: 자동으로 시작된 스톱워치만 취소한다."""
+        if self.sw.running and self._start_src == "auto" and self.sw.elapsed() < 60:
+            self.reset()
+            return True
+        return False
 
     def reset(self) -> None:
         self.sw.reset()

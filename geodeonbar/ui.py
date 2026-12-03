@@ -122,6 +122,7 @@ class App:
 
         self.worker = Worker(repo, ocr_factory, grabber_factory, self.out_q, settings.interval, diag_dir)
         self.worker.mask_provider = self._mask_rect
+        self.worker.auto_stopwatch = self.settings.auto_stopwatch
         self.decks = DeckStore(Path(settings.path).parent / "decks.json")
         self._deck_win: Optional[DeckWindow] = None
 
@@ -150,7 +151,10 @@ class App:
         lb.pack(anchor="w", pady=(2, 0))
         self._wrap_labels.append(lb)
         tk.Frame(st.inner, bg="#3b3428", height=1).pack(fill="x", pady=(8, 6))
-        self.stopwatch = StopwatchPanel(st.inner, RunLog(Path(self.settings.path).parent / "stopwatch.json"))
+        self.stopwatch = StopwatchPanel(
+            st.inner, RunLog(Path(self.settings.path).parent / "stopwatch.json"),
+            auto=self.settings.auto_stopwatch, on_auto_change=self._on_auto_stopwatch,
+        )
         self.stopwatch.pack(fill="x")
         self._buttons.extend(self.stopwatch.buttons)
 
@@ -254,6 +258,11 @@ class App:
             self.stopwatch.refresh(sc)
         self.root.update_idletasks()
         self.root.geometry("")  # 내용에 맞게 창 크기 다시 계산
+
+    def _on_auto_stopwatch(self, on: bool) -> None:
+        self.settings.auto_stopwatch = on
+        self.worker.auto_stopwatch = on
+        self.settings.save()
 
     def open_decks(self) -> None:
         """덱 메모 화면 (새 창이 아니라 메인 창이 덱 메모 모양으로 바뀐다)."""
@@ -415,6 +424,16 @@ class App:
                 self.overlay.hide()
         elif msg.kind == "status":
             self.status_var.set(msg.text)
+        elif msg.kind == "run_event":
+            if msg.text == "start":
+                if self.stopwatch.auto_start(float(msg.payload or 0)):
+                    self.info_var.set("편성 확인 화면이 닫혀서 스톱워치를 자동으로 시작했어요")
+            elif msg.text == "end":
+                if self.stopwatch.auto_stop(float(msg.payload or 0)):
+                    self.info_var.set("탐사 완료 화면이 나와서 스톱워치를 자동으로 멈췄어요")
+            elif msg.text == "cancel":
+                if self.stopwatch.auto_cancel():
+                    self.info_var.set("편성 화면으로 돌아와서 자동 시작을 취소했어요")
         elif msg.kind == "capture":
             self.cap_var.set(msg.text)
         elif msg.kind in ("info", "ocr"):

@@ -39,6 +39,16 @@ class StopwatchTest(unittest.TestCase):
         self.assertEqual(sw.elapsed(), 0)
         self.assertFalse(sw.running)
 
+    def test_stop_backdate(self):
+        c = Clock()
+        sw = Stopwatch(c)
+        sw.start()
+        c.t += 100
+        self.assertAlmostEqual(sw.stop(backdate=0.6), 99.4)
+        sw.start(backdate=2.0)  # 시작도 소급해서 잰다
+        c.t += 10
+        self.assertAlmostEqual(sw.stop(), 12.0)
+
     def test_double_start_keeps_time(self):
         c = Clock()
         sw = Stopwatch(c)

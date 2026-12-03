@@ -14,6 +14,7 @@ from .capture import mask_overlay
 from .diagnose import save_diagnostics
 from .ocr import OcrUnavailable
 from .repository import PackRepository
+from .startscreen import EndScreenDetector, EndWatcher, StartScreenDetector, StartWatcher
 from .sync import sync_from_github
 from .tracker import Action, RunTracker
 
@@ -52,6 +53,7 @@ class Worker(threading.Thread):
         self._halt = threading.Event()
         self.probe = None  # 게임 창 위치 확인 함수 (UI 가 주기적으로 호출)
         self.mask_provider = None  # 캡처에 같이 찍힌 오버레이 영역(x,y,w,h) 또는 None 을 돌려주는 함수
+        self.auto_stopwatch = True  # 편성 확인 화면이 사라질 때 스톱워치를 자동으로 시작할지 (UI 가 바꿈)
 
     # UI 에서 호출
     def command(self, name: str) -> None:
@@ -62,6 +64,23 @@ class Worker(threading.Thread):
 
     def _post(self, kind: str, text: str = "", action: Optional[Action] = None, geometry: Optional[Geometry] = None):
         self.out_q.put(Msg(kind, text, action, geometry))
+
+    def _watch_screens(self, start_det, start_watch, end_det, end_watch, img) -> None:
+        """편성 확인 화면이 사라지면 '시작', 탐사 완료 화면이 나타나면 '끝' 신호를 UI 로 보낸다.
+        (OCR 와 무관하고, 실패해도 본 루프에 영향 없음)"""
+        if not self.auto_stopwatch:
+            start_watch.reset()
+            end_watch.reset()
+            return
+        try:
+            if start_det.available:
+                for kind, ago in start_watch.feed(start_det.detect(img)):
+                    self.out_q.put(Msg("run_event", kind, payload=ago))
+            if end_det.available:
+                for kind, ago in end_watch.feed(end_det.detect(img)):
+                    self.out_q.put(Msg("run_event", kind, payload=ago))
+        except Exception:  # noqa: BLE001
+            log.exception("시작/끝 화면 감지 실패")
 
     def run(self) -> None:
         analyzer: Optional[ScreenAnalyzer] = None
@@ -79,6 +98,10 @@ class Worker(threading.Thread):
         grabber = self.grabber_factory()
         self.probe = getattr(grabber, "peek", None)
         tracker = RunTracker(self.repo)
+        start_det = StartScreenDetector()
+        start_watch = StartWatcher(time.monotonic)
+        end_det = EndScreenDetector()
+        end_watch = EndWatcher(time.monotonic)
         geometry: Optional[Geometry] = None
         last_frame = None
 
@@ -135,6 +158,7 @@ class Worker(threading.Thread):
                     self._post("status", "OCR 사용 불가 — 위 안내를 확인하세요")
                 else:
                     last_frame = frame.image
+                    self._watch_screens(start_det, start_watch, end_det, end_watch, frame.image)
                     geometry = (frame.left, frame.top, frame.width, frame.height)
                     result = analyzer.analyze_frame(frame.image)
                     action = tracker.step(result)
