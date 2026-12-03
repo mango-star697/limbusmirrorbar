@@ -166,6 +166,12 @@ class App:
         lb = ttk.Label(txt, textvariable=self.info_var, justify="left", style="CardMuted.TLabel")
         lb.pack(anchor="w", pady=(2, 0))
         self._wrap_labels.append(lb)
+        # 상태 글이 한 줄 <-> 두 줄로 바뀔 때마다 창이 늘었다 줄었다 하지 않도록, 글 칸 높이는 지금까지 필요했던 가장 큰 값으로 고정한다
+        self._txt_box = txt
+        self._txt_h = 0
+        txt.pack_propagate(False)
+        self.status_var.trace_add("write", lambda *_a: self.root.after_idle(self._reserve_status_height))
+        self.info_var.trace_add("write", lambda *_a: self.root.after_idle(self._reserve_status_height))
         tk.Frame(st.inner, bg="#3b3428", height=1).pack(fill="x", pady=(8, 6))
         self.stopwatch = StopwatchPanel(
             st.inner, RunLog(Path(self.settings.path).parent / "stopwatch.json"),
@@ -174,6 +180,7 @@ class App:
         )
         self.stopwatch.pack(fill="x")
         self._buttons.extend(self.stopwatch.buttons)
+        self.root.after_idle(self._reserve_status_height)
 
         # 탭 줄
         self.tabs = TabBar(f, [("overlay", "오버레이"), ("deck", "덱 메모"), ("schema", "고난"), ("tools", "도구")], self._on_tab)
@@ -411,7 +418,26 @@ class App:
         if hasattr(self, "stopwatch"):
             self.stopwatch.refresh(sc)
         self.root.update_idletasks()
+        if hasattr(self, "_txt_box"):
+            self._txt_h = 0  # 글자 크기가 바뀌면 필요한 높이를 처음부터 다시 잰다
+            self._txt_box.configure(height=1)
+            self._reserve_status_height()
         self.root.geometry("")  # 내용에 맞게 창 크기 다시 계산
+
+    def _reserve_status_height(self) -> None:
+        """상태 글(위)과 안내 글(아래) 높이의 합이 지금까지 가장 컸던 값만큼 칸을 확보한다. 줄어들지는 않는다."""
+        try:
+            need = 0
+            for lb in self._txt_box.winfo_children():
+                lb.update_idletasks()
+                need += lb.winfo_reqheight() + (2 if lb is not self._txt_box.winfo_children()[0] else 0)
+            floor_h = self.floor_lbl.winfo_reqheight()
+            need = max(need, floor_h)
+            if need > self._txt_h:
+                self._txt_h = need
+                self._txt_box.configure(height=need)
+        except tk.TclError:
+            pass
 
     _FLOOR_RE = re.compile(r"^(?P<state>.*?)\s*(?:\|\s*)?(?P<floor>\d+|\?)층 · (?P<rest>.*)$")
 

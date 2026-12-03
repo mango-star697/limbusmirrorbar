@@ -82,7 +82,8 @@ def compute_ocr_rois(width: int, height: int, safe_left: int = 0, safe_right: in
 
     # 2) 기프트 획득 팝업 헤더 / 이름 배지 (중앙 기준)
     acquire_header = rect(cx - ref_w * 0.25, h * 0.14, cx + ref_w * 0.25, h * 0.31)
-    acquire_name = rect(cx - ref_w * 0.32, h * 0.555, cx - ref_w * 0.11, h * 0.725)
+    # 이름 배지만 (실제 화면에서 가로 -0.242~-0.106, 세로 0.558~0.684). 넓게 잡으면 뒤쪽 상점 글자가 섞인다
+    acquire_name = rect(cx - ref_w * 0.25, h * 0.55, cx - ref_w * 0.10, h * 0.695)
 
     # 3) 시작 기프트 관측 화면 우측 패널 (우측 기준)
     right_anchor = w - safe_right

@@ -38,6 +38,13 @@ class PoolTest(unittest.TestCase):
         rows = O.read_cards(Image.new("RGB", (1707, 995)), 2, lambda im: "방어 레벨 +3, 최대 체력 +7.5%", 4)
         self.assertEqual([(r.name, r.snapped, r.Df, r.hp) for r in rows], [("강인함 IV", 1, 3.0, 7.5)] * 2)
 
+    def test_real_floor5_names(self):
+        # 실제 하드 화면(진단 파일)에서 확인한 이름: 표의 '육체 강화 IV' 는 게임에서 III 였다
+        e, exact = D.snap(dict(Ak=3, Df=2, hp=10, tk=0, dm=0), 5)
+        self.assertEqual((e["name"], exact), ("육체 강화 III", True))
+        e, _ = D.snap(dict(Ak=3, Df=0, hp=15, tk=0, dm=0), 5)
+        self.assertEqual(e["name"], "예리 IV")
+
     def test_blind_zero_is_not_snapped(self):
         from PIL import Image
         rows = O.read_cards(Image.new("RGB", (1707, 995)), 1, lambda im: "", 2)

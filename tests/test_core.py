@@ -256,5 +256,28 @@ class AcquireRoiTest(unittest.TestCase):
         self.assertGreater(r.right, 1085)
 
 
+class AcquireNameVariantTest(unittest.TestCase):
+    def test_falls_back_to_other_variants(self):
+        from PIL import Image
+        from geodeonbar.analyzer import ScreenAnalyzer
+        from geodeonbar.repository import PackRepository
+
+        repo = PackRepository(ROOT / "LimbusOverlay") if "ROOT" in globals() else None
+        if repo is None:
+            self.skipTest("repo path unknown")
+        calls = []
+
+        class Ocr:
+            def recognize(self, img):
+                calls.append(img.size)
+                if len(calls) == 1:
+                    return "E.G.O 기프트를 획득했습니다."  # 헤더
+                return "" if len(calls) < 4 else "흑단 브로치"  # 앞 변형은 실패, 뒤 변형에서 성공
+
+        r = ScreenAnalyzer(repo, Ocr()).analyze_frame(Image.new("RGB", (1339, 778)))
+        self.assertEqual(len(r.newly_acquired), 1)
+        self.assertGreaterEqual(len(calls), 4)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
