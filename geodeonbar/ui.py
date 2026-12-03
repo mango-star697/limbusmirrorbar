@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import queue
+import re
 import sys
 from pathlib import Path
 import threading
@@ -304,13 +305,18 @@ class App:
         self.root.update_idletasks()
         self.root.geometry("")  # 내용에 맞게 창 크기 다시 계산
 
+    _FLOOR_RE = re.compile(r"^(?P<state>.*?)\s*(?:\|\s*)?(?P<floor>\d+|\?)층 · (?P<rest>.*)$")
+
     def _set_status(self, text: str) -> None:
-        head, sep, rest = text.partition(" · ")
-        if sep and head.endswith("층"):
-            self.floor_var.set(head)
-            self.status_var.set(rest)
-        else:
+        """'상태  |  5층 · 팩 이름 (보유 N개)' 에서 층은 큰 글자로, 나머지는 상태 줄로 나눈다."""
+        m = self._FLOOR_RE.match(text.strip())
+        if not m:
             self.status_var.set(text)
+            return
+        self.floor_var.set(f"{m.group('floor')}층")
+        state = m.group("state").strip(" |")
+        rest = m.group("rest").strip()
+        self.status_var.set(f"{state} · {rest}" if state else rest)
 
     def _on_auto_stopwatch(self, on: bool) -> None:
         self.settings.auto_stopwatch = on
