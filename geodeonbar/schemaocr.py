@@ -70,6 +70,13 @@ def grab_signed(t: str, label: str) -> float:
     return -v if re.match(r"[\-−–—ー]", m.group(1) or "") else v
 
 
+def _grab_not_after(t: str, label: str, banned: str) -> float:
+    for m in re.finditer(label + r"[+＋十]?" + NUM, t):
+        if t[max(0, m.start() - len(banned)):m.start()] != banned:
+            return fix_num(m.group(1))
+    return 0.0
+
+
 def ok_pct(v: float) -> bool:
     return 0 < v <= PCT_MAX and (v * 2) % 5 == 0
 
@@ -116,8 +123,10 @@ def parse_body(raw: str) -> dict:
     tk = grab(t, "받는피해량감소")
     if not tk:
         tk = 0 - grab_signed(t, "받는피해량")  # '받는 피해량 -25%' -> 받는 피해량 감소 25
+    # 기본 위력 +1, 최종 위력 +1 은 공격 레벨 +3 으로 친다 ('수비 스킬 최종 위력' 은 다른 효과라 뺀다)
+    power = 3 * (grab(t, "기본위력") + _grab_not_after(t, "최종위력", "스킬"))
     return {
-        "Ak": grab(t, "공격레[벨펠뻘밀멜]"),
+        "Ak": grab(t, "공격레[벨펠뻘밀멜]") + power,
         "Df": grab(t, "[방망]어레[벨펠뻘밀멜]"),
         "hp": fix_pct(grab(t, "최대[체세]력")),
         "tk": fix_pct(tk),

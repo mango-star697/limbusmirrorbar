@@ -31,10 +31,12 @@ class RunTracker:
         self.state = RunState()
         self.non_map_frames = 0
         self.visible = False
+        self._packs_seen: set = set()  # 이번 판에서 본 팩 (새 팩 = 다음 층이라고 짐작하는 데 쓴다)
         self._dirty = False  # 맵이 아닌 프레임(획득 팝업 등)에서 바뀐 상태가 아직 화면에 반영되지 않음
 
     def reset(self) -> Action:
         self.state = RunState()
+        self._packs_seen = set()
         self.non_map_frames = 0
         self.visible = False
         self._dirty = False
@@ -73,11 +75,15 @@ class RunTracker:
                 result.pack_id != self.state.pack_id
                 or (result.floor is not None and result.floor != self.state.floor)
             ):
-                self.state = replace(
-                    self.state,
-                    floor=result.floor if result.floor is not None else self.state.floor,
-                    pack_id=result.pack_id,
-                )
+                floor = result.floor if result.floor is not None else self.state.floor
+                # 층 글자는 깜빡여서 못 읽을 때가 있다. 팩이 처음 보는 팩으로 바뀌었는데 층을 못 읽었으면 다음 층으로 짐작한다
+                # (나중에 층이 읽히면 그 값으로 바로잡힌다)
+                if (result.floor is None and floor is not None and result.pack_id
+                        and result.pack_id != self.state.pack_id and result.pack_id not in self._packs_seen):
+                    floor = min(floor + 1, 15) if self.state.pack_id is not None else floor
+                if result.pack_id:
+                    self._packs_seen.add(result.pack_id)
+                self.state = replace(self.state, floor=floor, pack_id=result.pack_id)
                 changed = True
         else:
             self.non_map_frames += 1

@@ -279,5 +279,119 @@ class AcquireNameVariantTest(unittest.TestCase):
         self.assertGreaterEqual(len(calls), 4)
 
 
+class FloorReadTest(unittest.TestCase):
+    def test_floor_regex_tolerates_misread_char(self):
+        from geodeonbar.analyzer import _floor_from
+        self.assertEqual(_floor_from("6층 탐사 중"), 6)
+        self.assertEqual(_floor_from("6증 탐사 중"), 6)  # 깜빡일 때 층 -> 증
+        self.assertEqual(_floor_from("10 충탐사"), 10)
+        self.assertIsNone(_floor_from("47 247 66 41"))  # 재화 숫자는 층이 아니다
+        self.assertIsNone(_floor_from("99층"))
+
+    def test_second_pass_reads_dim_label(self):
+        from PIL import Image
+        from geodeonbar.analyzer import ScreenAnalyzer
+        import numpy as np
+
+        repo = PackRepository(ROOT / "LimbusOverlay")
+        pack = repo.packs[0]
+
+        class Ocr:
+            n = 0
+
+            def recognize(self, img):
+                Ocr.n += 1
+                if img.height <= 150:  # 층 글자 한 줄만 잘라 낸 그림
+                    return "7증 탐사 중"
+                return "탐사 중\n" + pack.pack_name  # 넓은 영역에서는 층 숫자는 못 읽고 팩 이름만 읽힘
+
+        arr = np.zeros((777, 1337, 3), dtype=np.uint8)
+        arr[100:140, 40:260] = 70  # 어두운 회색 글자 자리
+        r = ScreenAnalyzer(repo, Ocr()).analyze_frame(Image.fromarray(arr))
+        self.assertTrue(r.is_dungeon_map)
+        self.assertEqual(r.floor, 7)
+        self.assertEqual(r.pack_id, pack.pack_id)
+
+    def test_tracker_guesses_next_floor_on_new_pack(self):
+        repo = PackRepository(ROOT / "LimbusOverlay")
+        a, b, c = repo.packs[0], repo.packs[1], repo.packs[2]
+        t = RunTracker(repo)
+        mk = lambda p, f=None: DetectionResult(floor=f, pack_id=p.pack_id, is_dungeon_map=True)
+        t.step(mk(a, 5))
+        self.assertEqual(t.state.floor, 5)
+        t.step(mk(b))  # 새 팩인데 층을 못 읽음 -> 6층으로 짐작
+        self.assertEqual(t.state.floor, 6)
+        t.step(mk(a))  # 이미 본 팩으로 잠깐 되돌아가도 늘리지 않는다
+        self.assertEqual(t.state.floor, 6)
+        t.step(mk(c, 9))  # 읽히면 읽은 값이 우선
+        self.assertEqual(t.state.floor, 9)
+
+    def test_tracker_no_guess_without_previous_floor(self):
+        repo = PackRepository(ROOT / "LimbusOverlay")
+        a, b = repo.packs[0], repo.packs[1]
+        t = RunTracker(repo)
+        mk = lambda p, f=None: DetectionResult(floor=f, pack_id=p.pack_id, is_dungeon_map=True)
+        t.step(mk(a))
+        t.step(mk(b))
+        self.assertIsNone(t.state.floor)
+
+
+class PackLockTest(unittest.TestCase):
+    def _frame(self):
+        from PIL import Image
+        import numpy as np
+        arr = np.zeros((777, 1337, 3), dtype=np.uint8)
+        arr[100:140, 40:260] = 70
+        return Image.fromarray(arr)
+
+    def test_pack_name_not_reread_while_on_same_map(self):
+        repo = PackRepository(ROOT / "LimbusOverlay")
+        pack = repo.packs[0]
+        calls = {"wide": 0}
+        state = {"floor": "7층"}
+
+        class Ocr:
+            def recognize(self, img):
+                if img.height <= 150:  # 층 줄만
+                    return state["floor"] + " 탐사 중"
+                calls["wide"] += 1
+                return state["floor"] + " 탐사 중\n" + pack.pack_name
+
+        an = ScreenAnalyzer(repo, Ocr())
+        fr = self._frame()
+        r1 = an.analyze_frame(fr)
+        self.assertEqual((r1.floor, r1.pack_id), (7, pack.pack_id))
+        wide_after_first = calls["wide"]
+        for _ in range(3):
+            r = an.analyze_frame(fr)
+            self.assertEqual((r.floor, r.pack_id, r.is_dungeon_map), (7, pack.pack_id, True))
+        self.assertEqual(calls["wide"], wide_after_first)  # 팩 이름은 다시 읽지 않음
+        state["floor"] = "8층"  # 층이 바뀌면 새 맵 -> 다시 읽는다
+        r = an.analyze_frame(fr)
+        self.assertEqual(r.floor, 8)
+        self.assertGreater(calls["wide"], wide_after_first)
+
+    def test_lock_released_when_leaving_map(self):
+        repo = PackRepository(ROOT / "LimbusOverlay")
+        pack = repo.packs[0]
+        seq = {"map": True}
+
+        class Ocr:
+            def recognize(self, img):
+                if not seq["map"]:
+                    return ""
+                if img.height <= 150:
+                    return "7층 탐사 중"
+                return "7층 탐사 중\n" + pack.pack_name
+
+        an = ScreenAnalyzer(repo, Ocr())
+        fr = self._frame()
+        an.analyze_frame(fr)
+        self.assertIsNotNone(an._lock)
+        seq["map"] = False
+        an.analyze_frame(fr)
+        self.assertIsNone(an._lock)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

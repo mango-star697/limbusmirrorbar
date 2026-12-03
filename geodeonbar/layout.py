@@ -28,6 +28,7 @@ class Rect(NamedTuple):
 @dataclass
 class OcrRois:
     map_floor_pack: Rect
+    floor_label: Rect
     acquire_header: Rect
     acquire_name: Rect
     obs_header: Rect
@@ -41,6 +42,7 @@ class OcrRois:
         """디버그용 (이름, Rect) 목록."""
         out = [
             ("map_floor_pack", self.map_floor_pack),
+            ("floor_label", self.floor_label),
             ("acquire_header", self.acquire_header),
             ("acquire_name", self.acquire_name),
             ("obs_header", self.obs_header),
@@ -80,6 +82,9 @@ def compute_ocr_rois(width: int, height: int, safe_left: int = 0, safe_right: in
     # 1) 던전 맵 좌측 상단: 'N층 탐사 중' + '테마팩 이름'
     map_floor_pack = rect(0, h * 0.02, safe_left + h * 0.65, h * 0.46)
 
+    # 'N층 탐사 중' 한 줄만 (어둡고 깜빡여서 따로 읽는다)
+    floor_label = rect(0, h * 0.10, safe_left + h * 0.42, h * 0.175)
+
     # 2) 기프트 획득 팝업 헤더 / 이름 배지 (중앙 기준)
     acquire_header = rect(cx - ref_w * 0.25, h * 0.14, cx + ref_w * 0.25, h * 0.31)
     # 이름 배지만 (실제 화면에서 가로 -0.242~-0.106, 세로 0.558~0.684). 넓게 잡으면 뒤쪽 상점 글자가 섞인다
@@ -114,6 +119,7 @@ def compute_ocr_rois(width: int, height: int, safe_left: int = 0, safe_right: in
 
     return OcrRois(
         map_floor_pack=map_floor_pack,
+        floor_label=floor_label,
         acquire_header=acquire_header,
         acquire_name=acquire_name,
         obs_header=obs_header,

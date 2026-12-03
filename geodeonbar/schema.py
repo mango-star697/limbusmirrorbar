@@ -83,15 +83,25 @@ def is_hard_page(key: str) -> bool:
     return key == "hard" or (len(key) == 2 and key[0] == "h" and key[1].isdigit())
 
 
+def pref(card: "Card") -> int:
+    """딜 손실이 같을 때의 우선순위: 기본 위력 > 최종 위력 > 공격 레벨 (카드 이름으로 구분한다)."""
+    n = (card.n or "").replace(" ", "")
+    if "기본위력" in n:
+        return 3
+    if "최종위력" in n:
+        return 2
+    return 1
+
+
 def rank(cards: List[Card], a, ed, eo, md, hard: bool):
     """채워진 카드 중 딜 손실이 가장 작은 카드의 번호(best)와, 하드면 두 번째(second). 없으면 -1."""
     rs = [calc_one(c, a, ed, eo, md) for c in cards]
     idx = [i for i, c in enumerate(cards) if c.filled]
-    best = min(idx, key=lambda i: (rs[i]["deal"], i), default=-1)
+    best = min(idx, key=lambda i: (round(rs[i]["deal"], 9), -pref(cards[i]), i), default=-1)
     second = -1
     if hard:
         rest = [i for i in idx if i != best]
-        second = min(rest, key=lambda i: (rs[i]["deal"], i), default=-1)
+        second = min(rest, key=lambda i: (round(rs[i]["deal"], 9), -pref(cards[i]), i), default=-1)
     return rs, best, second
 
 

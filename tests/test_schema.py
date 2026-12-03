@@ -86,5 +86,32 @@ class Behavior(unittest.TestCase):
         self.assertEqual(st3.cards("main", "f1")[0].hp, 0)
 
 
+
+class PrefTest(unittest.TestCase):
+    def test_tie_prefers_base_then_final_then_attack(self):
+        from geodeonbar import schema as S
+        mk = lambda n: S.Card(n=n, Ak=3, hp=5)
+        cards = [mk("예리 III"), mk("최종 위력 증폭"), mk("기본 위력 증폭")]
+        rs, best, second = S.rank(cards, 65, 65, 65, 65, True)
+        self.assertEqual((best, second), (2, 1))  # 기본 > 최종 > 공격레벨
+
+    def test_deal_still_wins_over_preference(self):
+        from geodeonbar import schema as S
+        a = S.Card(n="예리 III", Ak=3, hp=2.5)
+        b = S.Card(n="기본 위력 증폭", Ak=3, hp=5)
+        rs, best, _ = S.rank([a, b], 65, 65, 65, 65, False)
+        self.assertEqual(best, 0)  # 체력이 덜 늘어 딜 손실이 더 작은 쪽이 우선, 이름 우선순위는 동률일 때만
+
+
+class ParsePowerTest(unittest.TestCase):
+    def test_power_to_attack(self):
+        from geodeonbar import schemaocr as O
+        self.assertEqual(O.parse_body("기본 위력 +1, 공격 레벨\n+1, 최대 체력 +5%,\n가하는 피해량 +5%")["Ak"], 4)
+        self.assertEqual(O.parse_body("최종 위력 +1, 최대 체력 +5%")["Ak"], 3)
+        self.assertEqual(O.parse_body("수비 스킬 최종 위력 +1")["Ak"], 0)  # 수비 스킬 효과는 다른 것
+        self.assertEqual(O.parse_body("합 위력 +1, 최대 체력 +7.5%")["Ak"], 0)
+        self.assertEqual(O.parse_body("더하기 코인 위력 +1, 빼기 코인 위력 -1")["Ak"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

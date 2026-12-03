@@ -14,7 +14,8 @@ from PIL import Image, ImageOps
 from .layout import Rect, compute_ocr_rois
 from .repository import PackRepository
 
-_FLOOR_RE = re.compile(r"(\d{1,2})\s*층")
+# '층' 은 흐릿하게 깜빡일 때 증/충/흥 으로 읽히는 일이 잦아서 비슷한 글자도 받아 준다
+_FLOOR_RE = re.compile(r"(\d{1,2})\s*[층충증흥칭](?![가-힣])|(\d{1,2})\s*[층충증흥칭]?\s*탐\s*[사시]")
 
 
 class OcrBackend(Protocol):
@@ -41,11 +42,22 @@ def enhance_for_ocr(src: Image.Image) -> Image.Image:
     return out
 
 
+def _floor_from(text: str) -> Optional[int]:
+    m = _FLOOR_RE.search(text)
+    if not m:
+        return None
+    floor = int(m.group(1) or m.group(2))
+    return floor if 1 <= floor <= 15 else None
+
+
 class ScreenAnalyzer:
     def __init__(self, repo: PackRepository, ocr: OcrBackend):
         self.repo = repo
         self.ocr = ocr
         self.trace: Dict[str, str] = {}  # 디버그용: ROI 이름 -> OCR 결과
+        # 팩 이름은 한 번 읽으면 그 맵이 끝날 때까지 다시 읽지 않는다: (pack_id, 팩 이름, 층)
+        self._lock: Optional[tuple] = None
+        self._label_seen = False
 
     def _recognize(self, frame: Image.Image, rect: Rect, name: str, boost: bool = False) -> str:
         crop = frame.crop(tuple(rect))
@@ -95,7 +107,68 @@ class ScreenAnalyzer:
                 return gift
         return None
 
+    def _read_floor_label(self, frame: Image.Image, rect: Rect) -> Optional[int]:
+        """'N층 탐사 중' 글자는 어둡고 깜빡여서 한 번에 못 읽을 때가 많다. 그 줄만 잘라 대비를 확 키워서 다시 읽는다."""
+        rgb = frame.crop(tuple(rect)).convert("RGB")
+        crop = rgb.convert("L")
+        a = np.asarray(crop).astype(np.float32)
+        lo, hi = np.percentile(a, [2, 99.5])
+        if hi - lo < 8:
+            return None  # 글자가 거의 안 보이는 순간 (깜빡임의 어두운 쪽)
+        st = Image.fromarray(np.clip((a - lo) / (hi - lo) * 255, 0, 255).astype(np.uint8))
+        big = st.resize((st.width * 3, st.height * 3), Image.Resampling.LANCZOS)
+        bright = Image.fromarray(np.clip(np.asarray(rgb, dtype=np.float32) * 3.0, 0, 255).astype(np.uint8), "RGB")
+        # 원본 -> 밝게 -> 대비 최대로 -> 반전 순서 (어떤 방식이 읽힐지는 깜빡이는 밝기에 따라 다르다)
+        variants = [
+            ("floor_label_raw", rgb),
+            ("floor_label_bright", bright),
+            ("floor_label", ImageOps.expand(big, border=20, fill=0)),
+            ("floor_label_inv", ImageOps.expand(ImageOps.invert(big), border=20, fill=255)),
+        ]
+        for key, img in variants:
+            try:
+                text = self.ocr.recognize(img) or ""
+            except Exception:  # noqa: BLE001
+                text = ""
+            self.trace[key] = text
+            if "탐사" in text:
+                self._label_seen = True
+            floor = _floor_from(text)
+            if floor is not None:
+                self._label_seen = True
+                return floor
+        return None
+
+    def reset_lock(self) -> None:
+        self._lock = None
+
     def analyze_frame(self, frame: Image.Image, safe_left: int = 0, safe_right: int = 0) -> DetectionResult:
+        result = self._analyze(frame, safe_left, safe_right)
+        if not result.is_dungeon_map and not result.newly_acquired:
+            self._lock = None  # 맵을 벗어났다 -> 다음 맵에서는 팩 이름을 새로 읽는다
+        return result
+
+    def _locked_map(self, frame: Image.Image, rois) -> Optional[DetectionResult]:
+        """팩 이름을 이미 읽은 맵이면 '탐사 중' 줄만 확인하고 이름은 다시 읽지 않는다."""
+        pack_id, pack_name, floor = self._lock
+        self._label_seen = False
+        now = self._read_floor_label(frame, rois.floor_label)
+        if not self._label_seen:
+            return None  # 줄이 안 보인다 -> 일반 경로로 확인 (맵을 벗어난 걸 수도 있음)
+        if now is not None and floor is not None and now != floor:
+            self._lock = None  # 층이 바뀌었다 = 새 맵
+            return None
+        if now is not None and floor is None:
+            self._lock = (pack_id, pack_name, now)
+            floor = now
+        return DetectionResult(
+            floor=floor if now is None else now,
+            pack_id=pack_id,
+            is_dungeon_map=True,
+            summary=f"{floor if floor is not None else '?'}층 · {pack_name}",
+        )
+
+    def _analyze(self, frame: Image.Image, safe_left: int = 0, safe_right: int = 0) -> DetectionResult:
         self.trace = {}
         frame = frame.convert("RGB")
         rois = compute_ocr_rois(frame.width, frame.height, safe_left, safe_right)
@@ -148,13 +221,18 @@ class ScreenAnalyzer:
                     )
 
         # 4) 던전 맵/상점 좌측 상단
+        if self._lock is not None:
+            locked = self._locked_map(frame, rois)
+            if locked is not None:
+                return locked
         map_text = self._recognize(frame, rois.map_floor_pack, "map_floor_pack", boost=True)
         if "탐사" in map_text or _FLOOR_RE.search(map_text):
-            m = _FLOOR_RE.search(map_text)
-            floor = int(m.group(1)) if m else None
-            if floor is not None and not (1 <= floor <= 15):
-                floor = None
+            floor = _floor_from(map_text)
+            if floor is None:
+                floor = self._read_floor_label(frame, rois.floor_label)
             pack = repo.match_pack_from_ocr(map_text)
+            if pack is not None:
+                self._lock = (pack.pack_id, pack.pack_name, floor)
             return DetectionResult(
                 floor=floor,
                 pack_id=pack.pack_id if pack else None,

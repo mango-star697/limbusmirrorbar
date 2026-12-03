@@ -15,12 +15,25 @@ class PoolTest(unittest.TestCase):
         self.assertIsNone(D.table_floor("hard"))
         self.assertIsNone(D.table_floor("normal"))
 
-    def test_no_duplicate_effects_within_floor(self):
+    def test_duplicate_effects(self):
+        # 기본/최종 위력 +1 을 공격 레벨 +3 으로 치니, 4층의 '예리 III' 와 '최종 위력 증폭' 은 계산상 같은 효과다 (그 외엔 겹치지 않는다)
+        dup = []
         for f in (2, 3, 4, 5):
-            keys = [tuple(e[k] for k in D.KEYS) for e in D.POOL[f]]
-            zeros = [k for k in keys if not any(k)]
+            seen = {}
+            for e in D.POOL[f]:
+                k = tuple(e[x] for x in D.KEYS)
+                if k in seen:
+                    dup.append((f, seen[k], e["name"]))
+                seen[k] = e["name"]
+            zeros = [k for k in seen if not any(k)]
             self.assertLessEqual(len(zeros), 1, f)
-            self.assertEqual(len(set(keys)), len(keys), f)
+        self.assertEqual(dup, [(4, "예리 III", "최종 위력 증폭")])
+
+    def test_power_counts_as_attack_level(self):
+        by = {e["name"]: e for e in D.POOL[4]}
+        self.assertEqual((by["기본 위력 증폭"]["Ak"], by["최종 위력 증폭"]["Ak"], by["합 위력 증폭"]["Ak"]), (3, 3, 0))
+        by6 = {e["name"]: e for e in D.POOL[6]}
+        self.assertEqual(by6["기본 위력 증강 II"]["Ak"], 4)  # 기본 위력 +1 (=3) + 공격 레벨 +1
 
     def test_snap(self):
         e, exact = D.snap(dict(Ak=0, Df=3, hp=7.5, tk=0, dm=0), 4)
