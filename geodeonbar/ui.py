@@ -21,7 +21,8 @@ from .repository import PackRepository
 from .settings import Settings
 from .stopwatch import RunLog, StopwatchPanel
 from .tracker import Action
-from .theme import BG, GOLD, MUTED, LimButton, Header, card, section, setup_style
+from .theme import BG, GOLD, MUTED, PANEL, LimButton, Header, card, setup_style
+from .widgets import OverlayMinimap, Segmented, SliderRow, TabBar
 from .winutil import make_click_through
 from .worker import Msg, Worker
 
@@ -128,26 +129,35 @@ class App:
 
     # ---------- UI 구성 ----------
     def _build_controls(self) -> None:
-        f = ttk.Frame(self.root, padding=(12, 8, 12, 12))
+        f = ttk.Frame(self.root, padding=(14, 8, 14, 12))
         f.grid(sticky="nsew")
         self._controls = f
         self._wrap_labels = []
         self._buttons = []
+        f.columnconfigure(0, weight=1)
 
         self._title_font = tkfont.Font(family="Malgun Gothic", weight="bold")
         self._small_font = tkfont.Font(family="Malgun Gothic")
+        self._floor_font = tkfont.Font(family="Malgun Gothic", weight="bold")
         self.header = Header(f, "거던바 PC", f"v{__version__}")
-        self.header.grid(row=0, column=0, columnspan=2, sticky="ew")
+        self.header.grid(row=0, column=0, sticky="ew")
 
-        # 상태 카드
+        # 상태 카드: 큰 층 글자 + 상태 + 보조 줄, 아래에 스톱워치
         st = card(f)
-        st.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(10, 0))
+        st.grid(row=1, column=0, sticky="ew", pady=(10, 0))
+        top = tk.Frame(st.inner, bg=PANEL)
+        top.pack(fill="x")
+        self.floor_var = tk.StringVar(value="?층")
+        self.floor_lbl = tk.Label(top, textvariable=self.floor_var, bg=PANEL, fg=GOLD, font=self._floor_font, width=4)
+        self.floor_lbl.pack(side="left", padx=(0, 10))
+        txt = tk.Frame(top, bg=PANEL)
+        txt.pack(side="left", fill="x", expand=True)
         self.status_var = tk.StringVar(value="시작하는 중…")
-        lb = ttk.Label(st.inner, textvariable=self.status_var, justify="left", style="Card.TLabel")
+        lb = ttk.Label(txt, textvariable=self.status_var, justify="left", style="Card.TLabel")
         lb.pack(anchor="w")
         self._wrap_labels.append(lb)
         self.info_var = tk.StringVar(value="")
-        lb = ttk.Label(st.inner, textvariable=self.info_var, justify="left", style="CardMuted.TLabel")
+        lb = ttk.Label(txt, textvariable=self.info_var, justify="left", style="CardMuted.TLabel")
         lb.pack(anchor="w", pady=(2, 0))
         self._wrap_labels.append(lb)
         tk.Frame(st.inner, bg="#3b3428", height=1).pack(fill="x", pady=(8, 6))
@@ -158,84 +168,115 @@ class App:
         self.stopwatch.pack(fill="x")
         self._buttons.extend(self.stopwatch.buttons)
 
-        section(f, "기능", row=2)
-        bf = ttk.Frame(f)
-        bf.grid(row=3, column=0, columnspan=2, sticky="ew")
-        bf.columnconfigure(0, weight=1, uniform="b")
-        bf.columnconfigure(1, weight=1, uniform="b")
+        # 탭 줄
+        self.tabs = TabBar(f, [("overlay", "오버레이"), ("deck", "덱 메모"), ("tools", "도구")], self._on_tab)
+        self.tabs.grid(row=2, column=0, sticky="ew", pady=(12, 0))
+        body = ttk.Frame(f)
+        body.grid(row=3, column=0, sticky="nsew", pady=(10, 0))
+        body.columnconfigure(0, weight=1)
+        self._tab_frames = {}
+        for key in ("overlay", "deck", "tools"):
+            fr = ttk.Frame(body)
+            fr.columnconfigure(0, weight=1)
+            self._tab_frames[key] = fr
+        self._build_overlay_tab(self._tab_frames["overlay"])
+        self._build_deck_tab(self._tab_frames["deck"])
+        self._build_tools_tab(self._tab_frames["tools"])
+        self._tab_frames["overlay"].grid(row=0, column=0, sticky="nsew")
+
+        # 아래 두 버튼
+        bar = ttk.Frame(f)
+        bar.grid(row=4, column=0, sticky="ew", pady=(12, 0))
+        bar.columnconfigure(0, weight=1, uniform="bb")
+        bar.columnconfigure(1, weight=1, uniform="bb")
+        b1 = LimButton(bar, "새 판 시작", lambda: self.worker.command("reset"), accent=True)
+        b1.configure(bg=GOLD, fg="#101010", highlightbackground=GOLD, activebackground="#f0c75a", activeforeground="#101010")
+        b1.grid(row=0, column=0, sticky="ew", padx=(0, 5))
+        b2 = LimButton(bar, "미리보기", self.preview)
+        b2.grid(row=0, column=1, sticky="ew", padx=(5, 0))
+        self._buttons.extend([b1, b2])
+
+        tk.Frame(f, bg="#3b3428", height=1).grid(row=5, column=0, sticky="ew", pady=(12, 8))
+        lb = ttk.Label(f, text="게임은 '창모드'로 실행하는 걸 권장합니다.", style="Muted.TLabel", justify="left")
+        lb.grid(row=6, column=0, sticky="w")
+        self._wrap_labels.append(lb)
+        self.cap_var = tk.StringVar(value="")
+        lb = ttk.Label(f, textvariable=self.cap_var, style="Muted.TLabel", justify="left")
+        lb.grid(row=7, column=0, sticky="w", pady=(2, 0))
+        self._wrap_labels.append(lb)
+        self._apply_ui_scale()
+
+    def _build_overlay_tab(self, t) -> None:
+        ttk.Label(t, text="게임 화면에서 오버레이가 놓이는 자리 (끌어서 옮기기)", style="Muted.TLabel").grid(row=0, column=0, sticky="w")
+        self.side_var = tk.StringVar(value=self.settings.overlay_side)
+        self.ypos_var = tk.DoubleVar(value=self.settings.overlay_y)
+        self.minimap = OverlayMinimap(t, self.settings.overlay_side, self.settings.overlay_y,
+                                      on_move=self._on_map_move, on_drop=self._on_map_drop)
+        self.minimap.grid(row=1, column=0, sticky="ew", pady=(4, 0))
+        row = ttk.Frame(t)
+        row.grid(row=2, column=0, sticky="ew", pady=(10, 0))
+        row.columnconfigure(1, weight=1)
+        ttk.Label(row, text="붙는 위치", width=9).grid(row=0, column=0, sticky="w", padx=(0, 12))
+        self.segment = Segmented(row, [("왼쪽", "left"), ("오른쪽", "right")], self.side_var, command=self._on_pos)
+        self.segment.grid(row=0, column=1, sticky="ew")
+        self.alpha_var = tk.DoubleVar(value=self.settings.alpha)
+        self.alpha_row = SliderRow(t, "투명도", self.alpha_var, 0.25, 0.95, lambda v: f"{round(v * 100)}%", on_change=self._on_alpha)
+        self.alpha_row.grid(row=3, column=0, sticky="ew", pady=(12, 0))
+        self.scale_var = tk.DoubleVar(value=self.settings.icon_scale)
+        self.scale_row = SliderRow(t, "아이콘 크기", self.scale_var, 0.6, 3.0, lambda v: f"{v:.1f}x", on_release=self._on_scale)
+        self.scale_row.grid(row=4, column=0, sticky="ew", pady=(10, 0))
+
+    def _build_deck_tab(self, t) -> None:
+        self.deck_count_var = tk.StringVar(value="")
+        ttk.Label(t, text="팩과 에깊 덱을 메모하고, 공유 코드로 주고받을 수 있어요.", style="Muted.TLabel", justify="left").grid(row=0, column=0, sticky="w")
+        ttk.Label(t, textvariable=self.deck_count_var).grid(row=1, column=0, sticky="w", pady=(8, 0))
+        b = LimButton(t, "덱 메모 · 공유 코드 열기", self.open_decks, accent=True)
+        b.grid(row=2, column=0, sticky="ew", pady=(12, 0))
+        self._buttons.append(b)
+
+    def _build_tools_tab(self, t) -> None:
+        t.columnconfigure(1, weight=1, uniform="tb")
+        t.columnconfigure(0, weight=1, uniform="tb")
         btns = [
-            ("새 판 초기화", lambda: self.worker.command("reset"), False),
-            ("미리보기", self.preview, False),
             ("JSON 다시 로드", lambda: self.worker.command("reload"), False),
             ("데이터 업데이트", self._sync, False),
             ("현재 화면 진단 저장", lambda: self.worker.command("diagnose"), False),
             ("개선된 거던바 받기", self._update_check, True),
         ]
         for i, (text, cmd, accent) in enumerate(btns):
-            b = LimButton(bf, text, cmd, accent=accent)
+            b = LimButton(t, text, cmd, accent=accent)
             b.grid(row=i // 2, column=i % 2, sticky="ew", padx=3, pady=3)
             self._buttons.append(b)
-
-        deck_btn = LimButton(bf, "덱 메모 · 공유 코드", self.open_decks, accent=True)
-        deck_btn.grid(row=3, column=0, columnspan=2, sticky="ew", padx=3, pady=3)
-        self._buttons.append(deck_btn)
-
-        self._settings_open = False
-        self.toggle_btn = LimButton(f, "표시 설정 ▾", self._toggle_settings)
-        self.toggle_btn.grid(row=4, column=0, columnspan=2, sticky="ew", padx=3, pady=(12, 4))
-        self._buttons.append(self.toggle_btn)
-        sf = ttk.Frame(f)
-        self.settings_panel = sf  # 평소에는 접어 둔다 (버튼을 눌렀을 때만 펼침)
-        sf.columnconfigure(1, weight=1)
-
-        def row_label(r, text):
-            ttk.Label(sf, text=text).grid(row=r, column=0, sticky="w", pady=3, padx=(0, 12))
-
-        row_label(0, "투명도")
-        self.alpha_var = tk.DoubleVar(value=self.settings.alpha)
-        ttk.Scale(sf, from_=0.25, to=0.95, variable=self.alpha_var, command=self._on_alpha).grid(row=0, column=1, sticky="ew")
-
-        row_label(1, "아이콘 크기")
-        self.scale_var = tk.DoubleVar(value=self.settings.icon_scale)
-        sc = ttk.Scale(sf, from_=0.6, to=3.0, variable=self.scale_var, command=lambda _v: None)
-        sc.grid(row=1, column=1, sticky="ew")
-        sc.bind("<ButtonRelease-1>", self._on_scale)
-
-        row_label(2, "글자 크기")
         self.ui_var = tk.DoubleVar(value=self.settings.ui_scale)
-        us = ttk.Scale(sf, from_=0.9, to=2.6, variable=self.ui_var, command=lambda _v: None)
-        us.grid(row=2, column=1, sticky="ew")
-        us.bind("<ButtonRelease-1>", self._on_ui_scale)
+        self.ui_row = SliderRow(t, "글자 크기", self.ui_var, 0.9, 2.6, lambda v: f"{v:.1f}x", on_release=self._on_ui_scale)
+        self.ui_row.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(14, 0))
 
-        row_label(3, "붙는 위치")
-        side = ttk.Frame(sf)
-        side.grid(row=3, column=1, sticky="w")
-        self.side_var = tk.StringVar(value=self.settings.overlay_side)
-        for txt, val in (("왼쪽", "left"), ("오른쪽", "right")):
-            ttk.Radiobutton(side, text=txt, value=val, variable=self.side_var, command=self._on_pos).pack(side="left", padx=(0, 10))
+    def _on_tab(self, key: str) -> None:
+        for k, fr in self._tab_frames.items():
+            if k == key:
+                fr.grid(row=0, column=0, sticky="nsew")
+            else:
+                fr.grid_remove()
+        if key == "deck":
+            self._refresh_deck_count()
+        self.root.update_idletasks()
+        self.root.geometry("")
 
-        row_label(4, "세로 위치")
-        self.ypos_var = tk.DoubleVar(value=self.settings.overlay_y)
-        ys = ttk.Scale(sf, from_=0.0, to=0.85, variable=self.ypos_var, command=lambda _v: None)
-        ys.grid(row=4, column=1, sticky="ew")
-        ys.bind("<ButtonRelease-1>", lambda _e: self._on_pos())
+    def _refresh_deck_count(self) -> None:
+        try:
+            n = len(self.decks.decks)
+        except Exception:  # noqa: BLE001
+            n = 0
+        self.deck_count_var.set(f"저장된 덱 {n}개")
 
-        tk.Frame(f, bg="#3b3428", height=1).grid(row=6, column=0, columnspan=2, sticky="ew", pady=(12, 8))
-        lb = ttk.Label(
-            f,
-            text="※ 게임은 '창모드'로 실행하는 걸 권장합니다.\n(전체 화면에서는 오버레이가 보이지 않을 수 있습니다.)",
-            style="Muted.TLabel",
-            justify="left",
-        )
-        lb.grid(row=7, column=0, columnspan=2, sticky="w")
-        self._wrap_labels.append(lb)
-        self.cap_var = tk.StringVar(value="")
-        lb = ttk.Label(f, textvariable=self.cap_var, style="Muted.TLabel", justify="left")
-        lb.grid(row=8, column=0, columnspan=2, sticky="w", pady=(6, 0))
-        self._wrap_labels.append(lb)
-        f.columnconfigure(0, weight=1)
-        f.columnconfigure(1, weight=1)
-        self._apply_ui_scale()
+    def _on_map_move(self, side: str, y: float) -> None:
+        self.side_var.set(side)
+        self.ypos_var.set(y)
+
+    def _on_map_drop(self, side: str, y: float) -> None:
+        self.side_var.set(side)
+        self.ypos_var.set(y)
+        self._on_pos()
 
     def _apply_ui_scale(self) -> None:
         sc = float(self.settings.ui_scale)
@@ -253,11 +294,23 @@ class App:
             lb.configure(wraplength=wrap)
         for b in self._buttons:
             b.configure(pady=round(5 * sc), padx=round(8 * sc))
+        self._floor_font.configure(size=round(base * 2.4))
+        self.tabs.refresh(sc)
+        self.segment.refresh(sc)
+        self.minimap.size_for(round(360 * sc))
         self.header.refresh(self._title_font, self._small_font, round(380 * sc))
         if hasattr(self, "stopwatch"):
             self.stopwatch.refresh(sc)
         self.root.update_idletasks()
         self.root.geometry("")  # 내용에 맞게 창 크기 다시 계산
+
+    def _set_status(self, text: str) -> None:
+        head, sep, rest = text.partition(" · ")
+        if sep and head.endswith("층"):
+            self.floor_var.set(head)
+            self.status_var.set(rest)
+        else:
+            self.status_var.set(text)
 
     def _on_auto_stopwatch(self, on: bool) -> None:
         self.settings.auto_stopwatch = on
@@ -278,17 +331,6 @@ class App:
         """오버레이는 녹화·스크린샷에 게임과 같이 찍힌다. 그 대신 인식할 때는 오버레이 자리를 가려서 읽는다."""
         return self.overlay.rect if self.overlay.visible else None
 
-    def _toggle_settings(self) -> None:
-        self._settings_open = not self._settings_open
-        if self._settings_open:
-            self.settings_panel.grid(row=5, column=0, columnspan=2, sticky="ew")
-            self.toggle_btn.configure(text="표시 설정 ▴")
-        else:
-            self.settings_panel.grid_remove()
-            self.toggle_btn.configure(text="표시 설정 ▾")
-        self.root.update_idletasks()
-        self.root.geometry("")  # 내용에 맞게 창 크기 다시 계산
-
     # ---------- 이벤트 ----------
     def _on_alpha(self, _v=None) -> None:
         a = float(self.alpha_var.get())
@@ -299,6 +341,7 @@ class App:
         self.settings.overlay_side = self.side_var.get()
         self.settings.overlay_y = float(self.ypos_var.get())
         self.settings.save()
+        self.minimap.set(self.settings.overlay_side, self.settings.overlay_y)
         self._redraw()
 
     def _follow(self) -> None:
@@ -423,7 +466,7 @@ class App:
             else:
                 self.overlay.hide()
         elif msg.kind == "status":
-            self.status_var.set(msg.text)
+            self._set_status(msg.text)
         elif msg.kind == "run_event":
             if msg.text == "start":
                 if self.stopwatch.auto_start(float(msg.payload or 0)):
