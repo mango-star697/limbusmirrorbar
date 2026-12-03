@@ -33,9 +33,11 @@ class SchemaView:
     LEVEL_LABELS = ["내 공격", "내 방어", "적 공격", "적 방어"]
 
     def __init__(self, parent: tk.Tk, controls: tk.Misc, path, scale: float,
-                 on_close: Optional[Callable[[], None]] = None, on_read: Optional[Callable[..., None]] = None):
+                 on_close: Optional[Callable[[], None]] = None, on_read: Optional[Callable[..., None]] = None,
+                 last_rows: Optional[Callable[[], Optional[list]]] = None):
         self.parent, self.controls, self.path, self.scale, self.on_close = parent, controls, path, scale, on_close
         self.on_read = on_read
+        self.last_rows = last_rows
         self.state = S.load(path)
         self._save_job = None
         self._building = False
@@ -87,11 +89,14 @@ class SchemaView:
         rd = ttk.Frame(body)
         rd.grid(row=3, column=0, sticky="ew", pady=(10, 0))
         rd.columnconfigure(0, weight=1)
+        rd.columnconfigure(1, weight=1)
         self.read_btn = LimButton(rd, "현재 화면에서 읽기", self._read_screen, accent=True)
-        self.read_btn.grid(row=0, column=0, sticky="ew")
+        self.read_btn.grid(row=0, column=0, sticky="ew", padx=(0, 4))
+        self.refit_btn = LimButton(rd, "방금 읽은 값을 이 층에 넣기", self._refit_last)
+        self.refit_btn.grid(row=0, column=1, sticky="ew", padx=(4, 0))
         self.read_msg = tk.StringVar(value="게임에서 고난 선택 화면을 띄운 채로 눌러 주세요. (이 창이 게임을 가리지 않게 해 주세요)")
         self.read_lb = ttk.Label(rd, textvariable=self.read_msg, style="Muted.TLabel", justify="left", wraplength=round(500 * scale))
-        self.read_lb.grid(row=1, column=0, sticky="w", pady=(4, 0))
+        self.read_lb.grid(row=1, column=0, columnspan=2, sticky="w", pady=(4, 0))
 
         self.sum_var = tk.StringVar(value="")
         self.sum_lb = ttk.Label(body, textvariable=self.sum_var, justify="left", wraplength=round(500 * scale))
@@ -323,31 +328,42 @@ class SchemaView:
 
         self.on_read(len(self.state.cards(page=self._page_key())), table_floor(self._page_key()))
 
-    def apply_read(self, rows) -> None:
+    def apply_read(self, rows, note: str = "읽어서 채웠어요. 값이 맞는지 확인해 주세요.") -> None:
         """읽은 카드 수치를 지금 층의 카드에 채운다. 하나도 못 읽었으면 아무것도 바꾸지 않는다."""
-        from .schemaocr import warnings
+        from .schemaocr import apply_rows
 
-        good = [r for r in rows if r.L or r.any()]
-        if not good:
+        if not [r for r in rows if r.L or r.any() or r.snapped]:
             self.read_msg.set("고난 선택 화면을 못 찾았어요. 화면을 띄운 채로 다시 눌러 주세요.")
             return
-        cards = self.state.cards(page=self._page_key())
-        notes = []
-        for i, (cd, r) in enumerate(zip(cards, rows)):
-            if not (r.L or r.any()):
-                notes.append(f"카드 {i + 1}: 못 읽어서 그대로 뒀어요")
-                continue
-            for f in S.FIELDS:
-                setattr(cd, f, float(getattr(r, f)))
-            if r.name:
-                cd.n = r.name
-            w = warnings(r)
-            if w:
-                notes.append(f"카드 {i + 1}: " + ", ".join(w))
+        notes = apply_rows(self.state.cards(page=self._page_key()), rows)
         self._rebuild_cards()
         self._touch()
-        extra = ("\n" + "\n".join(notes)) if notes else ""
-        self.read_msg.set("읽어서 채웠어요. 값이 맞는지 확인해 주세요." + extra)
+        self.read_msg.set(note + (("\n" + "\n".join(notes)) if notes else ""))
+
+    def auto_apply(self, mode_key: str, page_key: str, rows, note: str) -> None:
+        """자동으로 읽은 값을 알맞은 모드/층에 넣고 그 화면으로 옮긴다."""
+        self.state.mode = mode_key
+        self.state.page[mode_key] = page_key
+        self.mode_var.set(mode_key)
+        self._rebuild_pages()
+        self._rebuild_cards()
+        self.apply_read(rows, note)
+        self._fit_window()
+
+    def _refit_last(self) -> None:
+        """자동으로 층이 어긋났을 때: 지금 보는 층을 고른 뒤 눌러서, 방금 읽은 값을 그 층 기준으로 다시 맞춰 넣는다."""
+        from .schemadata import table_floor
+        from .schemaocr import refit
+
+        rows = self.last_rows() if self.last_rows else None
+        if not rows:
+            self.read_msg.set("아직 읽은 값이 없어요. 고난 화면에서 '현재 화면에서 읽기'를 먼저 눌러 주세요.")
+            return
+        n = len(self.state.cards(page=self._page_key()))
+        if len(rows) != n:
+            self.read_msg.set(f"방금 읽은 카드는 {len(rows)}장인데 이 층은 {n}장이에요. 모드(노멀/하드)를 맞춰 주세요.")
+            return
+        self.apply_read(refit(rows, table_floor(self._page_key())), "방금 읽은 값을 이 층 기준으로 다시 맞춰 넣었어요.")
 
     # ---------- 비우기 ----------
     def _clear_page(self) -> None:

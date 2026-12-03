@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable, List, Optional, Tuple
 
 import numpy as np
@@ -101,6 +101,7 @@ class ReadCard:
     dm: float = 0
     name: str = ""
     snapped: int = 0  # 0 = 읽은 그대로, 1 = 층 목록과 정확히 일치, 2 = 가장 가까운 고난으로 맞춤
+    raw: dict = field(default_factory=dict)  # 맞추기 전에 읽은 값 (층을 바꿔 다시 맞출 때 쓴다)
     raw_body: str = ""
     raw_badge: str = ""
 
@@ -228,6 +229,7 @@ def read_cards(img: Image.Image, n: int, recognize: Callable[[Image.Image], str]
         for k, v in p.items():
             setattr(rc, k, v)
         rc.L = level
+        rc.raw = dict(p)
         # 본문을 아예 못 읽은 것(전부 0)을 '효과 없는 고난'으로 착각하지 않도록, 위력/수비/파괴 글자가 보일 때만 맞춘다
         blind = not any(p.values()) and not re.search(r"위력|수비|파괴", body_txt)
         e, exact = (None, False) if blind else snap(p, floor)
@@ -238,6 +240,78 @@ def read_cards(img: Image.Image, n: int, recognize: Callable[[Image.Image], str]
         rc.raw_body, rc.raw_badge = body_txt, badge_txt
         out.append(rc)
     return out
+
+
+def refit(rows: List[ReadCard], floor: Optional[int]) -> List[ReadCard]:
+    """이미 읽은 카드를 다른 층 목록 기준으로 다시 맞춘다. (글자를 다시 읽지 않는다)"""
+    import copy
+
+    out = []
+    for r in rows:
+        c = copy.copy(r)
+        c.name, c.snapped = "", 0
+        for k in ("Ak", "Df", "hp", "tk", "dm"):
+            setattr(c, k, float(r.raw.get(k, getattr(r, k))))
+        blind = not any(c.raw.values()) and not re.search(r"위력|수비|파괴", r.raw_body)
+        e, exact = (None, False) if blind else snap(c.raw, floor)
+        if e is not None:
+            for k in ("Ak", "Df", "hp", "tk", "dm"):
+                setattr(c, k, float(e[k]))
+            c.name, c.snapped = e["name"], 1 if exact else 2
+        out.append(c)
+    return out
+
+
+def _has_badge(img: Image.Image, box) -> bool:
+    """이 자리에 노란 '+숫자' 가 있는지 (글자 인식 없이 색과 모양만 본다)."""
+    crop = img.crop(box)
+    if crop.width < 8 or crop.height < 8:
+        return False
+    m = badge_mask(crop)
+    frac = float(m.mean())
+    if not 0.02 <= frac <= 0.14:
+        return False
+    segs = _segments(m)
+    if len(segs) < 2:
+        return False
+    rows = np.where(m.any(axis=1))[0]
+    return (rows[-1] - rows[0] + 1) >= crop.height * 0.30
+
+
+def detect_card_count(img: Image.Image) -> int:
+    """고난 선택 화면인지 보고, 카드가 몇 장인지 돌려준다 (하드 4, 노멀 3, 고난 화면이 아니면 0)."""
+    w, h = img.size
+    s = h / REF_H
+    for n in (4, 3):
+        ok = True
+        for left in card_lefts(n):
+            x1, x2, y1, y2 = BADGE
+            cx = w / 2.0
+            box = (max(0, round(cx + (left + x1 - REF_CX) * s)), round(y1 * s),
+                   min(w, round(cx + (left + x2 - REF_CX) * s)), min(h, round(y2 * s)))
+            if not _has_badge(img, box):
+                ok = False
+                break
+        if ok:
+            return n
+    return 0
+
+
+def apply_rows(cards, rows) -> List[str]:
+    """읽은 카드(rows)를 계산기 카드(cards)에 채운다. 못 읽은 카드는 그대로 두고, 의심스러운 곳은 안내 문구로 돌려준다."""
+    notes: List[str] = []
+    for i, (cd, r) in enumerate(zip(cards, rows)):
+        if not (r.L or r.any() or r.snapped):
+            notes.append(f"카드 {i + 1}: 못 읽어서 그대로 뒀어요")
+            continue
+        for f in ("L", "Ak", "Df", "hp", "tk", "dm"):
+            setattr(cd, f, float(getattr(r, f)))
+        if r.name:
+            cd.n = r.name
+        w = warnings(r)
+        if w:
+            notes.append(f"카드 {i + 1}: " + ", ".join(w))
+    return notes
 
 
 def warnings(r: ReadCard) -> List[str]:

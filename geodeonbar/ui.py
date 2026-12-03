@@ -128,6 +128,8 @@ class App:
         self.worker = Worker(repo, ocr_factory, grabber_factory, self.out_q, settings.interval, diag_dir)
         self.worker.mask_provider = self._mask_rect
         self.worker.auto_stopwatch = self.settings.auto_stopwatch
+        self.worker.auto_schema = self.settings.auto_schema
+        self._last_schema = None
         self.decks = DeckStore(Path(settings.path).parent / "decks.json")
         self._deck_win: Optional[DeckWindow] = None
 
@@ -346,9 +348,17 @@ class App:
         )
         chk.grid(row=2, column=0, columnspan=2, sticky="w", pady=(10, 0))
         self.auto_new_chk = chk
+        self.auto_schema_var = tk.BooleanVar(value=bool(self.settings.auto_schema))
+        chk2 = tk.Checkbutton(
+            t, text="고난 선택 화면이 뜨면 카드 수치를 자동으로 입력", variable=self.auto_schema_var, command=self._on_auto_schema,
+            bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
+            highlightthickness=0, bd=0, anchor="w", cursor="hand2",
+        )
+        chk2.grid(row=3, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        self.auto_schema_chk = chk2
         self.ui_var = tk.DoubleVar(value=self.settings.ui_scale)
         self.ui_row = SliderRow(t, "글자 크기", self.ui_var, 0.9, 2.6, lambda v: f"{v:.1f}x", on_release=self._on_ui_scale)
-        self.ui_row.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(12, 0))
+        self.ui_row.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(12, 0))
 
     def _on_tab(self, key: str) -> None:
         for k, fr in self._tab_frames.items():
@@ -429,6 +439,11 @@ class App:
         if not auto:  # 직접 정지 버튼을 눌렀을 때 (화면 인식 종료는 run_event 쪽에서 처리)
             self._auto_new_run("스톱워치가 멈춰서")
 
+    def _on_auto_schema(self) -> None:
+        self.settings.auto_schema = bool(self.auto_schema_var.get())
+        self.worker.auto_schema = self.settings.auto_schema
+        self.settings.save()
+
     def _on_auto_new_run(self) -> None:
         self.settings.auto_new_run = bool(self.auto_new_var.get())
         self.settings.save()
@@ -450,12 +465,46 @@ class App:
         if getattr(self, "_schema_win", None) is not None and self._schema_win.alive():
             return
         self._schema_win = SchemaView(self.root, self._controls, Path(self.settings.path).parent / "schema.json",
-                                      float(self.settings.ui_scale), on_close=self._schema_closed, on_read=self._schema_read)
+                                      float(self.settings.ui_scale), on_close=self._schema_closed, on_read=self._schema_read,
+                                      last_rows=lambda: self._last_schema[0] if self._last_schema else None)
 
     def _schema_read(self, n: int, floor=None) -> None:
         self.worker.schema_n = n
         self.worker.schema_floor = floor
         self.worker.command("schema")
+
+    def _on_schema_cards(self, rows, n: int, floor_hint, auto: bool) -> None:
+        from . import schema as S
+
+        self._last_schema = (rows, n)
+        win = getattr(self, "_schema_win", None)
+        alive = win is not None and win.alive()
+        if not auto:
+            if alive:
+                win.apply_read(rows)
+            return
+        hard = n == 4
+        label = ("하드" if hard else "노멀")
+        if not rows or not any(r.L or r.any() or r.snapped for r in rows):
+            self.info_var.set(f"고난 화면({label} {n}장)을 봤지만 글자를 읽지 못했어요. 고난 탭에서 '현재 화면에서 읽기'를 눌러 보세요.")
+            return
+        if not floor_hint or not 1 <= floor_hint <= 4:
+            self.info_var.set(f"고난 화면({label} {n}장)을 읽었는데 층을 몰라서 넣지 못했어요. 고난 탭에서 층을 고르고 '방금 읽은 값을 이 층에 넣기'를 눌러 주세요.")
+            return
+        mode_key, page_key = ("hard", f"h{floor_hint}") if hard else ("main", f"f{floor_hint}")
+        note = f"자동으로 읽었어요 ({label} {floor_hint}층). 층이 다르면 맞는 층을 고르고 '방금 읽은 값을 이 층에 넣기'를 눌러 주세요."
+        if alive:
+            win.auto_apply(mode_key, page_key, rows, note)
+        else:
+            from .schemaocr import apply_rows
+
+            path = Path(self.settings.path).parent / "schema.json"
+            st = S.load(path)
+            apply_rows(st.cards(mode_key, page_key), rows)
+            st.mode = mode_key
+            st.page[mode_key] = page_key
+            S.save(path, st)
+        self.info_var.set(f"고난 카드 {n}장을 자동 입력했어요 ({label} {floor_hint}층) — 고난 탭에서 확인해 보세요.")
 
     def _schema_closed(self) -> None:
         self._schema_win = None
@@ -688,9 +737,7 @@ class App:
         elif msg.kind == "update_available":
             self._ask_update(msg.payload)
         elif msg.kind == "schema_cards":
-            win = getattr(self, "_schema_win", None)
-            if win is not None and win.alive():
-                win.apply_read(msg.payload)
+            self._on_schema_cards(*msg.payload)
         elif msg.kind == "update_notice":
             self._show_update_toast(msg.payload)
         elif msg.kind == "update_failed":

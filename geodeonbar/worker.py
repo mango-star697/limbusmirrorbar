@@ -14,7 +14,8 @@ from .capture import mask_overlay
 from .diagnose import save_diagnostics
 from .ocr import OcrUnavailable
 from .repository import PackRepository
-from .schemaocr import read_cards
+from .schemadata import POOL
+from .schemaocr import detect_card_count, read_cards
 from .startscreen import (
     EndScreenDetector, EndWatcher, StartScreenDetector, StartWatcher, VictoryMemory, VictoryScreenDetector,
 )
@@ -56,6 +57,10 @@ class Worker(threading.Thread):
         self._halt = threading.Event()
         self.probe = None  # 게임 창 위치 확인 함수 (UI 가 주기적으로 호출)
         self.mask_provider = None  # 캡처에 같이 찍힌 오버레이 영역(x,y,w,h) 또는 None 을 돌려주는 함수
+        self.auto_schema = True  # 고난 선택 화면이 뜨면 자동으로 읽을지 (UI 가 바꿈)
+        self._schema_hits = 0
+        self._schema_absent = 0
+        self._schema_done = False
         self.schema_floor = None  # 고난 카드 읽기: 표의 층 (모르면 None)
         self.schema_n = 3  # 고난 카드 읽기: 지금 층의 카드 수 (UI 가 정함)
         self.auto_stopwatch = True  # 편성 확인 화면이 사라질 때 스톱워치를 자동으로 시작할지 (UI 가 바꿈)
@@ -69,6 +74,27 @@ class Worker(threading.Thread):
 
     def _post(self, kind: str, text: str = "", action: Optional[Action] = None, geometry: Optional[Geometry] = None):
         self.out_q.put(Msg(kind, text, action, geometry))
+
+    def _watch_schema(self, img, floor_hint, analyzer) -> None:
+        """고난 선택 화면이 두 번 연속 보이면 카드를 한 번 읽는다. 화면이 사라지면 다음 화면을 위해 다시 준비한다."""
+        n = detect_card_count(img)
+        if not n:
+            self._schema_absent += 1
+            if self._schema_absent >= 2:
+                self._schema_hits, self._schema_done = 0, False
+            return
+        self._schema_absent = 0
+        self._schema_hits += 1
+        if self._schema_hits < 2 or self._schema_done:
+            return
+        self._schema_done = True
+        table = floor_hint + 1 if floor_hint and (floor_hint + 1) in POOL and floor_hint <= 4 else None
+        try:
+            rows = read_cards(img, n, analyzer.ocr.recognize, table)
+            self.out_q.put(Msg("schema_cards", payload=(rows, n, floor_hint, True)))
+        except Exception as e:  # noqa: BLE001
+            log.exception("고난 카드 자동 읽기 실패")
+            self._post("info", f"고난 카드를 읽지 못했어요: {e!r}")
 
     def _watch_screens(self, start_det, start_watch, end_det, end_watch, img, victory_det=None, victory_mem=None) -> None:
         """편성 확인 화면이 사라지면 '시작', 탐사 완료 화면이 나타나면 '끝' 신호를 UI 로 보낸다.
@@ -152,7 +178,7 @@ class Worker(threading.Thread):
                         else:
                             try:
                                 cards = read_cards(last_frame, int(self.schema_n), analyzer.ocr.recognize, self.schema_floor)
-                                self.out_q.put(Msg("schema_cards", payload=cards))
+                                self.out_q.put(Msg("schema_cards", payload=(cards, int(self.schema_n), None, False)))
                             except Exception as e:  # noqa: BLE001
                                 log.exception("고난 카드 읽기 실패")
                                 self._post("info", f"고난 카드를 읽지 못했어요: {e!r}")
@@ -185,6 +211,8 @@ class Worker(threading.Thread):
                     last_frame = frame.image
                     self._watch_screens(start_det, start_watch, end_det, end_watch, frame.image, victory_det, victory_mem)
                     geometry = (frame.left, frame.top, frame.width, frame.height)
+                    if self.auto_schema:
+                        self._watch_schema(frame.image, tracker.state.floor, analyzer)
                     result = analyzer.analyze_frame(frame.image)
                     action = tracker.step(result)
                     if action is not None:
