@@ -88,7 +88,7 @@ class Worker(threading.Thread):
         if self._schema_hits < 2 or self._schema_done:
             return
         self._schema_done = True
-        table = floor_hint + 1 if floor_hint and (floor_hint + 1) in POOL and floor_hint <= 4 else None
+        table = floor_hint + 1 if floor_hint and (floor_hint + 1) in POOL else None
         try:
             rows = read_cards(img, n, analyzer.ocr.recognize, table)
             self.out_q.put(Msg("schema_cards", payload=(rows, n, floor_hint, True)))

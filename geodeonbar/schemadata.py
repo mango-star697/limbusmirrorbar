@@ -173,7 +173,11 @@ def snap(parsed: dict, floor: Optional[int]) -> Tuple[Optional[dict], bool]:
         return None, False
 
     def dist(e):
-        return sum(abs(float(parsed.get(k, 0)) - e[k]) / (2.5 if k in ("hp", "tk", "dm") else 1.0) for k in KEYS)
+        # 공격/방어 레벨은 글자가 또렷해서 틀리면 다른 고난이다 (라벨을 못 읽어 0 이 된 걸 '고친' 값으로 착각하지 않도록 정확히 같아야 한다).
+        # 퍼센트 칸(체력·받는/가하는 피해량)만 한두 단계 오차를 봐준다.
+        if abs(float(parsed.get("Ak", 0)) - e["Ak"]) or abs(float(parsed.get("Df", 0)) - e["Df"]):
+            return 99.0
+        return sum(abs(float(parsed.get(k, 0)) - e[k]) / 2.5 for k in ("hp", "tk", "dm"))
 
     ds = sorted((dist(e), i) for i, e in enumerate(pool))
     best, second = ds[0], ds[1] if len(ds) > 1 else (99, 0)

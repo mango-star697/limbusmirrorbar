@@ -22,7 +22,7 @@ CARD_W = 331.5
 CARD_GAP = 21.0
 # 카드 왼쪽을 기준으로 한 자리 (x1, x2, y1, y2)
 BADGE = (8, 86, 608, 641)  # '적 레벨 증가' 아래의 +N 숫자만 (위의 글자 줄은 뺀다)
-BODY = (40, 292, 657, 721)  # '추가되는 고난' 본문 (최대 2줄)
+BODY = (40, 292, 657, 738)  # '추가되는 고난' 본문 (평행중첩 층은 3줄까지)
 
 
 def card_lefts(n: int) -> List[float]:
@@ -115,8 +115,8 @@ def parse_body(raw: str) -> dict:
     if not tk:
         tk = 0 - grab_signed(t, "받는피해량")  # '받는 피해량 -25%' -> 받는 피해량 감소 25
     return {
-        "Ak": grab(t, "공격레[벨펠뻘]"),
-        "Df": grab(t, "방어레[벨펠뻘]"),
+        "Ak": grab(t, "공격레[벨펠뻘밀멜]"),
+        "Df": grab(t, "[방망]어레[벨펠뻘밀멜]"),
         "hp": fix_pct(grab(t, "최대[체세]력")),
         "tk": fix_pct(tk),
         "dm": fix_pct(grab_signed(t, "가하는피해량")),

@@ -38,6 +38,13 @@ class PoolTest(unittest.TestCase):
         rows = O.read_cards(Image.new("RGB", (1707, 995)), 2, lambda im: "방어 레벨 +3, 최대 체력 +7.5%", 4)
         self.assertEqual([(r.name, r.snapped, r.Df, r.hp) for r in rows], [("강인함 IV", 1, 3.0, 7.5)] * 2)
 
+    def test_dropped_level_is_not_snapped(self):
+        # 6층 '육체 강화 IV'(공격 3·방어 3) 에서 레벨 글자를 못 읽어 체력/피해량만 남아도 엉뚱한 고난(최종 위력 증강 II)으로 맞추면 안 된다
+        e, _ = D.snap(dict(Ak=0, Df=0, hp=7.5, tk=0, dm=5), 6)
+        self.assertIsNone(e)
+        e, exact = D.snap(dict(Ak=3, Df=3, hp=7.5, tk=0, dm=5), 6)
+        self.assertEqual((e["name"], exact), ("육체 강화 IV", True))
+
     def test_real_floor5_names(self):
         # 실제 하드 화면(진단 파일)에서 확인한 이름: 표의 '육체 강화 IV' 는 게임에서 III 였다
         e, exact = D.snap(dict(Ak=3, Df=2, hp=10, tk=0, dm=0), 5)

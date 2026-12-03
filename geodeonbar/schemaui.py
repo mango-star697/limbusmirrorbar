@@ -349,6 +349,12 @@ class SchemaView:
         self.apply_read(rows, note)
         self._fit_window()
 
+    def say(self, text: str) -> None:
+        self.read_msg.set(text)
+
+    def current_cards(self) -> int:
+        return len(self.state.cards(page=self._page_key()))
+
     def _refit_last(self) -> None:
         """자동으로 층이 어긋났을 때: 지금 보는 층을 고른 뒤 눌러서, 방금 읽은 값을 그 층 기준으로 다시 맞춰 넣는다."""
         from .schemadata import table_floor

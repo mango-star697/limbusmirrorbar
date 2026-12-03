@@ -52,7 +52,16 @@ assert w.card_ui[0]["vars"]["n"].get() == "강인함 IV", w.card_ui[0]["vars"]["
 w.mode_var.set("main"); w._on_mode(); app.root.update()
 w._refit_last()
 assert "장인데" in w.read_msg.get(), w.read_msg.get()
-# 6) 설정 끄기
+# 6) 층을 몰라도(맵을 못 읽음/표 밖) 창이 열려 있고 카드 수가 같으면 지금 보는 층에 넣는다 (제약 계산기 하드 칸)
+w.state.mode = "pre"; w.state.page["pre"] = "hard"; w.mode_var.set("pre"); w._on_mode(); app.root.update()
+assert len(w.card_ui) == 4
+app._on_schema_cards(rows4(), 4, None, True); app.root.update()
+assert w.card_ui[0]["vars"]["Df"].get() == "3" and w.card_ui[1]["vars"]["L"].get() == "2", [u["vars"]["Df"].get() for u in w.card_ui]
+assert "지금 보고 있는 층" in w.read_msg.get(), w.read_msg.get()
+# 카드 수가 다르면 넣지 않고, 고난 창 안에도 안내가 나온다
+app._on_schema_cards(rows4()[:3], 3, None, True); app.root.update()
+assert "층을 몰라서" in w.read_msg.get(), w.read_msg.get()
+# 7) 설정 끄기
 app.auto_schema_var.set(False); app._on_auto_schema()
 assert app.worker.auto_schema is False and app.settings.auto_schema is False
 print("schema auto ui ok")

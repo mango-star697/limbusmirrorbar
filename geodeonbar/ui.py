@@ -511,14 +511,34 @@ class App:
             return
         hard = n == 4
         label = ("하드" if hard else "노멀")
+
+        def say(msg: str) -> None:
+            self.info_var.set(msg)
+            if alive:
+                win.say(msg)  # 고난 화면을 보고 있으면 메인 창의 안내 줄은 가려져 있으니 거기에도 띄운다
+
         if not rows or not any(r.L or r.any() or r.snapped for r in rows):
-            self.info_var.set(f"고난 화면({label} {n}장)을 봤지만 글자를 읽지 못했어요. 고난 탭에서 '현재 화면에서 읽기'를 눌러 보세요.")
+            say(f"고난 화면({label} {n}장)을 봤지만 글자를 읽지 못했어요. '현재 화면에서 읽기'를 눌러 보세요.")
             return
-        if not floor_hint or not 1 <= floor_hint <= 4:
-            self.info_var.set(f"고난 화면({label} {n}장)을 읽었는데 층을 몰라서 넣지 못했어요. 고난 탭에서 층을 고르고 '방금 읽은 값을 이 층에 넣기'를 눌러 주세요.")
+        known = bool(floor_hint) and 1 <= floor_hint <= 4
+        if known:
+            mode_key, page_key = ("hard", f"h{floor_hint}") if hard else ("main", f"f{floor_hint}")
+            where = f"{label} {floor_hint}층"
+            note = f"자동으로 읽었어요 ({where}). 층이 다르면 맞는 층을 고르고 '방금 읽은 값을 이 층에 넣기'를 눌러 주세요."
+        elif alive and win.current_cards() == n:
+            # 층을 모르거나 표 밖이면, 지금 보고 있는 층에 넣는다 (카드 수가 같을 때만)
+            from .schemadata import table_floor
+            from .schemaocr import refit
+
+            mode_key, page_key = win.state.mode, win._page_key()
+            tf = table_floor(page_key)
+            if tf is not None:
+                rows = refit(rows, tf)
+            where = "지금 보고 있는 층"
+            note = "자동으로 읽어서 지금 보고 있는 층에 넣었어요. 층이 다르면 맞는 층을 고르고 '방금 읽은 값을 이 층에 넣기'를 눌러 주세요."
+        else:
+            say(f"고난 화면({label} {n}장)을 읽었는데 층을 몰라서 넣지 못했어요. 고난 탭에서 층을 고르고 '방금 읽은 값을 이 층에 넣기'를 눌러 주세요.")
             return
-        mode_key, page_key = ("hard", f"h{floor_hint}") if hard else ("main", f"f{floor_hint}")
-        note = f"자동으로 읽었어요 ({label} {floor_hint}층). 층이 다르면 맞는 층을 고르고 '방금 읽은 값을 이 층에 넣기'를 눌러 주세요."
         if alive:
             win.auto_apply(mode_key, page_key, rows, note)
         else:
@@ -530,7 +550,7 @@ class App:
             st.mode = mode_key
             st.page[mode_key] = page_key
             S.save(path, st)
-        self.info_var.set(f"고난 카드 {n}장을 자동 입력했어요 ({label} {floor_hint}층) — 고난 탭에서 확인해 보세요.")
+        self.info_var.set(f"고난 카드 {n}장을 자동 입력했어요 ({where}) — 고난 탭에서 확인해 보세요.")
 
     def _schema_closed(self) -> None:
         self._schema_win = None
