@@ -452,8 +452,9 @@ class App:
         self._schema_win = SchemaView(self.root, self._controls, Path(self.settings.path).parent / "schema.json",
                                       float(self.settings.ui_scale), on_close=self._schema_closed, on_read=self._schema_read)
 
-    def _schema_read(self, n: int) -> None:
+    def _schema_read(self, n: int, floor=None) -> None:
         self.worker.schema_n = n
+        self.worker.schema_floor = floor
         self.worker.command("schema")
 
     def _schema_closed(self) -> None:

@@ -35,5 +35,23 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(len(O.card_lefts(3)), 3)
 
 
+class BadgeDigitTest(unittest.TestCase):
+    def test_real_badges(self):
+        from pathlib import Path
+        from PIL import Image
+        img = Image.open(Path(__file__).parent / "fixtures" / "badges_1_2_2_1.png")
+        got = []
+        for i in range(4):
+            tile = img.crop((78 * i, 0, 78 * (i + 1), 33))
+            lv, _ = O.read_badge(tile, (0, 0, 78, 33), lambda im: "")  # 글자 인식 없이도 읽혀야 한다
+            got.append(lv)
+        self.assertEqual(got, [1, 2, 2, 1])
+
+    def test_no_yellow_means_unread(self):
+        from PIL import Image
+        lv, _ = O.read_badge(Image.new("RGB", (78, 33)), (0, 0, 78, 33), lambda im: "")
+        self.assertEqual(lv, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

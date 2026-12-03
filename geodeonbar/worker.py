@@ -56,6 +56,7 @@ class Worker(threading.Thread):
         self._halt = threading.Event()
         self.probe = None  # 게임 창 위치 확인 함수 (UI 가 주기적으로 호출)
         self.mask_provider = None  # 캡처에 같이 찍힌 오버레이 영역(x,y,w,h) 또는 None 을 돌려주는 함수
+        self.schema_floor = None  # 고난 카드 읽기: 표의 층 (모르면 None)
         self.schema_n = 3  # 고난 카드 읽기: 지금 층의 카드 수 (UI 가 정함)
         self.auto_stopwatch = True  # 편성 확인 화면이 사라질 때 스톱워치를 자동으로 시작할지 (UI 가 바꿈)
 
@@ -150,7 +151,7 @@ class Worker(threading.Thread):
                             self._post("info", "읽을 화면이 아직 없어요 (OCR 준비 / 게임 창 확인)")
                         else:
                             try:
-                                cards = read_cards(last_frame, int(self.schema_n), analyzer.ocr.recognize)
+                                cards = read_cards(last_frame, int(self.schema_n), analyzer.ocr.recognize, self.schema_floor)
                                 self.out_q.put(Msg("schema_cards", payload=cards))
                             except Exception as e:  # noqa: BLE001
                                 log.exception("고난 카드 읽기 실패")

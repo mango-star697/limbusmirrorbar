@@ -10,7 +10,10 @@ import re
 from dataclasses import dataclass
 from typing import Callable, List, Optional, Tuple
 
+import numpy as np
 from PIL import Image, ImageOps
+
+from .schemadata import snap
 
 # ---- 화면 자리 (게임 화면 높이 995 기준, 가로는 화면 가운데 기준) ----
 REF_H = 995.0
@@ -96,6 +99,8 @@ class ReadCard:
     hp: float = 0
     tk: float = 0
     dm: float = 0
+    name: str = ""
+    snapped: int = 0  # 0 = 읽은 그대로, 1 = 층 목록과 정확히 일치, 2 = 가장 가까운 고난으로 맞춤
     raw_body: str = ""
     raw_badge: str = ""
 
@@ -127,7 +132,80 @@ def parse_badge(raw: str) -> int:
     return 1 if re.search(r"[+＋十]\s*[A-Za-z!ㅣ]", t) else 0
 
 
-def read_cards(img: Image.Image, n: int, recognize: Callable[[Image.Image], str]) -> List[ReadCard]:
+# ---- '적 레벨 증가 +N' 숫자 읽기 ----
+# 이 숫자는 노란 글씨라서 노란 픽셀만 뽑으면 글자 인식 없이도 또렷하게 나온다.
+# 게임 글꼴의 1 과 2 는 실제 화면에서 따 둔 모양과 비교하고, 그 밖의 숫자는 글자 인식으로 읽는다.
+_TPL = {
+    "1": ['0001111111', '1111111111', '1111111111', '0000111111', '0000111111', '0000111111', '0000111111', '0000111111', '0000111111', '0000111111', '0000111111', '0000111111', '0000111111', '0000111111'],
+    "2": ['0111111110', '1111111111', '1110000111', '1100000111', '0000000111', '0000011111', '0001111110', '1111110000', '1111000000', '1110000000', '1110000000', '1111000000', '1111111111', '1111111111'],
+}
+_TPL_ARR = {k: np.array([[int(c) for c in row] for row in v]) for k, v in _TPL.items()}
+
+
+def badge_mask(img: Image.Image) -> np.ndarray:
+    a = np.asarray(img.convert("RGB")).astype(int)
+    return (a[..., 0] > 170) & (a[..., 1] > 120) & (a[..., 2] < 110)
+
+
+def _segments(m: np.ndarray):
+    cols = np.where(m.any(axis=0))[0]
+    if len(cols) == 0:
+        return []
+    segs, st, pv = [], cols[0], cols[0]
+    for c in cols[1:]:
+        if c != pv + 1:
+            segs.append((st, pv))
+            st = c
+        pv = c
+    segs.append((st, pv))
+    return segs
+
+
+def badge_digit(m: np.ndarray) -> Optional[int]:
+    """노란 글씨 마스크에서 '+' 뒤의 숫자 한 자리를 알아본다. 1 또는 2 로 확실할 때만 값을 돌려준다."""
+    segs = _segments(m)
+    if len(segs) < 2:
+        return None
+    a, b = segs[-1]
+    sub = m[:, a : b + 1]
+    rows = np.where(sub.any(axis=1))[0]
+    if len(rows) < 6:
+        return None
+    sub = sub[rows[0] : rows[-1] + 1]
+    small = Image.fromarray((sub * 255).astype("uint8")).resize((10, 14), Image.BILINEAR)
+    arr = (np.asarray(small) > 100).astype(int)
+    dist = {k: float((arr != t).mean()) for k, t in _TPL_ARR.items()}
+    best = min(dist, key=dist.get)
+    other = max(dist.values())
+    if dist[best] < 0.30 and other - dist[best] > 0.15:
+        return int(best)
+    return None
+
+
+def read_badge(img: Image.Image, box, recognize: Callable[[Image.Image], str]) -> Tuple[int, str]:
+    crop = img.crop(box)
+    m = badge_mask(crop)
+    d = badge_digit(m)
+    if d:
+        return d, f"+{d}"
+    txt = ""
+    if m.sum() >= 20:  # 노란 글씨만 남겨 검은 글씨/흰 바탕으로 크게 키워서 읽는다
+        pic = Image.fromarray(np.where(m, 0, 255).astype("uint8")).convert("L")
+        pic = pic.resize((pic.width * 6, pic.height * 6), Image.LANCZOS)
+        txt = recognize(ImageOps.expand(pic, border=30, fill=255))
+        v = parse_badge(txt)
+        if v:
+            return v, txt
+    for inv in (False, True):
+        txt = recognize(prep(img, box, 4, inv))
+        v = parse_badge(txt)
+        if v:
+            return v, txt
+    return 0, txt
+
+
+def read_cards(img: Image.Image, n: int, recognize: Callable[[Image.Image], str],
+               floor: Optional[int] = None) -> List[ReadCard]:
     """게임 화면 한 장에서 카드 n 장의 수치를 읽는다. recognize(그림) -> 글자."""
     w, h = img.size
     s = h / REF_H
@@ -141,10 +219,7 @@ def read_cards(img: Image.Image, n: int, recognize: Callable[[Image.Image], str]
 
         rc = ReadCard()
         badge_txt, body_txt = "", ""
-        for inv in (False, True):
-            badge_txt = recognize(prep(img, box(BADGE), 4, inv))
-            if parse_badge(badge_txt):
-                break
+        level, badge_txt = read_badge(img, box(BADGE), recognize)
         for inv in (False, True):
             body_txt = recognize(prep(img, box(BODY), 3, inv))
             p = parse_body(body_txt)
@@ -152,7 +227,14 @@ def read_cards(img: Image.Image, n: int, recognize: Callable[[Image.Image], str]
                 break
         for k, v in p.items():
             setattr(rc, k, v)
-        rc.L = parse_badge(badge_txt)
+        rc.L = level
+        # 본문을 아예 못 읽은 것(전부 0)을 '효과 없는 고난'으로 착각하지 않도록, 위력/수비/파괴 글자가 보일 때만 맞춘다
+        blind = not any(p.values()) and not re.search(r"위력|수비|파괴", body_txt)
+        e, exact = (None, False) if blind else snap(p, floor)
+        if e is not None:
+            for k in ("Ak", "Df", "hp", "tk", "dm"):
+                setattr(rc, k, float(e[k]))
+            rc.name, rc.snapped = e["name"], 1 if exact else 2
         rc.raw_body, rc.raw_badge = body_txt, badge_txt
         out.append(rc)
     return out
@@ -162,8 +244,10 @@ def warnings(r: ReadCard) -> List[str]:
     w = []
     if not r.L:
         w.append("적 레벨 증가를 못 읽었어요")
-    if not r.any():
+    if not r.any() and not r.snapped:
         w.append("본문을 못 읽었어요")
+    if r.snapped == 2:
+        w.append(f"'{r.name}' 로 맞췄어요 (읽은 값과 조금 달라요)")
     if r.L > 10 or r.Ak > 15 or r.Df > 15 or r.hp > 100 or abs(r.tk) > 100 or abs(r.dm) > 100:
         w.append("수치가 너무 커요")
     return w

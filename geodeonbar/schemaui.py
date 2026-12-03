@@ -33,7 +33,7 @@ class SchemaView:
     LEVEL_LABELS = ["내 공격", "내 방어", "적 공격", "적 방어"]
 
     def __init__(self, parent: tk.Tk, controls: tk.Misc, path, scale: float,
-                 on_close: Optional[Callable[[], None]] = None, on_read: Optional[Callable[[int], None]] = None):
+                 on_close: Optional[Callable[[], None]] = None, on_read: Optional[Callable[..., None]] = None):
         self.parent, self.controls, self.path, self.scale, self.on_close = parent, controls, path, scale, on_close
         self.on_read = on_read
         self.state = S.load(path)
@@ -319,7 +319,9 @@ class SchemaView:
         if self.on_read is None:
             return
         self.read_msg.set("읽는 중… (카드마다 글자를 알아보느라 몇 초 걸려요)")
-        self.on_read(len(self.state.cards(page=self._page_key())))
+        from .schemadata import table_floor
+
+        self.on_read(len(self.state.cards(page=self._page_key())), table_floor(self._page_key()))
 
     def apply_read(self, rows) -> None:
         """읽은 카드 수치를 지금 층의 카드에 채운다. 하나도 못 읽었으면 아무것도 바꾸지 않는다."""
@@ -337,6 +339,8 @@ class SchemaView:
                 continue
             for f in S.FIELDS:
                 setattr(cd, f, float(getattr(r, f)))
+            if r.name:
+                cd.n = r.name
             w = warnings(r)
             if w:
                 notes.append(f"카드 {i + 1}: " + ", ".join(w))
