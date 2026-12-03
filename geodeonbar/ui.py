@@ -19,6 +19,7 @@ from .deckui import DeckWindow
 from .overlay_render import KEY, icon_size_for_height, render_overlay
 from .repository import PackRepository
 from .settings import Settings
+from .stopwatch import RunLog, StopwatchPanel
 from .tracker import Action
 from .theme import BG, GOLD, MUTED, LimButton, Header, card, section, setup_style
 from .winutil import make_click_through
@@ -101,6 +102,13 @@ class App:
         self.root = tk.Tk()
         self.root.title(f"거던바 PC {__version__}")
         self.root.resizable(False, False)
+        try:
+            from .appicon import ICON_PNG_B64
+
+            self._icon = tk.PhotoImage(data=ICON_PNG_B64)
+            self.root.iconphoto(True, self._icon)
+        except Exception:  # noqa: BLE001  아이콘 실패는 무시
+            pass
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         setup_style(self.root)
         self.overlay = OverlayWindow(self.root, settings.alpha)
@@ -141,6 +149,10 @@ class App:
         lb = ttk.Label(st.inner, textvariable=self.info_var, justify="left", style="CardMuted.TLabel")
         lb.pack(anchor="w", pady=(2, 0))
         self._wrap_labels.append(lb)
+        tk.Frame(st.inner, bg="#3b3428", height=1).pack(fill="x", pady=(8, 6))
+        self.stopwatch = StopwatchPanel(st.inner, RunLog(Path(self.settings.path).parent / "stopwatch.json"))
+        self.stopwatch.pack(fill="x")
+        self._buttons.extend(self.stopwatch.buttons)
 
         section(f, "기능", row=2)
         bf = ttk.Frame(f)
@@ -238,6 +250,8 @@ class App:
         for b in self._buttons:
             b.configure(pady=round(5 * sc), padx=round(8 * sc))
         self.header.refresh(self._title_font, self._small_font, round(380 * sc))
+        if hasattr(self, "stopwatch"):
+            self.stopwatch.refresh(sc)
         self.root.update_idletasks()
         self.root.geometry("")  # 내용에 맞게 창 크기 다시 계산
 

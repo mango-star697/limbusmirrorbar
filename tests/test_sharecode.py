@@ -43,7 +43,8 @@ class RoundTripTest(unittest.TestCase):
 
     def test_all_packs_fit_limits(self):
         repo = PackRepository(ROOT / "LimbusOverlay")
-        packs = [sc.PackRef(p.pack_id, p.pack_name) for p in repo.packs]
+        # 덱은 15개까지지만, 한도(100개)까지 꽉 채워도 코드 길이 한도 안에 들어와야 한다
+        packs = [sc.PackRef(p.pack_id, p.pack_name) for p in repo.packs][: sc.MAX_PACKS]
         code = sc.encode(sc.PackList("전부", packs))
         print(f"[share code] 팩 {len(packs)}개 전부 -> {len(code)}자")
         self.assertLessEqual(len(code), sc.MAX_CODE_CHARS)

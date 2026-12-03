@@ -54,7 +54,7 @@ jobs:
 
       - name: Build exe
         shell: pwsh
-        run: python -m PyInstaller --noconfirm --clean --windowed --name Geodeonbar main.py
+        run: python -m PyInstaller --noconfirm --clean --windowed --icon assets/icon.ico --add-data "assets;assets" --name Geodeonbar main.py
 
       - name: Copy data
         shell: pwsh

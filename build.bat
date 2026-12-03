@@ -8,7 +8,7 @@ python -m pip install --upgrade pip || goto :err
 python -m pip install -r requirements.txt pyinstaller || goto :err
 
 echo [2/4] exe 빌드...
-python -m PyInstaller --noconfirm --clean --windowed --name Geodeonbar main.py || goto :err
+python -m PyInstaller --noconfirm --clean --windowed --icon assets/icon.ico --add-data "assets;assets" --name Geodeonbar main.py || goto :err
 
 echo [3/4] 데이터(packs.json, 아이콘) 복사...
 xcopy /E /I /Y LimbusOverlay dist\Geodeonbar\LimbusOverlay >nul || goto :err
