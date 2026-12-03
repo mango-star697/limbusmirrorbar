@@ -92,7 +92,7 @@ class SchemaView:
         rd.columnconfigure(1, weight=1)
         self.read_btn = LimButton(rd, "현재 화면에서 읽기", self._read_screen, accent=True)
         self.read_btn.grid(row=0, column=0, sticky="ew", padx=(0, 4))
-        self.refit_btn = LimButton(rd, "방금 읽은 값을 이 층에 넣기", self._refit_last)
+        self.refit_btn = LimButton(rd, "방금 읽은 값 입력", self._refit_last)
         self.refit_btn.grid(row=0, column=1, sticky="ew", padx=(4, 0))
         # 비우기 버튼은 읽기 버튼 바로 아래에 둔다 (카드 목록 맨 아래까지 내려가지 않아도 되게)
         self.clear_page_btn = LimButton(rd, "이 층 비우기", self._clear_page)
@@ -368,7 +368,7 @@ class SchemaView:
         if len(rows) != n:
             self.read_msg.set(f"방금 읽은 카드는 {len(rows)}장인데 이 층은 {n}장이에요. 모드(노멀/하드)를 맞춰 주세요.")
             return
-        self.apply_read(refit(rows, table_floor(self._page_key())), "방금 읽은 값을 이 층 기준으로 다시 맞춰 넣었어요.")
+        self.apply_read(refit(rows, table_floor(self._page_key())), "방금 읽은 값을 이 층에 입력했어요.")
 
     # ---------- 비우기 ----------
     def _clear_page(self) -> None:

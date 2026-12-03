@@ -161,11 +161,11 @@ class App:
         self.status_var = tk.StringVar(value="시작하는 중…")
         lb = ttk.Label(txt, textvariable=self.status_var, justify="left", style="Card.TLabel")
         lb.pack(anchor="w")
-        self._wrap_labels.append(lb)
         self.info_var = tk.StringVar(value="")
-        lb = ttk.Label(txt, textvariable=self.info_var, justify="left", style="CardMuted.TLabel")
-        lb.pack(anchor="w", pady=(2, 0))
-        self._wrap_labels.append(lb)
+        lb2 = ttk.Label(txt, textvariable=self.info_var, justify="left", style="CardMuted.TLabel")
+        lb2.pack(anchor="w", pady=(2, 0))
+        # 줄바꿈 폭은 고정값이 아니라 실제 칸 너비를 따라간다 (고정하면 오른쪽 글자가 잘린다)
+        txt.bind("<Configure>", lambda e, a=lb, b=lb2: [x.configure(wraplength=max(120, e.width - 6)) for x in (a, b)])
         # 상태 글이 한 줄 <-> 두 줄로 바뀔 때마다 창이 늘었다 줄었다 하지 않도록, 글 칸 높이는 지금까지 필요했던 가장 큰 값으로 고정한다
         self._txt_box = txt
         self._txt_h = 0
@@ -512,19 +512,19 @@ class App:
         hard = n == 4
         label = ("하드" if hard else "노멀")
 
-        def say(msg: str) -> None:
-            self.info_var.set(msg)
+        def say(short: str, long: str) -> None:
+            self.info_var.set(short)  # 메인 창 안내 줄은 짧게
             if alive:
-                win.say(msg)  # 고난 화면을 보고 있으면 메인 창의 안내 줄은 가려져 있으니 거기에도 띄운다
+                win.say(long)  # 고난 화면을 보고 있으면 메인 창의 안내 줄은 가려져 있으니 자세한 설명은 여기에
 
         if not rows or not any(r.L or r.any() or r.snapped for r in rows):
-            say(f"고난 화면({label} {n}장)을 봤지만 글자를 읽지 못했어요. '현재 화면에서 읽기'를 눌러 보세요.")
+            say(f"{label} 화면 인식 · 글자 못 읽음", f"{label} 고난 화면({n}장)은 찾았지만 글자를 읽지 못했어요. '현재 화면에서 읽기'를 눌러 보세요.")
             return
         known = bool(floor_hint) and 1 <= floor_hint <= 4
         if known:
             mode_key, page_key = ("hard", f"h{floor_hint}") if hard else ("main", f"f{floor_hint}")
             where = f"{label} {floor_hint}층"
-            note = f"자동으로 읽었어요 ({where}). 층이 다르면 맞는 층을 고르고 '방금 읽은 값을 이 층에 넣기'를 눌러 주세요."
+            note = f"자동으로 읽었어요 ({where}). 층이 다르면 맞는 층을 고르고 '방금 읽은 값 입력'을 눌러 주세요."
         elif alive and win.current_cards() == n:
             # 층을 모르거나 표 밖이면, 지금 보고 있는 층에 넣는다 (카드 수가 같을 때만)
             from .schemadata import table_floor
@@ -535,9 +535,9 @@ class App:
             if tf is not None:
                 rows = refit(rows, tf)
             where = "지금 보고 있는 층"
-            note = "자동으로 읽어서 지금 보고 있는 층에 넣었어요. 층이 다르면 맞는 층을 고르고 '방금 읽은 값을 이 층에 넣기'를 눌러 주세요."
+            note = "자동으로 읽어서 지금 보고 있는 층에 넣었어요. 층이 다르면 맞는 층을 고르고 '방금 읽은 값 입력'을 눌러 주세요."
         else:
-            say(f"고난 화면({label} {n}장)을 읽었는데 층을 몰라서 넣지 못했어요. 고난 탭에서 층을 고르고 '방금 읽은 값을 이 층에 넣기'를 눌러 주세요.")
+            say(f"{label} 화면 인식 · 층 확인 필요", f"{label} 고난 화면({n}장)을 읽었는데 층을 몰라서 넣지 못했어요. 고난 탭에서 층을 고르고 '방금 읽은 값 입력'을 눌러 주세요.")
             return
         if alive:
             win.auto_apply(mode_key, page_key, rows, note)
@@ -550,7 +550,7 @@ class App:
             st.mode = mode_key
             st.page[mode_key] = page_key
             S.save(path, st)
-        self.info_var.set(f"고난 카드 {n}장을 자동 입력했어요 ({where}) — 고난 탭에서 확인해 보세요.")
+        self.info_var.set(f"{label} 화면 인식 · {n}장 입력")
 
     def _schema_closed(self) -> None:
         self._schema_win = None

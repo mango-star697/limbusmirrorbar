@@ -13,7 +13,7 @@ from typing import Callable, List, Optional, Tuple
 import numpy as np
 from PIL import Image, ImageOps
 
-from .schemadata import snap
+from .schemadata import identify, snap
 
 # ---- 화면 자리 (게임 화면 높이 995 기준, 가로는 화면 가운데 기준) ----
 REF_H = 995.0
@@ -22,7 +22,9 @@ CARD_W = 331.5
 CARD_GAP = 21.0
 # 카드 왼쪽을 기준으로 한 자리 (x1, x2, y1, y2)
 BADGE = (8, 86, 608, 641)  # '적 레벨 증가' 아래의 +N 숫자만 (위의 글자 줄은 뺀다)
-BODY = (40, 292, 657, 738)  # '추가되는 고난' 본문 (평행중첩 층은 3줄까지)
+# 이름 줄부터 본문 끝까지 한 번에 읽는다 (이름으로 고난을 찾고, 본문 숫자로 확인한다)
+PANEL = (40, 325, 614, 742)
+BODY = (40, 292, 648, 738)  # '추가되는 고난' 본문 (평행중첩 층은 3줄까지)
 
 
 def card_lefts(n: int) -> List[float]:
@@ -205,6 +207,17 @@ def read_badge(img: Image.Image, box, recognize: Callable[[Image.Image], str]) -
     return 0, txt
 
 
+def match_card(text: str, parsed: dict, floor: Optional[int]):
+    """(고난, 정확 여부). 이름으로 먼저 찾고, 이름을 못 읽었으면 숫자만으로 층 목록에서 맞춘다."""
+    e, exact = identify(text, parsed, floor)
+    if e is not None:
+        return e, exact
+    # 본문을 아예 못 읽은 것(전부 0)을 '효과 없는 고난'으로 착각하지 않도록, 위력/수비/파괴 글자가 보일 때만 맞춘다
+    if not any(parsed.values()) and not re.search(r"위력|수비|파괴", text):
+        return None, False
+    return snap(parsed, floor)
+
+
 def read_cards(img: Image.Image, n: int, recognize: Callable[[Image.Image], str],
                floor: Optional[int] = None) -> List[ReadCard]:
     """게임 화면 한 장에서 카드 n 장의 수치를 읽는다. recognize(그림) -> 글자."""
@@ -221,18 +234,18 @@ def read_cards(img: Image.Image, n: int, recognize: Callable[[Image.Image], str]
         rc = ReadCard()
         badge_txt, body_txt = "", ""
         level, badge_txt = read_badge(img, box(BADGE), recognize)
-        for inv in (False, True):
-            body_txt = recognize(prep(img, box(BODY), 3, inv))
+        found = None
+        for src, inv in ((PANEL, False), (PANEL, True), (BODY, False)):
+            body_txt = recognize(prep(img, box(src), 3, inv))
             p = parse_body(body_txt)
-            if any(p.values()):
+            found = identify(body_txt, p, floor)[0]
+            if found is not None or any(p.values()):
                 break
         for k, v in p.items():
             setattr(rc, k, v)
         rc.L = level
         rc.raw = dict(p)
-        # 본문을 아예 못 읽은 것(전부 0)을 '효과 없는 고난'으로 착각하지 않도록, 위력/수비/파괴 글자가 보일 때만 맞춘다
-        blind = not any(p.values()) and not re.search(r"위력|수비|파괴", body_txt)
-        e, exact = (None, False) if blind else snap(p, floor)
+        e, exact = match_card(body_txt, p, floor)
         if e is not None:
             for k in ("Ak", "Df", "hp", "tk", "dm"):
                 setattr(rc, k, float(e[k]))
@@ -252,8 +265,7 @@ def refit(rows: List[ReadCard], floor: Optional[int]) -> List[ReadCard]:
         c.name, c.snapped = "", 0
         for k in ("Ak", "Df", "hp", "tk", "dm"):
             setattr(c, k, float(r.raw.get(k, getattr(r, k))))
-        blind = not any(c.raw.values()) and not re.search(r"위력|수비|파괴", r.raw_body)
-        e, exact = (None, False) if blind else snap(c.raw, floor)
+        e, exact = match_card(r.raw_body, c.raw, floor)
         if e is not None:
             for k in ("Ak", "Df", "hp", "tk", "dm"):
                 setattr(c, k, float(e[k]))

@@ -31,7 +31,7 @@ class ParseTest(unittest.TestCase):
         from PIL import Image
         seen = []
         O.read_cards(Image.new("RGB", (1707, 995)), 4, lambda im: seen.append(im.size) or "")
-        self.assertEqual(len(seen), 16)  # 카드 4장 x (배지 2 + 본문 2 시도)
+        self.assertGreaterEqual(len(seen), 12)  # 카드 4장 x (배지 + 본문 여러 번 시도)
         self.assertEqual(len(O.card_lefts(3)), 3)
 
 

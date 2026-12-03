@@ -32,10 +32,10 @@ st = S.load(d / "schema.json")
 cards = st.cards("hard", "h3")
 assert [c.L for c in cards] == [1, 2, 2, 1] and cards[0].Df == 3 and cards[3].Ak == 3, cards
 assert st.mode == "hard" and st.page["hard"] == "h3"
-assert "자동 입력" in app.info_var.get(), app.info_var.get()
+assert "화면 인식" in app.info_var.get() and "입력" in app.info_var.get(), app.info_var.get()
 # 2) 층을 모르면 넣지 않고 안내
 app._on_schema_cards(rows4(), 4, None, True)
-assert "층을 몰라서" in app.info_var.get()
+assert "층 확인 필요" in app.info_var.get()
 # 3) 창이 열려 있으면 그 화면이 해당 모드/층으로 바뀌며 채워진다
 app.open_schema(); app.root.update()
 w = app._schema_win
@@ -46,7 +46,7 @@ assert w.card_ui[1]["vars"]["Ak"].get() == "2"
 # 4) 층이 어긋났을 때: 층을 바꿔 '방금 읽은 값을 이 층에' (h3 로 바꾸고 다시 넣기)
 w.state.page["hard"] = "h3"; w._rebuild_pages(); w._rebuild_cards()
 w._refit_last(); app.root.update()
-assert "다시 맞춰" in w.read_msg.get(), w.read_msg.get()
+assert "이 층에 입력했어요" in w.read_msg.get(), w.read_msg.get()
 assert w.card_ui[0]["vars"]["n"].get() == "강인함 IV", w.card_ui[0]["vars"]["n"].get()
 # 5) 카드 수가 맞지 않으면 안내만
 w.mode_var.set("main"); w._on_mode(); app.root.update()

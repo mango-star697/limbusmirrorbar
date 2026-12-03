@@ -186,3 +186,101 @@ def snap(parsed: dict, floor: Optional[int]) -> Tuple[Optional[dict], bool]:
     if best[0] <= 2.0 and second[0] - best[0] >= 1.0:
         return pool[best[1]], False
     return None, False
+
+
+# ---------- 이름으로 찾기 ----------
+import re as _re
+
+_ROMAN = {"I": 1, "V": 5, "X": 10}
+
+
+def _norm(s: str) -> str:
+    return _re.sub(r"\s+", "", str(s))
+
+
+def _split_name(name: str):
+    """'육체 강화 IV' -> ('육체강화', 4).  숫자(로마자)가 없으면 (이름, None)."""
+    n = _norm(name)
+    m = _re.fullmatch(r"(.*?)([IVX]+)", n)
+    if not m:
+        return n, None
+    return m.group(1), _roman(m.group(2))
+
+
+def _roman(t: str) -> Optional[int]:
+    vals = [_ROMAN.get(c) for c in t]
+    if not vals or None in vals:
+        return None
+    tot = 0
+    for i, v in enumerate(vals):
+        tot += -v if i + 1 < len(vals) and v < vals[i + 1] else v
+    return tot if 1 <= tot <= 20 else None
+
+
+_UNI = {"Ⅰ": "I", "Ⅱ": "II", "Ⅲ": "III", "Ⅳ": "IV", "Ⅴ": "V", "Ⅵ": "VI", "Ⅶ": "VII", "Ⅷ": "VIII", "Ⅸ": "IX", "Ⅹ": "X",
+        "Ⅺ": "XI", "Ⅻ": "XII"}
+
+
+def _read_numeral(after: str) -> Optional[int]:
+    """이름 바로 뒤에 붙은 로마자를 읽는다. OCR 이 I 를 l, |, 1, ! 로 읽는 경우를 봐준다."""
+    t = "".join(_UNI.get(c, c) for c in after[:6])
+    m = _re.match(r"[IVXlLi|!1]+", t)
+    if not m:
+        return None
+    g = _re.sub(r"[lLi|!1]", "I", m.group(0).replace("v", "V").replace("x", "X"))
+    return _roman(g)
+
+
+def _bases():
+    out = {}
+    for f, rows in POOL.items():
+        for e in rows:
+            b, num = _split_name(e["name"])
+            out.setdefault(b, []).append((f, e, num))
+    return out
+
+
+_BASES = _bases()
+
+
+def identify(text: str, parsed: dict, floor: Optional[int]):
+    """카드 아래 칸에서 읽은 글자(이름+효과)로 고난을 찾는다.
+    이름이 읽히면 같은 이름(들) 중에서 읽은 숫자와 가장 잘 맞는 것을 고른다. 숫자 일부를 못 읽어도(0) 이름이 맞으면 찾는다.
+    층을 알면 그 층 목록에서만, 모르면(None) 모든 층에서 찾는다. (고난, 정확히 일치했는지) 못 찾으면 (None, False)."""
+    t = _norm(text)
+    found = None
+    for b in sorted(_BASES, key=len, reverse=True):
+        i = t.find(b)
+        if i >= 0 and len(b) >= 3:
+            found = (b, _read_numeral(t[i + len(b):]))
+            break
+    if found is None:
+        return None, False
+    base, num = found
+    cands = [(f, e, n) for f, e, n in _BASES[base] if floor is None or f == floor]
+    if not cands:
+        return None, False
+
+    def score(e, n):
+        sc = 0.0
+        for k in KEYS:
+            p, v = float(parsed.get(k, 0)), e[k]
+            if p == v:
+                continue
+            if p == 0:
+                sc += 0.4  # 읽다가 놓친 값
+            elif k in ("Ak", "Df") or v == 0:
+                sc += 1.5  # 읽은 값이 다르다
+            else:
+                sc += 0.5 * abs(p - v) / 2.5
+        if num is not None and n is not None and num != n:
+            sc += 1.0
+        return sc
+
+    ranked = sorted(((score(e, n), f, e) for f, e, n in cands), key=lambda x: (x[0], x[1]))
+    best = ranked[0]
+    if best[0] > 1.6:
+        return None, False
+    if len(ranked) > 1 and ranked[1][0] - best[0] < 0.45:
+        return None, False
+    return best[2], best[0] == 0
