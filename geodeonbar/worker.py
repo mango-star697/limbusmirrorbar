@@ -14,6 +14,7 @@ from .capture import mask_overlay
 from .diagnose import save_diagnostics
 from .ocr import OcrUnavailable
 from .repository import PackRepository
+from .schemaocr import read_cards
 from .startscreen import (
     EndScreenDetector, EndWatcher, StartScreenDetector, StartWatcher, VictoryMemory, VictoryScreenDetector,
 )
@@ -55,6 +56,7 @@ class Worker(threading.Thread):
         self._halt = threading.Event()
         self.probe = None  # 게임 창 위치 확인 함수 (UI 가 주기적으로 호출)
         self.mask_provider = None  # 캡처에 같이 찍힌 오버레이 영역(x,y,w,h) 또는 None 을 돌려주는 함수
+        self.schema_n = 3  # 고난 카드 읽기: 지금 층의 카드 수 (UI 가 정함)
         self.auto_stopwatch = True  # 편성 확인 화면이 사라질 때 스톱워치를 자동으로 시작할지 (UI 가 바꿈)
 
     # UI 에서 호출
@@ -143,6 +145,16 @@ class Worker(threading.Thread):
                             self._post("info", f"업데이트 완료: v{res.version}, 팩 {res.pack_count}개, 새 아이콘 {res.downloaded_icons}개")
                         else:
                             self._post("info", f"이미 최신입니다 (v{res.version}, 팩 {res.pack_count}개)")
+                    elif cmd == "schema":
+                        if analyzer is None or last_frame is None:
+                            self._post("info", "읽을 화면이 아직 없어요 (OCR 준비 / 게임 창 확인)")
+                        else:
+                            try:
+                                cards = read_cards(last_frame, int(self.schema_n), analyzer.ocr.recognize)
+                                self.out_q.put(Msg("schema_cards", payload=cards))
+                            except Exception as e:  # noqa: BLE001
+                                log.exception("고난 카드 읽기 실패")
+                                self._post("info", f"고난 카드를 읽지 못했어요: {e!r}")
                     elif cmd == "diagnose":
                         if analyzer is None or last_frame is None:
                             self._post("info", "진단할 화면이 아직 없습니다 (OCR 준비/게임 창 확인)")
@@ -178,7 +190,7 @@ class Worker(threading.Thread):
                         self._post("overlay", action=action, geometry=geometry)
                     self.out_q.put(Msg(
                         "status", f"{result.summary or '화면 대기 중'}  |  {tracker.status_text()}",
-                        payload=(tracker.state.floor, tracker.state.pack_id),
+                        payload=(result.floor, result.pack_id) if result.is_dungeon_map else None,
                     ))
                     self._post("capture", f"캡처: {frame.source} ({frame.width}x{frame.height})")
             except Exception as e:  # noqa: BLE001

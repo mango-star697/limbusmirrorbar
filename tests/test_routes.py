@@ -6,7 +6,7 @@ from geodeonbar.sharecode import PackRef
 
 
 def fresh():
-    return RouteLog(Path(tempfile.mkdtemp()) / "routes.json")
+    return RouteLog(Path(tempfile.mkdtemp()) / "routes.json", confirm=1)
 
 
 class RouteTests(unittest.TestCase):
@@ -15,7 +15,7 @@ class RouteTests(unittest.TestCase):
         self.assertTrue(r.observe(1, "a", "A"))
         self.assertFalse(r.observe(1, "a", "A"))  # 같은 값은 변화 없음
         self.assertTrue(r.observe(2, "b", "B"))
-        r2 = RouteLog(r.path)
+        r2 = RouteLog(r.path, confirm=1)
         self.assertEqual({f: x.id for f, x in r2.current.items()}, {1: "a", 2: "b"})
 
     def test_ignores_missing_floor_or_pack_and_out_of_range(self):
@@ -93,6 +93,29 @@ class RouteTests(unittest.TestCase):
         st = D.DeckStore(Path(tempfile.mkdtemp()) / "decks.json")
         st.add_list(pl)
         self.assertEqual([p.id for p in D.DeckStore(st.path).decks[0].packs], ["p1", "p2", "p3", "p4"])
+
+
+class VoteTest(unittest.TestCase):
+    def test_misread_floor_is_corrected(self):
+        r = RouteLog(Path(tempfile.mkdtemp()) / "routes.json")  # 기본: 3번 읽혀야 적음
+        r.observe(2, "p1", "오픈런")
+        r.observe(2, "p1", "오픈런")
+        self.assertEqual(r.route(), {})  # 두 번으로는 아직 안 적음
+        for _ in range(4):
+            r.observe(3, "p1", "오픈런")
+        self.assertEqual({f: x.id for f, x in r.route().items()}, {3: "p1"})
+        r.observe(2, "p1", "오픈런")  # 잘못 읽힌 쪽은 더 적게 읽혀 무시
+        self.assertEqual(list(r.route()), [3])
+
+    def test_wrong_early_record_moves(self):
+        r = RouteLog(Path(tempfile.mkdtemp()) / "routes.json")
+        for _ in range(3):
+            r.observe(2, "p1", "오픈런")
+        self.assertEqual(list(r.route()), [2])
+        for _ in range(5):
+            r.observe(3, "p1", "오픈런")
+        self.assertEqual(list(r.route()), [3])
+        self.assertEqual(r.history, [])
 
 
 if __name__ == "__main__":

@@ -20,8 +20,12 @@ MAX_FLOOR = D.MAX_FLOOR
 
 
 class RouteLog:
-    def __init__(self, path):
+    CONFIRM = 3  # 같은 (층, 팩)이 이만큼 읽혀야 적는다 (화면이 어둡거나 글자가 흐릴 때 한두 번 잘못 읽는 것 방지)
+
+    def __init__(self, path, confirm: int = 3):
         self.path = Path(path)
+        self.confirm = max(1, int(confirm))
+        self._votes: Dict[str, Dict[int, int]] = {}  # 팩 id -> {층: 읽힌 횟수}
         self.current: Dict[int, PackRef] = {}
         self.history: List[dict] = []  # {"at": 시각, "packs": [[층, id, 이름], ...]}
         self.load()
@@ -69,23 +73,43 @@ class RouteLog:
 
     # ---------- 기록 ----------
     def observe(self, floor: Optional[int], pack_id: Optional[str], name: str = "") -> bool:
-        """화면에서 읽은 (층, 팩)을 적는다. 바뀐 게 있으면 True."""
+        """화면에서 읽은 (층, 팩)을 적는다. 바뀐 게 있으면 True.
+
+        같은 값이 여러 번 읽혀야 적고, 한 팩이 여러 층으로 읽히면 가장 많이 읽힌 층을 쓴다.
+        (이미 잘못 적힌 층도 나중에 더 많이 읽힌 층으로 고쳐진다.)
+        """
         if floor is None or not pack_id or not 1 <= int(floor) <= MAX_FLOOR:
             return False
         floor = int(floor)
+        votes = self._votes.setdefault(pack_id, {})
+        votes[floor] = votes.get(floor, 0) + 1
+        cur = next((f for f, r in self.current.items() if r.id == pack_id), None)
+        best = max(votes, key=lambda f: (votes[f], f == cur))  # 동률이면 이미 적힌 층을 유지
+        if votes[best] < self.confirm:
+            return False
+        floor = best
         if self.current:
             top = max(self.current)
             if floor < top or (floor == 1 and top > 1):
-                self.archive()  # 새 판이 시작됐다
-        for f, r in self.current.items():
+                # 잘못 적힌 기록 때문에 새 판으로 오해하지 않게, 이 팩 자신이 적힌 층은 빼고 따진다
+                others = [f for f, r in self.current.items() if r.id != pack_id]
+                if others and (floor < max(others) or (floor == 1 and max(others) > 1)):
+                    self.archive()
+        changed = False
+        for f, r in list(self.current.items()):
             if r.id == pack_id and f != floor:
-                return False  # 한 판에 같은 팩은 없다 -> 잘못 읽은 값
+                del self.current[f]  # 더 많이 읽힌 층으로 옮긴다
+                changed = True
         old = self.current.get(floor)
-        if old is not None and old.id == pack_id:
-            return False
-        self.current[floor] = PackRef(pack_id, (name or pack_id)[:MAX_PACK_NAME])
-        self.save()
-        return True
+        if old is not None and old.id != pack_id:
+            if votes[floor] < self._votes.get(old.id, {}).get(floor, 0):
+                return changed
+        if old is None or old.id != pack_id:
+            self.current[floor] = PackRef(pack_id, (name or pack_id)[:MAX_PACK_NAME])
+            changed = True
+        if changed:
+            self.save()
+        return changed
 
     def archive(self) -> bool:
         """지금 판을 지난 판 목록으로 넘기고 비운다."""
@@ -94,11 +118,13 @@ class RouteLog:
         self.history.append({"at": time.time(), "packs": self._dump(self.current)})
         self.history = self.history[-MAX_HISTORY:]
         self.current = {}
+        self._votes = {}
         self.save()
         return True
 
     def clear_current(self) -> None:
         self.current = {}
+        self._votes = {}
         self.save()
 
     # ---------- 보여주기 / 덱으로 ----------

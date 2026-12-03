@@ -36,8 +36,8 @@ def blank(w=1920, h=1080):
 class LayoutTest(unittest.TestCase):
     def test_1080p_values(self):
         r = compute_ocr_rois(1920, 1080)
-        # cx=960, refW=1920 -> 960-480=480 .. 1440 / y 0.145*1080=156.6->157, 0.245*1080=264.6->265
-        self.assertEqual(tuple(r.acquire_header), (480, 157, 1440, 265))
+        # cx=960, refW=1920 -> 960-480=480 .. 1440 / y 0.14*1080=151.2->151, 0.31*1080=334.8->335
+        self.assertEqual(tuple(r.acquire_header), (480, 151, 1440, 335))
         self.assertEqual(tuple(r.map_floor_pack), (0, 22, 702, 497))
         self.assertEqual(len(r.theme_gift_slots), 10)
         self.assertEqual(len(r.obs_slots), 3)
@@ -243,6 +243,17 @@ class TrackerTest(unittest.TestCase):
         t.step(DetectionResult(newly_acquired={"x"}))
         self.assertEqual(t.reset().kind, "hide")
         self.assertEqual(len(t.state.acquired), 0)
+
+
+class AcquireRoiTest(unittest.TestCase):
+    def test_header_covers_popup_title(self):
+        # 실제 1678x977 화면에서 '기프트를 획득했습니다' 글자는 높이의 26% 근처에 있다
+        from geodeonbar.layout import compute_ocr_rois
+        r = compute_ocr_rois(1678, 977).acquire_header
+        self.assertLess(r.top, 977 * 0.245)
+        self.assertGreater(r.bottom, 977 * 0.29)
+        self.assertLess(r.left, 605)
+        self.assertGreater(r.right, 1085)
 
 
 if __name__ == "__main__":

@@ -21,6 +21,7 @@ from .overlay_render import KEY, icon_size_for_height, render_overlay
 from .repository import PackRepository
 from .settings import Settings
 from .routes import RouteLog
+from .schemaui import SchemaView
 from .stopwatch import RunLog, StopwatchPanel
 from .tracker import Action
 from .theme import BG, GOLD, MUTED, PANEL, PANEL2, TAN, TEXT, LimButton, Header, card, setup_style
@@ -173,18 +174,19 @@ class App:
         self._buttons.extend(self.stopwatch.buttons)
 
         # 탭 줄
-        self.tabs = TabBar(f, [("overlay", "오버레이"), ("deck", "덱 메모"), ("tools", "도구")], self._on_tab)
+        self.tabs = TabBar(f, [("overlay", "오버레이"), ("deck", "덱 메모"), ("schema", "고난"), ("tools", "도구")], self._on_tab)
         self.tabs.grid(row=2, column=0, sticky="ew", pady=(12, 0))
         body = ttk.Frame(f)
         body.grid(row=3, column=0, sticky="nsew", pady=(10, 0))
         body.columnconfigure(0, weight=1)
         self._tab_frames = {}
-        for key in ("overlay", "deck", "tools"):
+        for key in ("overlay", "deck", "schema", "tools"):
             fr = ttk.Frame(body)
             fr.columnconfigure(0, weight=1)
             self._tab_frames[key] = fr
         self._build_overlay_tab(self._tab_frames["overlay"])
         self._build_deck_tab(self._tab_frames["deck"])
+        self._build_schema_tab(self._tab_frames["schema"])
         self._build_tools_tab(self._tab_frames["tools"])
         self._tab_frames["overlay"].grid(row=0, column=0, sticky="nsew")
 
@@ -264,6 +266,15 @@ class App:
         b3.grid(row=6, column=0, sticky="ew", pady=(8, 0))
         self._buttons.append(b3)
         self._refresh_routes()
+
+    def _build_schema_tab(self, t) -> None:
+        ttk.Label(t, text="고난(제약) 카드를 비교해서 딜 손실이 가장 적은 카드를 찾아줘요.", style="Muted.TLabel", justify="left").grid(row=0, column=0, sticky="w")
+        ttk.Label(t, text="카드의 레벨·체력·피해량 수치를 넣으면 필요 피해량 증가와 받는 피해를 계산하고, 층마다 고른 카드를 합쳐서 보여줘요.",
+                  style="Muted.TLabel", justify="left", wraplength=round(360 * float(self.settings.ui_scale))).grid(row=1, column=0, sticky="w", pady=(6, 0))
+        b = LimButton(t, "고난 카드 비교 열기", self.open_schema, accent=True)
+        b.grid(row=2, column=0, sticky="ew", pady=(12, 0))
+        self._buttons.append(b)
+        ttk.Label(t, text="계산 방식: namelessslime 님의 '거울던전 제약 비교' (제작자 허락을 받아 사용)", style="Muted.TLabel", justify="left").grid(row=3, column=0, sticky="w", pady=(10, 0))
 
     # ---------- 팩 기록 ----------
     def _refresh_routes(self, keep: bool = True) -> None:
@@ -433,6 +444,20 @@ class App:
             return
         self._deck_win = DeckWindow(self.root, self._controls, self.repo, self.decks,
                                     float(self.settings.ui_scale), on_close=self._deck_closed)
+
+    def open_schema(self) -> None:
+        """고난 카드 비교 화면 (덱 메모처럼 메인 창 안에서 바뀐다)."""
+        if getattr(self, "_schema_win", None) is not None and self._schema_win.alive():
+            return
+        self._schema_win = SchemaView(self.root, self._controls, Path(self.settings.path).parent / "schema.json",
+                                      float(self.settings.ui_scale), on_close=self._schema_closed, on_read=self._schema_read)
+
+    def _schema_read(self, n: int) -> None:
+        self.worker.schema_n = n
+        self.worker.command("schema")
+
+    def _schema_closed(self) -> None:
+        self._schema_win = None
 
     def _deck_closed(self) -> None:
         self._deck_win = None
@@ -661,6 +686,10 @@ class App:
             self.info_var.set(msg.text)
         elif msg.kind == "update_available":
             self._ask_update(msg.payload)
+        elif msg.kind == "schema_cards":
+            win = getattr(self, "_schema_win", None)
+            if win is not None and win.alive():
+                win.apply_read(msg.payload)
         elif msg.kind == "update_notice":
             self._show_update_toast(msg.payload)
         elif msg.kind == "update_failed":

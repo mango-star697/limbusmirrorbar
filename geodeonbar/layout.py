@@ -81,7 +81,7 @@ def compute_ocr_rois(width: int, height: int, safe_left: int = 0, safe_right: in
     map_floor_pack = rect(0, h * 0.02, safe_left + h * 0.65, h * 0.46)
 
     # 2) 기프트 획득 팝업 헤더 / 이름 배지 (중앙 기준)
-    acquire_header = rect(cx - ref_w * 0.25, h * 0.145, cx + ref_w * 0.25, h * 0.245)
+    acquire_header = rect(cx - ref_w * 0.25, h * 0.14, cx + ref_w * 0.25, h * 0.31)
     acquire_name = rect(cx - ref_w * 0.32, h * 0.555, cx - ref_w * 0.11, h * 0.725)
 
     # 3) 시작 기프트 관측 화면 우측 패널 (우측 기준)

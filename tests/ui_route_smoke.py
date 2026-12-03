@@ -18,6 +18,7 @@ repo = PackRepository(ROOT / "LimbusOverlay")
 app = ui.App(repo, Settings(path=d / "settings.json"), lambda: Dummy(), lambda: Dummy(), d)
 cmds = []
 app.worker.command = lambda *a, **k: cmds.append(a)
+app.routes.confirm = 1
 app.root.update()
 packs = [p for p in repo.packs if p.gifts][:6]
 for i, p in enumerate(packs[:3], start=1):
