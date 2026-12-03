@@ -1,0 +1,99 @@
+import json, tempfile, unittest
+from pathlib import Path
+from geodeonbar import decks as D
+from geodeonbar.routes import RouteLog
+from geodeonbar.sharecode import PackRef
+
+
+def fresh():
+    return RouteLog(Path(tempfile.mkdtemp()) / "routes.json")
+
+
+class RouteTests(unittest.TestCase):
+    def test_records_per_floor_and_persists(self):
+        r = fresh()
+        self.assertTrue(r.observe(1, "a", "A"))
+        self.assertFalse(r.observe(1, "a", "A"))  # 같은 값은 변화 없음
+        self.assertTrue(r.observe(2, "b", "B"))
+        r2 = RouteLog(r.path)
+        self.assertEqual({f: x.id for f, x in r2.current.items()}, {1: "a", 2: "b"})
+
+    def test_ignores_missing_floor_or_pack_and_out_of_range(self):
+        r = fresh()
+        for args in [(None, "a"), (3, None), (0, "a"), (16, "a")]:
+            self.assertFalse(r.observe(*args))
+        self.assertEqual(r.current, {})
+
+    def test_duplicate_pack_on_other_floor_is_ignored(self):
+        r = fresh()
+        r.observe(1, "a", "A")
+        self.assertFalse(r.observe(2, "a", "A"))
+        self.assertEqual(list(r.current), [1])
+
+    def test_same_floor_new_pack_overwrites(self):
+        r = fresh()
+        r.observe(3, "a", "A")
+        self.assertTrue(r.observe(3, "c", "C"))
+        self.assertEqual(r.current[3].id, "c")
+
+    def test_new_run_archives_old(self):
+        r = fresh()
+        r.observe(1, "a", "A"); r.observe(2, "b", "B"); r.observe(3, "c", "C")
+        r.observe(1, "x", "X")  # 1층부터 다시 -> 새 판
+        self.assertEqual(len(r.history), 1)
+        self.assertEqual({f: p.id for f, p in r.route(1).items()}, {1: "a", 2: "b", 3: "c"})
+        self.assertEqual({f: p.id for f, p in r.current.items()}, {1: "x"})
+
+    def test_floor_going_back_archives(self):
+        r = fresh()
+        r.observe(1, "a"); r.observe(5, "e")
+        r.observe(2, "z")
+        self.assertEqual(len(r.history), 1)
+
+    def test_history_limited_to_10(self):
+        r = fresh()
+        for i in range(14):
+            r.observe(1, f"p{i}", "P"); r.archive()
+        self.assertEqual(len(r.history), 10)
+        self.assertEqual(len(r.labels()), 11)
+
+    def test_archive_empty_does_nothing(self):
+        r = fresh()
+        self.assertFalse(r.archive())
+
+    def test_to_deck_full(self):
+        route = {f: PackRef(f"p{f}", f"P{f}") for f in range(1, 16)}
+        pl, note = RouteLog.to_deck(route, "x")
+        self.assertEqual([p.id for p in pl.packs], [f"p{f}" for f in range(1, 16)])
+        self.assertEqual(note, "")
+
+    def test_to_deck_gap_in_first_four(self):
+        route = {1: PackRef("a", "A"), 2: PackRef("b", "B"), 4: PackRef("d", "D"), 5: PackRef("e", "E")}
+        pl, note = RouteLog.to_deck(route, "x")
+        self.assertEqual([p.id for p in pl.packs], ["a", "b"])
+        self.assertIn("3층", note)
+
+    def test_to_deck_mid_incomplete_drops_late(self):
+        route = {f: PackRef(f"p{f}", "P") for f in list(range(1, 9)) + [11, 12]}
+        pl, note = RouteLog.to_deck(route, "x")
+        self.assertEqual(len(pl.packs), 8)
+        self.assertTrue(note)
+
+    def test_broken_file_is_ignored(self):
+        r = fresh()
+        r.path.write_text("{not json", encoding="utf-8")
+        r.load()
+        self.assertEqual((r.current, r.history), ({}, []))
+
+    def test_deck_store_add_list(self):
+        r = fresh()
+        for f in range(1, 5):
+            r.observe(f, f"p{f}", f"P{f}")
+        pl, _ = RouteLog.to_deck(r.current, "이번 판 기록")
+        st = D.DeckStore(Path(tempfile.mkdtemp()) / "decks.json")
+        st.add_list(pl)
+        self.assertEqual([p.id for p in D.DeckStore(st.path).decks[0].packs], ["p1", "p2", "p3", "p4"])
+
+
+if __name__ == "__main__":
+    unittest.main()

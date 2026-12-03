@@ -3,7 +3,10 @@ from pathlib import Path
 
 from PIL import Image
 
-from geodeonbar.startscreen import EndScreenDetector, EndWatcher, StartScreenDetector, StartWatcher, end_roi, start_roi
+from geodeonbar.startscreen import (
+    EndScreenDetector, EndWatcher, StartScreenDetector, StartWatcher, VictoryMemory, VictoryScreenDetector, end_roi,
+    start_roi,
+)
 
 FIX = Path(__file__).parent / "fixtures"
 # 원본 캡처(1707x1026, 제목 표시줄 31px)에서 조각이 놓였던 위치 -> 게임 영역 1707x995 좌표
@@ -238,6 +241,69 @@ class WorkerHookTest(unittest.TestCase):
         for _ in range(4):
             w._watch_screens(sd, sw, ed, ew, None)
         self.assertTrue(q.empty())
+
+    def test_end_uses_earlier_victory_time(self):
+        """'전투 승리' 화면이 먼저 있었으면, 탐사 완료 화면이 늦게 나와도 끝 시각은 승리 화면 때로 잡는다."""
+        w, q = self._worker()
+        c = Clock()
+        sw, ew, vm = StartWatcher(c), EndWatcher(c), VictoryMemory(c)
+        sd = self.Det([False] * 12)
+        vd = self.Det([False, True, True, True, True, False, False, False, False, False, False, False])
+        ed = self.Det([False] * 8 + [True, True, True, True])
+        for _ in range(12):
+            w._watch_screens(sd, sw, ed, ew, None, vd, vm)
+            c.t += 1.2
+        msgs = [q.get_nowait() for _ in range(q.qsize())]
+        self.assertEqual([m.text for m in msgs], ["end"])
+        # 탐사 완료는 약 9.6~10.8초, 승리 화면은 약 1.8초에 나타남 -> 그때로부터 8초 넘게 지났다
+        self.assertGreater(msgs[0].payload, 8.0)
+
+    def test_end_without_victory_is_unchanged(self):
+        w, q = self._worker()
+        c = Clock()
+        sw, ew, vm = StartWatcher(c), EndWatcher(c), VictoryMemory(c)
+        sd, ed, vd = self.Det([False] * 4), self.Det([False, True, True, True]), self.Det([False] * 4)
+        for _ in range(4):
+            w._watch_screens(sd, sw, ed, ew, None, vd, vm)
+            c.t += 1.2
+        msgs = [q.get_nowait() for _ in range(q.qsize())]
+        self.assertTrue(0 < msgs[0].payload < 2.5)
+
+
+class VictoryDetectorTest(unittest.TestCase):
+    def test_finds_icon_at_several_sizes(self):
+        d = VictoryScreenDetector()
+        im = Image.open(FIX / "victory_screen.jpg").convert("RGB")
+        for w in (1920, 1440, 1280):
+            h = round(w * im.height / im.width)
+            self.assertTrue(d.detect(im.resize((w, h), Image.LANCZOS)), (w, d.last_score))
+
+    def test_other_screens_are_not_victory(self):
+        d = VictoryScreenDetector()
+        for name in ("end_screen.png", "cards_negative.png"):
+            self.assertFalse(d.detect(Image.open(FIX / name).convert("RGB")), (name, d.last_score))
+        self.assertFalse(d.detect(Image.new("RGB", (1920, 1080), (14, 12, 10))))
+        self.assertFalse(d.detect(make_busy_left_frame((1920, 1080))), d.last_score)
+
+
+class VictoryMemoryTest(unittest.TestCase):
+    def test_remembers_recent_victory_only(self):
+        c = Clock()
+        m = VictoryMemory(c)
+        self.assertIsNone(m.ago())
+        for p in (False, True, True, True):
+            m.feed(p); c.t += 1.0
+        self.assertGreater(m.ago(), 2.0)
+        m.feed(False)
+        c.t += VictoryMemory.WINDOW + 5  # 한참 지난 일반 전투 승리 화면은 버린다
+        self.assertIsNone(m.ago())
+
+    def test_single_blip_is_ignored(self):
+        c = Clock()
+        m = VictoryMemory(c)
+        for p in (False, True, False, False):
+            m.feed(p); c.t += 1.0
+        self.assertIsNone(m.ago())
 
 
 if __name__ == "__main__":

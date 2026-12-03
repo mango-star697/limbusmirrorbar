@@ -20,9 +20,10 @@ from .deckui import DeckWindow
 from .overlay_render import KEY, icon_size_for_height, render_overlay
 from .repository import PackRepository
 from .settings import Settings
+from .routes import RouteLog
 from .stopwatch import RunLog, StopwatchPanel
 from .tracker import Action
-from .theme import BG, GOLD, MUTED, PANEL, LimButton, Header, card, setup_style
+from .theme import BG, GOLD, MUTED, PANEL, PANEL2, TAN, TEXT, LimButton, Header, card, setup_style
 from .widgets import OverlayMinimap, Segmented, SliderRow, TabBar
 from .winutil import make_click_through
 from .worker import Msg, Worker
@@ -120,6 +121,7 @@ class App:
         self._fatal_shown = False
         self._hidden_by_follow = False
 
+        self.routes = RouteLog(Path(settings.path).parent / "routes.json")
         self._build_controls()
 
         self.worker = Worker(repo, ocr_factory, grabber_factory, self.out_q, settings.interval, diag_dir)
@@ -165,6 +167,7 @@ class App:
         self.stopwatch = StopwatchPanel(
             st.inner, RunLog(Path(self.settings.path).parent / "stopwatch.json"),
             auto=self.settings.auto_stopwatch, on_auto_change=self._on_auto_stopwatch,
+            on_stop=self._on_stopwatch_stop,
         )
         self.stopwatch.pack(fill="x")
         self._buttons.extend(self.stopwatch.buttons)
@@ -190,7 +193,7 @@ class App:
         bar.grid(row=4, column=0, sticky="ew", pady=(12, 0))
         bar.columnconfigure(0, weight=1, uniform="bb")
         bar.columnconfigure(1, weight=1, uniform="bb")
-        b1 = LimButton(bar, "새 판 시작", lambda: self.worker.command("reset"), accent=True)
+        b1 = LimButton(bar, "새 판 시작", self._new_run, accent=True)
         b1.configure(bg=GOLD, fg="#101010", highlightbackground=GOLD, activebackground="#f0c75a", activeforeground="#101010")
         b1.grid(row=0, column=0, sticky="ew", padx=(0, 5))
         b2 = LimButton(bar, "미리보기", self.preview)
@@ -229,11 +232,87 @@ class App:
 
     def _build_deck_tab(self, t) -> None:
         self.deck_count_var = tk.StringVar(value="")
-        ttk.Label(t, text="팩과 에깊 덱을 메모하고, 공유 코드로 주고받을 수 있어요.", style="Muted.TLabel", justify="left").grid(row=0, column=0, sticky="w")
-        ttk.Label(t, textvariable=self.deck_count_var).grid(row=1, column=0, sticky="w", pady=(8, 0))
-        b = LimButton(t, "덱 메모 · 공유 코드 열기", self.open_decks, accent=True)
-        b.grid(row=2, column=0, sticky="ew", pady=(12, 0))
-        self._buttons.append(b)
+        ttk.Label(t, text="이번 판에서 고른 팩이 층마다 자동으로 기록돼요.", style="Muted.TLabel", justify="left").grid(row=0, column=0, sticky="w")
+        self.route_var = tk.StringVar()
+        self.route_combo = ttk.Combobox(t, textvariable=self.route_var, state="readonly")
+        self.route_combo.grid(row=1, column=0, sticky="ew", pady=(8, 0))
+        self.route_combo.bind("<<ComboboxSelected>>", lambda _e: self._render_route())
+        lf = tk.Frame(t, bg=PANEL, highlightthickness=1, highlightbackground=TAN)
+        lf.grid(row=2, column=0, sticky="ew", pady=(6, 0))
+        lf.columnconfigure(0, weight=1)
+        self.route_list = tk.Listbox(lf, height=6, bg=PANEL, fg=TEXT, bd=0, highlightthickness=0, activestyle="none",
+                                     selectbackground=PANEL, selectforeground=TEXT, exportselection=False)
+        self.route_list.grid(row=0, column=0, sticky="ew", padx=6, pady=4)
+        sb = ttk.Scrollbar(lf, orient="vertical", command=self.route_list.yview)
+        sb.grid(row=0, column=1, sticky="ns")
+        self.route_list.configure(yscrollcommand=sb.set)
+        rb = ttk.Frame(t)
+        rb.grid(row=3, column=0, sticky="ew", pady=(8, 0))
+        rb.columnconfigure(0, weight=1, uniform="rb")
+        rb.columnconfigure(1, weight=1, uniform="rb")
+        b = LimButton(rb, "덱 메모로 저장", self._route_to_deck, accent=True)
+        b.grid(row=0, column=0, sticky="ew", padx=(0, 4))
+        b2 = LimButton(rb, "이번 판 기록 지우기", self._route_clear)
+        b2.grid(row=0, column=1, sticky="ew", padx=(4, 0))
+        self._buttons.extend([b, b2])
+        self.route_msg = tk.StringVar(value="")
+        lb = ttk.Label(t, textvariable=self.route_msg, style="Muted.TLabel", justify="left")
+        lb.grid(row=4, column=0, sticky="w", pady=(6, 0))
+        self._wrap_labels.append(lb)
+        ttk.Label(t, textvariable=self.deck_count_var).grid(row=5, column=0, sticky="w", pady=(6, 0))
+        b3 = LimButton(t, "덱 메모 · 공유 코드 열기", self.open_decks, accent=True)
+        b3.grid(row=6, column=0, sticky="ew", pady=(8, 0))
+        self._buttons.append(b3)
+        self._refresh_routes()
+
+    # ---------- 팩 기록 ----------
+    def _refresh_routes(self, keep: bool = True) -> None:
+        labels = self.routes.labels()
+        cur = self.route_combo.current() if keep else 0
+        self.route_combo.configure(values=labels)
+        self.route_combo.current(min(max(cur, 0), len(labels) - 1))
+        self._render_route()
+
+    def _render_route(self) -> None:
+        which = max(self.route_combo.current(), 0)
+        route = self.routes.route(which)
+        self.route_list.delete(0, "end")
+        if not route:
+            self.route_list.insert("end", "아직 기록이 없어요. 게임에서 팩을 고르면 여기에 쌓여요.")
+            return
+        for f in range(1, 16):
+            r = route.get(f)
+            self.route_list.insert("end", f"{f:>2}층   {r.name}" if r else f"{f:>2}층   -")
+
+    def _route_to_deck(self) -> None:
+        which = max(self.route_combo.current(), 0)
+        route = self.routes.route(which)
+        if not route:
+            self.route_msg.set("저장할 기록이 없어요")
+            return
+        name = "이번 판 기록" if which == 0 else self.routes.label(which).split(" (")[0]
+        pl, note = self.routes.to_deck(route, name)
+        if not pl.packs:
+            self.route_msg.set("1층 기록이 없어서 덱으로 만들 수 없어요")
+            return
+        try:
+            self.decks.add_list(pl)
+        except Exception as e:  # noqa: BLE001
+            self.route_msg.set(str(e))
+            return
+        self._refresh_deck_count()
+        self.route_msg.set(f"덱 메모에 '{pl.name}' 덱으로 저장했어요 ({len(pl.packs)}개)" + (f"\n{note}" if note else ""))
+
+    def _route_clear(self) -> None:
+        self.routes.clear_current()
+        self._refresh_routes(keep=False)
+        self.route_msg.set("이번 판 기록을 지웠어요")
+
+    def _new_run(self) -> None:
+        """새 판 시작: 지금까지의 기록은 지난 판으로 넘기고 인식 상태를 초기화한다."""
+        self.routes.archive()
+        self._refresh_routes(keep=False)
+        self.worker.command("reset")
 
     def _build_tools_tab(self, t) -> None:
         t.columnconfigure(1, weight=1, uniform="tb")
@@ -248,9 +327,17 @@ class App:
             b = LimButton(t, text, cmd, accent=accent)
             b.grid(row=i // 2, column=i % 2, sticky="ew", padx=3, pady=3)
             self._buttons.append(b)
+        self.auto_new_var = tk.BooleanVar(value=bool(self.settings.auto_new_run))
+        chk = tk.Checkbutton(
+            t, text="스톱워치가 멈추면 새 판을 자동으로 시작", variable=self.auto_new_var, command=self._on_auto_new_run,
+            bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
+            highlightthickness=0, bd=0, anchor="w", cursor="hand2",
+        )
+        chk.grid(row=2, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        self.auto_new_chk = chk
         self.ui_var = tk.DoubleVar(value=self.settings.ui_scale)
         self.ui_row = SliderRow(t, "글자 크기", self.ui_var, 0.9, 2.6, lambda v: f"{v:.1f}x", on_release=self._on_ui_scale)
-        self.ui_row.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(14, 0))
+        self.ui_row.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(12, 0))
 
     def _on_tab(self, key: str) -> None:
         for k, fr in self._tab_frames.items():
@@ -317,6 +404,23 @@ class App:
         state = m.group("state").strip(" |")
         rest = m.group("rest").strip()
         self.status_var.set(f"{state} · {rest}" if state else rest)
+
+    def _auto_new_run(self, why: str) -> None:
+        """한 판이 끝났을 때 새 판 시작을 대신 눌러 준다 (팩 기록은 지난 판으로 넘어간다)."""
+        if not self.settings.auto_new_run:
+            self.routes.archive()  # 기록 보관은 항상 한다
+            self._refresh_routes(keep=False)
+            return
+        self._new_run()
+        self.info_var.set(f"{why} 새 판을 자동으로 시작했어요")
+
+    def _on_stopwatch_stop(self, auto: bool) -> None:
+        if not auto:  # 직접 정지 버튼을 눌렀을 때 (화면 인식 종료는 run_event 쪽에서 처리)
+            self._auto_new_run("스톱워치가 멈춰서")
+
+    def _on_auto_new_run(self) -> None:
+        self.settings.auto_new_run = bool(self.auto_new_var.get())
+        self.settings.save()
 
     def _on_auto_stopwatch(self, on: bool) -> None:
         self.settings.auto_stopwatch = on
@@ -534,13 +638,20 @@ class App:
                 self.overlay.hide()
         elif msg.kind == "status":
             self._set_status(msg.text)
+            if msg.payload:
+                fl, pid = msg.payload
+                pack = self.repo.get_pack_by_id(pid) if pid else None
+                if pack is not None and self.routes.observe(fl, pid, pack.pack_name):
+                    self._refresh_routes()
         elif msg.kind == "run_event":
             if msg.text == "start":
                 if self.stopwatch.auto_start(float(msg.payload or 0)):
                     self.info_var.set("편성 확인 화면이 닫혀서 스톱워치를 자동으로 시작했어요")
             elif msg.text == "end":
-                if self.stopwatch.auto_stop(float(msg.payload or 0)):
+                stopped = self.stopwatch.auto_stop(float(msg.payload or 0))
+                if stopped:
                     self.info_var.set("탐사 완료 화면이 나와서 스톱워치를 자동으로 멈췄어요")
+                self._auto_new_run("탐사 완료 화면이 나와서 스톱워치를 자동으로 멈추고" if stopped else "탐사 완료 화면이 나와서")
             elif msg.text == "cancel":
                 if self.stopwatch.auto_cancel():
                     self.info_var.set("편성 화면으로 돌아와서 자동 시작을 취소했어요")

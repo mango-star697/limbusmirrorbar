@@ -14,7 +14,9 @@ from .capture import mask_overlay
 from .diagnose import save_diagnostics
 from .ocr import OcrUnavailable
 from .repository import PackRepository
-from .startscreen import EndScreenDetector, EndWatcher, StartScreenDetector, StartWatcher
+from .startscreen import (
+    EndScreenDetector, EndWatcher, StartScreenDetector, StartWatcher, VictoryMemory, VictoryScreenDetector,
+)
 from .sync import sync_from_github
 from .tracker import Action, RunTracker
 
@@ -65,19 +67,27 @@ class Worker(threading.Thread):
     def _post(self, kind: str, text: str = "", action: Optional[Action] = None, geometry: Optional[Geometry] = None):
         self.out_q.put(Msg(kind, text, action, geometry))
 
-    def _watch_screens(self, start_det, start_watch, end_det, end_watch, img) -> None:
+    def _watch_screens(self, start_det, start_watch, end_det, end_watch, img, victory_det=None, victory_mem=None) -> None:
         """편성 확인 화면이 사라지면 '시작', 탐사 완료 화면이 나타나면 '끝' 신호를 UI 로 보낸다.
         (OCR 와 무관하고, 실패해도 본 루프에 영향 없음)"""
         if not self.auto_stopwatch:
             start_watch.reset()
             end_watch.reset()
+            if victory_mem is not None:
+                victory_mem.reset()
             return
         try:
             if start_det.available:
                 for kind, ago in start_watch.feed(start_det.detect(img)):
                     self.out_q.put(Msg("run_event", kind, payload=ago))
+            if victory_det is not None and victory_mem is not None and victory_det.available:
+                victory_mem.feed(victory_det.detect(img))
             if end_det.available:
                 for kind, ago in end_watch.feed(end_det.detect(img)):
+                    if kind == "end" and victory_mem is not None:
+                        v = victory_mem.ago()  # 마지막 전투 '승리' 화면이 먼저 있었다면 그때를 끝으로 본다
+                        if v is not None and v > ago:
+                            ago = v
                     self.out_q.put(Msg("run_event", kind, payload=ago))
         except Exception:  # noqa: BLE001
             log.exception("시작/끝 화면 감지 실패")
@@ -102,6 +112,8 @@ class Worker(threading.Thread):
         start_watch = StartWatcher(time.monotonic)
         end_det = EndScreenDetector()
         end_watch = EndWatcher(time.monotonic)
+        victory_det = VictoryScreenDetector()
+        victory_mem = VictoryMemory(time.monotonic)
         geometry: Optional[Geometry] = None
         last_frame = None
 
@@ -158,13 +170,16 @@ class Worker(threading.Thread):
                     self._post("status", "OCR 사용 불가 — 위 안내를 확인하세요")
                 else:
                     last_frame = frame.image
-                    self._watch_screens(start_det, start_watch, end_det, end_watch, frame.image)
+                    self._watch_screens(start_det, start_watch, end_det, end_watch, frame.image, victory_det, victory_mem)
                     geometry = (frame.left, frame.top, frame.width, frame.height)
                     result = analyzer.analyze_frame(frame.image)
                     action = tracker.step(result)
                     if action is not None:
                         self._post("overlay", action=action, geometry=geometry)
-                    self._post("status", f"{result.summary or '화면 대기 중'}  |  {tracker.status_text()}")
+                    self.out_q.put(Msg(
+                        "status", f"{result.summary or '화면 대기 중'}  |  {tracker.status_text()}",
+                        payload=(tracker.state.floor, tracker.state.pack_id),
+                    ))
                     self._post("capture", f"캡처: {frame.source} ({frame.width}x{frame.height})")
             except Exception as e:  # noqa: BLE001
                 log.exception("루프 오류")

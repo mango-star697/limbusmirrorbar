@@ -51,5 +51,5 @@ app.run()
 print(state)
 assert state.get("started"), "시작이 자동으로 켜져야 한다"
 assert state["rec"] and state["rec"]["src"] == "auto", state
-assert "자동으로 멈췄어요" in state["info"], state
+assert "자동으로 멈추고 새 판을 자동으로 시작" in state["info"], state
 print("autostart+autostop ok")

@@ -16,6 +16,7 @@ class Settings:
     overlay_y: float = 0.25  # 게임 화면 높이 기준 세로 위치 (0~0.85)
     hide_when_inactive: bool = True  # 게임이 맨 앞이 아니면 오버레이 숨김
     auto_stopwatch: bool = True  # 편성 확인 화면이 사라지면 스톱워치 자동 시작
+    auto_new_run: bool = True  # 스톱워치가 멈추거나 탐사 완료 화면이 나오면 새 판을 자동으로 시작
     startup_update_check: bool = True  # 켤 때 새 버전이 있는지 한 번 확인
     interval: float = 1.2  # 캡처/인식 주기(초)
     window_titles: List[str] = field(default_factory=lambda: ["LimbusCompany", "Limbus Company"])

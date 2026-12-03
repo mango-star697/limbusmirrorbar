@@ -128,7 +128,8 @@ class StopwatchPanel(tk.Frame):
     IDLE_MS = 260  # 쉬고 있을 때(집계 안 할 때) 프레임 간격
 
     def __init__(self, master, log: RunLog, bg: str = PANEL, clock: Callable[[], float] = time.monotonic,
-                 auto: bool = True, on_auto_change: Optional[Callable[[bool], None]] = None):
+                 auto: bool = True, on_auto_change: Optional[Callable[[bool], None]] = None,
+                 on_stop: Optional[Callable[[bool], None]] = None):
         super().__init__(master, bg=bg)
         self.log, self.bg = log, bg
         self._start_src = "manual"
@@ -166,6 +167,7 @@ class StopwatchPanel(tk.Frame):
         self.buttons = [self.toggle_btn, self.reset_btn]
         self.auto_var = tk.BooleanVar(value=bool(auto))
         self._on_auto = on_auto_change
+        self._on_stop = on_stop
         self.auto_chk = tk.Checkbutton(
             mid, text="화면 인식으로 자동 시작 · 종료", variable=self.auto_var, command=self._auto_changed,
             bg=bg, fg=MUTED, activebackground=bg, activeforeground=TEXT, selectcolor=PANEL2,
@@ -242,6 +244,8 @@ class StopwatchPanel(tk.Frame):
         self._show_frame()
         self._update_records()
         self._tick_text(once=True)
+        if self._on_stop:
+            self._on_stop(auto)  # auto=True 면 화면 인식이 멈춘 것
 
     def auto_start(self, backdate: float = 0.0) -> bool:
         """화면 인식이 보낸 시작 신호. 이미 재고 있으면(직접 시작했거나 이미 시작됨) 무시한다."""

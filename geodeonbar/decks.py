@@ -220,6 +220,14 @@ class DeckStore:
         self.save()
         return self.selected
 
+    def add_list(self, pl: PackList) -> int:
+        """이미 만들어진 팩 리스트(예: 팩 기록)를 새 덱으로 저장한다."""
+        self._check_room()
+        self.decks.append(PackList(pl.name[:MAX_LIST_NAME] or f"새 덱 {len(self.decks) + 1}", list(pl.packs[:MAX_PACKS])))
+        self.selected = len(self.decks) - 1
+        self.save()
+        return self.selected
+
     def duplicate(self, idx: int) -> int:
         self._check_room()
         src = self.decks[idx]

@@ -32,6 +32,14 @@ def setup_style(root: tk.Tk) -> ttk.Style:
         lightcolor=BG, darkcolor=BG, focuscolor=BG, troughcolor=PANEL2,
     )
     s.configure("TFrame", background=BG)
+    s.configure("TCombobox", fieldbackground=PANEL2, background=PANEL2, foreground=TEXT, arrowcolor=GOLD,
+                bordercolor=TAN, lightcolor=PANEL2, darkcolor=PANEL2, selectbackground=PANEL2, selectforeground=TEXT)
+    s.map("TCombobox", fieldbackground=[("readonly", PANEL2)], foreground=[("readonly", TEXT)],
+          selectbackground=[("readonly", PANEL2)], selectforeground=[("readonly", TEXT)])
+    root.option_add("*TCombobox*Listbox.background", PANEL)
+    root.option_add("*TCombobox*Listbox.foreground", TEXT)
+    root.option_add("*TCombobox*Listbox.selectBackground", GOLD)
+    root.option_add("*TCombobox*Listbox.selectForeground", "#101010")
     s.configure("TLabel", background=BG, foreground=TEXT)
     s.configure("Muted.TLabel", background=BG, foreground=MUTED)
     s.configure("Section.TLabel", background=BG, foreground=GOLD)

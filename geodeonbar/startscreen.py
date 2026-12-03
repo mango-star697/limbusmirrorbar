@@ -40,6 +40,16 @@ def end_roi(width: int, height: int) -> Rect:
     return Rect(left, top, min(right, width), min(bottom, height))
 
 
+def victory_roi(width: int, height: int) -> Rect:
+    """'전투 승리' 결과 화면 왼쪽의 막대그래프 아이콘 영역 (가로는 화면 너비, 세로는 화면 높이 비율)."""
+    w, h = float(width), float(height)
+    left = int(round(w * 0.02))
+    right = max(left + 1, int(round(w * 0.16)))
+    top = int(round(h * 0.32))
+    bottom = max(top + 1, int(round(h * 0.50)))
+    return Rect(left, top, min(right, width), min(bottom, height))
+
+
 def _ncc_max(area: np.ndarray, tmpl: np.ndarray) -> float:
     """area 위에서 tmpl 을 밀어 가며 얻는 정규화 상관의 최댓값 (-1~1)."""
     th, tw = tmpl.shape
@@ -64,13 +74,14 @@ class ScreenDetector:
     """영역(roi) 안에서 템플릿 그림을 찾아 '그 화면이다/아니다'를 판단한다."""
 
     def __init__(self, asset: str, roi_fn: Callable[[int, int], Rect], ref_h: float, threshold: float,
-                 template: Optional[Image.Image] = None):
+                 template: Optional[Image.Image] = None, scales=SCALES, half: int = HALF):
         if template is None:
             try:
                 template = Image.open(asset_path(asset)).convert("L")
             except (OSError, ValueError):
                 template = None
         self.template, self.roi_fn, self.ref_h, self.threshold = template, roi_fn, ref_h, threshold
+        self.scales, self.half = scales, half
         self.last_score = 0.0
 
     @property
@@ -83,11 +94,11 @@ class ScreenDetector:
         w, h = img.size
         r = self.roi_fn(w, h)
         crop = img.crop((r.left, r.top, r.right, r.bottom)).convert("L")
-        crop = crop.resize((max(1, crop.width // HALF), max(1, crop.height // HALF)), Image.BILINEAR)
+        crop = crop.resize((max(1, crop.width // self.half), max(1, crop.height // self.half)), Image.BILINEAR)
         area = np.asarray(crop, np.float32)
         best = -1.0
-        for s in SCALES:
-            k = (h / self.ref_h) * s / HALF
+        for s in self.scales:
+            k = (h / self.ref_h) * s / self.half
             tw = max(4, round(self.template.width * k))
             th = max(4, round(self.template.height * k))
             t = np.asarray(self.template.resize((tw, th), Image.BILINEAR), np.float32)
@@ -108,6 +119,15 @@ class StartScreenDetector(ScreenDetector):
 class EndScreenDetector(ScreenDetector):
     def __init__(self, template: Optional[Image.Image] = None):
         super().__init__("end_title.png", end_roi, 667.0, 0.80, template)
+
+
+class VictoryScreenDetector(ScreenDetector):
+    """'전투 승리' 결과 화면 왼쪽의 막대그래프 아이콘. 던전 마지막 전투를 이기면 '탐사 완료' 화면보다 먼저 나온다.
+    일반 전투 뒤에도 나올 수 있어서 이것만으로 끝을 정하지 않고, 뒤따라 '탐사 완료'가 나왔을 때 끝 시각을 앞당기는 데만 쓴다."""
+
+    def __init__(self, template: Optional[Image.Image] = None):
+        super().__init__("victory_icon.png", victory_roi, 1836.0, 0.80, template,
+                         scales=(0.7, 0.8, 0.9, 1.0, 1.12, 1.25), half=3)
 
 
 class StartWatcher:
@@ -199,3 +219,51 @@ class EndWatcher:
             appeared = (base + self.first_present_t) / 2.0
             return [("end", max(0.0, now - appeared))]
         return []
+
+
+class VictoryMemory:
+    """'전투 승리' 화면이 언제 나타났는지 기억해 둔다. 탐사 완료 화면이 나오면 그 직전 승리 화면 시각을 꺼내 쓴다.
+
+    - 연속 PRESENT_NEEDED 번 보여야 '나타남'으로 본다
+    - 나타난 시각은 '직전에 안 보인 때'와 '처음 보인 때'의 가운데
+    - 마지막으로 보인 지 WINDOW 초가 지난 기록은 버린다 (한참 전 일반 전투의 승리 화면)
+    """
+
+    PRESENT_NEEDED = 2
+    WINDOW = 180.0
+
+    def __init__(self, clock: Callable[[], float]):
+        self.clock = clock
+        self.reset()
+
+    def reset(self) -> None:
+        self.last_absent_t: Optional[float] = None
+        self.first_present_t: Optional[float] = None
+        self.present_n = 0
+        self.appeared_t: Optional[float] = None  # 확정된 '나타난 시각'
+        self.last_seen_t: Optional[float] = None
+
+    def feed(self, present: bool) -> None:
+        now = self.clock()
+        if not present:
+            self.last_absent_t = now
+            self.first_present_t = None
+            self.present_n = 0
+            return
+        if self.first_present_t is None:
+            self.first_present_t = now
+        self.present_n += 1
+        if self.present_n >= self.PRESENT_NEEDED:
+            if self.appeared_t is None or self.present_n == self.PRESENT_NEEDED:
+                base = self.last_absent_t if self.last_absent_t is not None else self.first_present_t
+                self.appeared_t = (base + self.first_present_t) / 2.0
+            self.last_seen_t = now
+
+    def ago(self) -> Optional[float]:
+        """가장 최근 승리 화면이 나타난 게 몇 초 전인지. 없거나 너무 오래됐으면 None."""
+        if self.appeared_t is None or self.last_seen_t is None:
+            return None
+        now = self.clock()
+        if now - self.last_seen_t > self.WINDOW:
+            return None
+        return max(0.0, now - self.appeared_t)
