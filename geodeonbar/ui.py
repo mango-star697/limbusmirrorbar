@@ -415,6 +415,67 @@ class App:
 
         threading.Thread(target=job, daemon=True, name="update-check").start()
 
+    def _ask_update(self, info) -> None:
+        notes = (info.notes or "").strip()
+        if len(notes) > 600:
+            notes = notes[:600] + "…"
+        ok = messagebox.askyesno(
+            "개선된 거던바",
+            f"개선된 거던바 {info.tag} 이(가) 나왔어요! (지금 v{__version__})\n\n{notes}\n\n"
+            "받아서 바꿀까요?\n"
+            "(받은 파일은 SHA-256 해시를 확인하고 바꿔요. 설정·데이터는 그대로 유지돼요)",
+        )
+        if ok:
+            self._update_download(info)
+        else:
+            self.info_var.set("괜찮아요, 다음에 받을게요.")
+
+    def _startup_update_check(self) -> None:
+        """켤 때 한 번 조용히 확인한다. 새 버전이 있을 때만 알리고, 없거나 실패하면 아무 말도 하지 않는다."""
+        if not getattr(self.settings, "startup_update_check", True) or updater.can_self_update():
+            return
+
+        def job():
+            try:
+                info = updater.check_latest()
+            except Exception:  # noqa: BLE001  (인터넷 없음 등은 조용히 넘어간다)
+                return
+            if info is not None:
+                self._post("update_notice", payload=info)
+
+        threading.Thread(target=job, daemon=True, name="startup-update-check").start()
+
+    def _show_update_toast(self, info) -> None:
+        """창 아래쪽에 3초 동안 뜨는 알림. 누르면 업데이트 안내 창이 열린다."""
+        self.info_var.set(f"개선된 거던바 {info.tag} 이(가) 나왔어요 (도구 탭에서 받을 수 있어요)")
+        self._hide_toast()
+        t = tk.Label(
+            self.root, text=f"개선된 거던바 {info.tag} 정보를 관측했습니다.\n(누르면 받기 안내가 열려요)",
+            bg=PANEL, fg=GOLD, justify="center", cursor="hand2", padx=16, pady=10,
+            highlightthickness=1, highlightbackground=GOLD, font=self._small_font,
+        )
+        t.place(relx=0.5, rely=0.97, anchor="s")
+        t.lift()
+        t.bind("<Button-1>", lambda _e: (self._hide_toast(), self._ask_update(info)))
+        self._toast = t
+        self._toast_after = self.root.after(3000, self._hide_toast)
+
+    def _hide_toast(self) -> None:
+        after = getattr(self, "_toast_after", None)
+        if after is not None:
+            try:
+                self.root.after_cancel(after)
+            except Exception:  # noqa: BLE001
+                pass
+            self._toast_after = None
+        t = getattr(self, "_toast", None)
+        if t is not None:
+            try:
+                t.destroy()
+            except tk.TclError:
+                pass
+            self._toast = None
+
     def _update_download(self, info) -> None:
         self.info_var.set(f"개선된 거던바 {info.tag} 받는 중…")
 
@@ -488,20 +549,9 @@ class App:
         elif msg.kind in ("info", "ocr"):
             self.info_var.set(msg.text)
         elif msg.kind == "update_available":
-            info = msg.payload
-            notes = (info.notes or "").strip()
-            if len(notes) > 600:
-                notes = notes[:600] + "…"
-            ok = messagebox.askyesno(
-                "개선된 거던바",
-                f"개선된 거던바 {info.tag} 이(가) 나왔어요! (지금 v{__version__})\n\n{notes}\n\n"
-                "받아서 바꿀까요?\n"
-                "(받은 파일은 SHA-256 해시를 확인하고 바꿔요. 설정·데이터는 그대로 유지돼요)",
-            )
-            if ok:
-                self._update_download(info)
-            else:
-                self.info_var.set("괜찮아요, 다음에 받을게요.")
+            self._ask_update(msg.payload)
+        elif msg.kind == "update_notice":
+            self._show_update_toast(msg.payload)
         elif msg.kind == "update_failed":
             self.info_var.set("받지 못했어요")
             messagebox.showerror("개선된 거던바", msg.text)
@@ -547,6 +597,7 @@ class App:
         self.worker.start()
         self.root.after(100, self._poll)
         self.root.after(200, self._follow)
+        self.root.after(1500, self._startup_update_check)
         self.root.mainloop()
 
     def close(self) -> None:
