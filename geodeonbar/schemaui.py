@@ -11,7 +11,7 @@ from typing import Callable, List, Optional
 
 from . import schema as S
 from .theme import BG, EDGE, FONT, GOLD, MUTED, PANEL, PANEL2, TAN, TEXT, LimButton
-from .widgets import Segmented
+from .widgets import Segmented, fit_wrap
 
 RED = "#ff6a4d"
 SECOND = "#c9a14a"
@@ -100,17 +100,17 @@ class SchemaView:
         self.clear_mode_btn = LimButton(rd, "모드 전체 비우기", self._clear_mode)
         self.clear_mode_btn.grid(row=1, column=1, sticky="ew", padx=(4, 0), pady=(6, 0))
         self.read_msg = tk.StringVar(value="게임에서 고난 선택 화면을 띄운 채로 눌러 주세요. (이 창이 게임을 가리지 않게 해 주세요)")
-        self.read_lb = ttk.Label(rd, textvariable=self.read_msg, style="Muted.TLabel", justify="left", wraplength=round(500 * scale))
-        self.read_lb.grid(row=2, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        self.read_lb = fit_wrap(ttk.Label(rd, textvariable=self.read_msg, style="Muted.TLabel", justify="left"))
+        self.read_lb.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(6, 0))
 
         self.sum_var = tk.StringVar(value="")
-        self.sum_lb = ttk.Label(body, textvariable=self.sum_var, justify="left", wraplength=round(500 * scale))
-        self.sum_lb.grid(row=5, column=0, sticky="w", pady=(10, 0))
+        self.sum_lb = fit_wrap(ttk.Label(body, textvariable=self.sum_var, justify="left"))
+        self.sum_lb.grid(row=5, column=0, sticky="ew", pady=(10, 0))
         note = ("필요 피해량 증가는 작을수록 좋아요. 하이라이트는 값이 입력된 카드끼리만 비교해요.\n"
                 "저항·치명타 등 다른 보정은 계산에 넣지 않았어요.\n"
                 "계산 방식: namelessslime 님의 '거울던전 제약 비교' (제작자 허락을 받아 사용)")
-        ttk.Label(body, text=note, style="Muted.TLabel", justify="left", wraplength=round(500 * scale)).grid(
-            row=6, column=0, sticky="w", pady=(10, 0))
+        fit_wrap(ttk.Label(body, text=note, style="Muted.TLabel", justify="left")).grid(
+            row=6, column=0, sticky="ew", pady=(10, 0))
 
         self._rebuild_pages()
         self._rebuild_cards()

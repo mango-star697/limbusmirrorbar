@@ -10,6 +10,7 @@ from PIL import Image, ImageTk
 from . import decks as D
 from .decks import DeckError, DeckStore
 from .sharecode import PackList, PackRef, ShareCodeError
+from .widgets import fit_wrap
 from .theme import BG, EDGE, GOLD, HOVER, MUTED, PANEL, PANEL2, RED, TAN, TEXT, LimButton, section
 
 
@@ -257,6 +258,7 @@ class DeckWindow:
         self._w0 = self._h0 = self._dw = 0
         self._esc = w.bind("<Escape>", lambda _e: self._close_picker(), add="+")
 
+        root.columnconfigure(1, weight=1)  # 글자는 창 너비에 맞춰 줄바꿈된다 (글자 길이에 창이 맞춰지지 않게)
         # ---- 왼쪽: 덱 목록 ----
         left = ttk.Frame(root)
         left.grid(row=0, column=0, sticky="ns", padx=(0, 14))
@@ -308,13 +310,13 @@ class DeckWindow:
 
         section(right, "5~10층 (순서 없음)", row=4, columnspan=1)
         self.mid_var = tk.StringVar()
-        ttk.Label(right, textvariable=self.mid_var, justify="left", wraplength=round(360 * scale)).grid(row=5, column=0, sticky="w")
+        fit_wrap(ttk.Label(right, textvariable=self.mid_var, justify="left")).grid(row=5, column=0, sticky="ew")
         self.mid_btn = LimButton(right, "5~10층 팩 고르기", self._pick_mid)
         self.mid_btn.grid(row=6, column=0, sticky="ew", pady=(6, 0))
 
         section(right, "11층 이후 (순서 없음)", row=7, columnspan=1)
         self.late_var = tk.StringVar()
-        ttk.Label(right, textvariable=self.late_var, justify="left", wraplength=round(360 * scale)).grid(row=8, column=0, sticky="w")
+        fit_wrap(ttk.Label(right, textvariable=self.late_var, justify="left")).grid(row=8, column=0, sticky="ew")
         self.late_btn = LimButton(right, "11층 이후 팩 고르기", self._pick_late)
         self.late_btn.grid(row=9, column=0, sticky="ew", pady=(6, 0))
 
@@ -330,8 +332,8 @@ class DeckWindow:
         self.reco_btn.grid(row=12, column=0, sticky="ew", pady=(8, 0))
 
         self.msg_var = tk.StringVar()
-        self.msg_label = ttk.Label(root, textvariable=self.msg_var, style="Muted.TLabel", wraplength=round(560 * scale), justify="left")
-        self.msg_label.grid(row=1, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        self.msg_label = fit_wrap(ttk.Label(root, textvariable=self.msg_var, style="Muted.TLabel", justify="left"))
+        self.msg_label.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(10, 0))
 
         self.refresh()
         self._fit_window()
@@ -674,7 +676,7 @@ class DeckWindow:
             self.say("추천을 껐어요.")
         else:
             s.set_reco(s.selected)
-            self.say("이 덱을 추천 기준으로 써요. 게임에서 이 덱에 담긴 팩이 뜨면 오버레이에 '덱 추천' 테두리가 나와요.")
+            self.say("이 덱을 추천 기준으로 사용합니다.\n게임에서 이 덱에 담긴 팩이 뜨면 추천으로 테두리가 나옵니다.")
         self.refresh()
 
     # ---------- 공유 코드 ----------
@@ -712,4 +714,4 @@ class DeckWindow:
         self.refresh()
         missing = [r for r in self.store.decks[idx].packs if self.repo.get_pack_by_id(r.id) is None]
         extra = f" (내 데이터에 없는 팩 {len(missing)}개는 '데이터 업데이트' 후 연결될 수 있어요)" if missing else ""
-        self.say(f"'{self.store.decks[idx].name}' 덱을 가져왔어요. 이 덱에 담긴 팩이 뜨면 오버레이에 '덱 추천' 테두리가 나와요.{extra}")
+        self.say(f"'{self.store.decks[idx].name}' 덱을 가져왔어요. 이 덱을 추천 기준으로 사용합니다.\n게임에서 이 덱에 담긴 팩이 뜨면 추천으로 테두리가 나옵니다.{extra}")

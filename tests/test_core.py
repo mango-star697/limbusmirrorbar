@@ -498,5 +498,32 @@ class PackSelectTitleTest(unittest.TestCase):
         self.assertIsNone(r.pack_select)
 
 
+class PackSelectClearTest(unittest.TestCase):
+    def _worker(self):
+        import queue
+        from geodeonbar.worker import Worker
+        q = queue.Queue()
+        return Worker(None, lambda: None, lambda: None, q), q
+
+    def test_cleared_right_after_screen_ends(self):
+        w, q = self._worker()
+        repo = PackRepository(ROOT / "LimbusOverlay")
+        tr = RunTracker(repo)
+        sel = DetectionResult(pack_select=(1, []))
+        w._post_pack_select(sel, tr, (0, 0, 10, 10))
+        w._post_pack_select(DetectionResult(), tr, (0, 0, 10, 10))
+        kinds = [(m.kind, m.payload is None) for m in [q.get_nowait() for _ in range(q.qsize())]]
+        self.assertEqual(kinds, [("pack_select", False), ("pack_select", True)])
+
+    def test_cleared_when_game_window_gone(self):
+        w, q = self._worker()
+        repo = PackRepository(ROOT / "LimbusOverlay")
+        w._post_pack_select(DetectionResult(pack_select=(1, [])), RunTracker(repo), (0, 0, 10, 10))
+        w._clear_pack_select()
+        w._clear_pack_select()  # 두 번 불러도 한 번만 보낸다
+        msgs = [q.get_nowait() for _ in range(q.qsize())]
+        self.assertEqual([m.payload is None for m in msgs], [False, True])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

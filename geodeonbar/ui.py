@@ -25,7 +25,7 @@ from .schemaui import SchemaView
 from .stopwatch import RunLog, StopwatchPanel
 from .tracker import Action
 from .theme import BG, GOLD, MUTED, PANEL, PANEL2, TAN, TEXT, LimButton, Header, card, setup_style
-from .widgets import OverlayMinimap, Segmented, SliderRow, TabBar
+from .widgets import OverlayMinimap, Segmented, SliderRow, TabBar, fit_wrap
 from .winutil import make_click_through
 from .worker import Msg, Worker
 
@@ -118,6 +118,8 @@ class App:
         self.overlay = OverlayWindow(self.root, settings.alpha)
         self.reco_marks = OverlayWindow(self.root, 1.0)  # 팩 선택 화면의 추천 카드 테두리
         self._marks_key = None
+        self._marks_payload = None  # 지금 팩 선택 화면이면 마지막으로 읽은 내용
+        self._marks_geo = None
 
         self.last_action: Optional[Action] = None
         self.last_geo = None
@@ -279,13 +281,14 @@ class App:
         self._refresh_routes()
 
     def _build_schema_tab(self, t) -> None:
-        ttk.Label(t, text="고난(제약) 카드를 비교해서 딜 손실이 가장 적은 카드를 찾아줘요.", style="Muted.TLabel", justify="left").grid(row=0, column=0, sticky="w")
-        ttk.Label(t, text="카드의 레벨·체력·피해량 수치를 넣으면 필요 피해량 증가와 받는 피해를 계산하고, 층마다 고른 카드를 합쳐서 보여줘요.",
-                  style="Muted.TLabel", justify="left", wraplength=round(360 * float(self.settings.ui_scale))).grid(row=1, column=0, sticky="w", pady=(6, 0))
+        t.columnconfigure(0, weight=1)  # 글자는 창 너비에 맞춰 줄바꿈된다 (글자 길이에 창이 늘어나지 않게)
+        fit_wrap(ttk.Label(t, text="고난(제약) 카드를 비교해서 딜 손실이 가장 적은 카드를 찾아줘요.", style="Muted.TLabel", justify="left")).grid(row=0, column=0, sticky="ew")
+        fit_wrap(ttk.Label(t, text="카드의 레벨·체력·피해량 수치를 넣으면 필요 피해량 증가와 받는 피해를 계산하고, 층마다 고른 카드를 합쳐서 보여줘요.",
+                           style="Muted.TLabel", justify="left")).grid(row=1, column=0, sticky="ew", pady=(6, 0))
         b = LimButton(t, "고난 카드 비교 열기", self.open_schema, accent=True)
         b.grid(row=2, column=0, sticky="ew", pady=(12, 0))
         self._buttons.append(b)
-        ttk.Label(t, text="계산 방식: namelessslime 님의 '거울던전 제약 비교' (제작자 허락을 받아 사용)", style="Muted.TLabel", justify="left").grid(row=3, column=0, sticky="w", pady=(10, 0))
+        fit_wrap(ttk.Label(t, text="계산 방식: namelessslime 님의 '거울던전 제약 비교'\n(제작자 허락을 받아 사용)", style="Muted.TLabel", justify="left")).grid(row=3, column=0, sticky="ew", pady=(10, 0))
 
     # ---------- 팩 기록 ----------
     def _refresh_routes(self, keep: bool = True) -> None:
@@ -584,6 +587,7 @@ class App:
             res = probe() if probe else None
             if res is not None:
                 rect, active = res
+                self._follow_marks(rect, active)
                 showing = self.last_action is not None and self.last_action.kind == "show"
                 if rect is None or (self.settings.hide_when_inactive and not active):
                     if self.overlay.visible and showing:
@@ -741,8 +745,23 @@ class App:
         x = left if self.settings.overlay_side != "right" else left + w - img.width
         self.overlay.show(img, x, top + round(h * float(self.settings.overlay_y)))
 
+    def _follow_marks(self, rect, active) -> None:
+        """추천 카드 테두리: 게임 창이 내려가거나 가려지면 바로 숨기고, 창이 움직이면 같이 옮긴다."""
+        if self._marks_payload is None:
+            return
+        gone = rect is None or (self.settings.hide_when_inactive and not active)
+        if gone:
+            if self.reco_marks.visible:
+                self.reco_marks.hide()
+                self._marks_key = None
+            return
+        if rect != self._marks_geo or not self.reco_marks.visible:
+            self._on_pack_select(self._marks_payload, rect)
+
     def _on_pack_select(self, payload, geo) -> None:
         """팩 선택 화면: 추천 덱에 든 팩의 카드에 금색 테두리를 씌운다."""
+        self._marks_payload = payload if geo else None
+        self._marks_geo = tuple(geo) if geo else None
         rects = []
         if payload is not None and geo:
             floor, entries = payload

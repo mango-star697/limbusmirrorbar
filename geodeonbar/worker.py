@@ -99,6 +99,7 @@ class Worker(threading.Thread):
     _end_done_until = 0.0
     _sel_shown = False
     _sel_absent = 0
+    SEL_ABSENT_NEEDED = 1  # 선택 화면이 안 보이면 바로 지운다 (다음 화면으로 넘어간 뒤 오래 남아 있지 않게)
 
     def _post_pack_select(self, result, tracker, geometry) -> None:
         """테마팩 선택 화면이면 카드 자리와 읽은 팩을 UI 로 보낸다 (추천 테두리용). 화면이 끝나면 지우라고 알린다."""
@@ -110,9 +111,15 @@ class Worker(threading.Thread):
             self.out_q.put(Msg("pack_select", payload=(floor, entries), geometry=geometry))
         elif self._sel_shown:
             self._sel_absent += 1
-            if self._sel_absent >= 2:
+            if self._sel_absent >= self.SEL_ABSENT_NEEDED:
                 self._sel_shown = False
                 self.out_q.put(Msg("pack_select", payload=None))
+
+    def _clear_pack_select(self) -> None:
+        """게임 창이 사라졌을 때처럼 즉시 지워야 할 때."""
+        if self._sel_shown:
+            self._sel_shown = False
+            self.out_q.put(Msg("pack_select", payload=None))
 
     def _watch_screens(self, start_det, start_watch, end_det, end_watch, img, victory_det=None, victory_mem=None,
                        victory_end=None, floor_getter=None) -> None:
@@ -237,6 +244,7 @@ class Worker(threading.Thread):
                         log.exception("오버레이 가리기 실패")
                 if frame is None:
                     last_frame = None
+                    self._clear_pack_select()
                     act = tracker.force_hide()
                     if act:
                         self._post("overlay", action=act)

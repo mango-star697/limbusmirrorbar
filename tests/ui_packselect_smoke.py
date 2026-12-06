@@ -43,7 +43,19 @@ app._handle(Msg("pack_select", payload=(2, entries), geometry=geo))  # 2층이�
 assert not app.reco_marks.visible
 app._handle(Msg("pack_select", payload=(1, entries), geometry=geo))
 assert app.reco_marks.visible
+# 게임 창을 내리면 바로 숨고, 다시 올리면 돌아온다 / 창을 옮기면 같이 따라간다
+app._follow_marks(None, False)
+assert not app.reco_marks.visible
+app._follow_marks(geo, True)
+app.root.update()
+assert app.reco_marks.visible and app.reco_marks.rect[:2] == (100, 50)
+geo2 = (300, 80, 1333, 772)
+app._follow_marks(geo2, True)
+app.root.update()
+assert app.reco_marks.rect[:2] == (300, 80), app.reco_marks.rect
 app._handle(Msg("pack_select", payload=None))
+assert not app.reco_marks.visible
+app._follow_marks(geo2, True)  # 선택 화면이 끝난 뒤에는 되살아나지 않는다
 assert not app.reco_marks.visible
 print("pack select ui ok")
 app.root.destroy()

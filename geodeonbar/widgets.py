@@ -187,3 +187,11 @@ class OverlayMinimap(tk.Canvas):
     def _release(self, _e) -> None:
         if self.on_drop:
             self.on_drop(self.side, round(self.y, 3))
+
+
+def fit_wrap(label, pad: int = 6, min_wrap: int = 80):
+    """글자 길이에 창이 맞춰지지 않게 한다: 라벨이 자기 글자 폭을 요구하지 않고(width=1), 창이 주는 폭에 맞춰 줄바꿈한다.
+    라벨은 grid sticky="ew" 로 가로를 채워야 한다."""
+    label.configure(width=1)
+    label.bind("<Configure>", lambda e: label.configure(wraplength=max(min_wrap, e.width - pad)), add="+")
+    return label
