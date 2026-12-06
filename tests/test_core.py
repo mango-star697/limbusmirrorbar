@@ -423,10 +423,13 @@ class PackSelectTest(unittest.TestCase):
         names = [repo.packs[i].pack_name for i in (3, 5, 7, 9, 11)]
         title = pack_select_title(1333, 772)
         slots = pack_select_slots(1333, 772)
-        texts = {"pack_select_title": "3층 데마팩 선택", "pack_select_name0": names[0], "pack_select_name1": names[1],
+        texts = {"pack_select_name0": names[0], "pack_select_name1": names[1],
                  "pack_select_name3": names[3], "pack_select_name4": names[4]}
 
         class Scripted(ScreenAnalyzer):
+            def _read_pack_select_title(self, frame):
+                return "3층비마의선택"  # 제목이 많이 틀리게 읽혀도 숫자와 '선택'만 있으면 된다
+
             def _recognize(self, frame, rect, name, boost=False):
                 self.trace[name] = texts.get(name, "")
                 return self.trace[name]
@@ -466,6 +469,33 @@ class PackSelectTest(unittest.TestCase):
         for card, _n in five:
             d.rectangle(tuple(card), fill=(90, 90, 100))
         self.assertEqual(ScreenAnalyzer._pack_select_count(img), 5)
+
+class PackSelectTitleTest(unittest.TestCase):
+    def test_title_tries_variants_until_selection_word_found(self):
+        from PIL import Image
+        repo = PackRepository(ROOT / "LimbusOverlay")
+        calls = []
+
+        class Ocr:
+            def recognize(self, img):
+                calls.append(img.size)
+                return "" if len(calls) < 3 else "1층 테마팩 선택"  # 앞의 두 방식은 통째로 비어 돌아옴
+
+        an = ScreenAnalyzer(repo, Ocr())
+        t = an._read_pack_select_title(Image.new("RGB", (1337, 777), (20, 20, 30)))
+        self.assertEqual(t, "1층테마팩선택")
+        self.assertEqual(len(calls), 3)
+
+    def test_selection_word_without_pack_names_is_not_select_screen(self):
+        from PIL import Image
+        repo = PackRepository(ROOT / "LimbusOverlay")
+
+        class Ocr:
+            def recognize(self, img):
+                return "기프트 선택"
+
+        r = ScreenAnalyzer(repo, Ocr()).analyze_frame(Image.new("RGB", (1337, 777), (70, 70, 80)))
+        self.assertIsNone(r.pack_select)
 
 
 if __name__ == "__main__":

@@ -150,13 +150,36 @@ class ScreenAnalyzer:
         means = [float(gray[c.top:c.bottom, c.left:c.right].mean()) for c in ends]
         return 3 if max(means) < 25.0 else PACK_SELECT_SLOTS
 
+    def _read_pack_select_title(self, frame: Image.Image) -> Optional[str]:
+        """'N층 테마팩 선택' 제목 줄 글자. 노란 글씨에 주황 테두리라 읽는 방식에 따라 통째로 비는 일이 있어서
+        원본 -> 2배 확대 -> 대비를 올린 그림 순서로 읽고, '선택' 이 들어 있는 첫 결과를 쓴다."""
+        rect = pack_select_title(frame.width, frame.height)
+        crop = frame.crop(tuple(rect))
+        variants = [
+            ("pack_select_title", crop),
+            ("pack_select_title_x2", crop.resize((crop.width * 2, crop.height * 2), Image.Resampling.LANCZOS)),
+            ("pack_select_title_boost", enhance_for_ocr(crop)),
+        ]
+        best = None
+        for key, img in variants:
+            try:
+                text = self.ocr.recognize(img) or ""
+            except Exception:  # noqa: BLE001
+                text = ""
+            self.trace[key] = text
+            t = re.sub(r"\s+", "", text)
+            if "선택" in t or "선턱" in t:
+                return t
+            if best is None and t:
+                best = t
+        return None
+
     def _read_pack_select(self, frame: Image.Image) -> Optional[DetectionResult]:
-        title = self._recognize(frame, pack_select_title(frame.width, frame.height), "pack_select_title", boost=True)
-        t = re.sub(r"\s+", "", title)
-        # 글자가 하나쯤 틀리게 읽혀도 받는다 ('테마팩' -> '데마팩' 등)
-        if not (("마팩" in t or "테마" in t) and ("선택" in t or "선턱" in t)):
+        t = self._read_pack_select_title(frame)
+        if t is None:
             return None
-        m = re.search(r"(\d{1,2})[층충증흥칭]?[테데태][마]", t)
+        # 제목 글자는 많이 틀리게 읽혀도('테마팩' -> '비마의') 숫자만 있으면 층은 알 수 있다. 진짜 팩 선택 화면인지는 카드 이름으로 확인한다
+        m = re.search(r"(\d{1,2})(?=[층충증흥칭])", t) or re.search(r"(\d{1,2})", t)
         floor = int(m.group(1)) if m else None
         if floor is not None and not (1 <= floor <= 15):
             floor = None
@@ -181,6 +204,8 @@ class ScreenAnalyzer:
                         break
             entries.append((card, pack.pack_id if pack else None))
         known = sum(1 for _c, pid in entries if pid)
+        if known == 0:
+            return None  # '선택' 글자만 있고 팩 이름이 하나도 안 읽히면 다른 화면
         return DetectionResult(
             pack_select=(floor, entries),
             summary=f"{floor if floor is not None else '?'}층 테마팩 선택 ({known}개 인식)",
