@@ -88,17 +88,17 @@ class Behavior(unittest.TestCase):
 
 
 class PrefTest(unittest.TestCase):
-    def test_tie_prefers_base_then_final_then_attack(self):
+    def test_tie_prefers_attack_then_final_then_base(self):
         from geodeonbar import schema as S
         mk = lambda n: S.Card(n=n, Ak=3, hp=5)
         cards = [mk("예리 III"), mk("최종 위력 증폭"), mk("기본 위력 증폭")]
         rs, best, second = S.rank(cards, 65, 65, 65, 65, True)
-        self.assertEqual((best, second), (2, 1))  # 기본 > 최종 > 공격레벨
+        self.assertEqual((best, second), (0, 1))  # 공격레벨 > 최종 > 기본
 
     def test_deal_still_wins_over_preference(self):
         from geodeonbar import schema as S
-        a = S.Card(n="예리 III", Ak=3, hp=2.5)
-        b = S.Card(n="기본 위력 증폭", Ak=3, hp=5)
+        a = S.Card(n="기본 위력 증폭", Ak=3, hp=2.5)
+        b = S.Card(n="예리 III", Ak=3, hp=5)
         rs, best, _ = S.rank([a, b], 65, 65, 65, 65, False)
         self.assertEqual(best, 0)  # 체력이 덜 늘어 딜 손실이 더 작은 쪽이 우선, 이름 우선순위는 동률일 때만
 

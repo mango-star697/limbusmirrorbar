@@ -84,13 +84,13 @@ def is_hard_page(key: str) -> bool:
 
 
 def pref(card: "Card") -> int:
-    """딜 손실이 같을 때의 우선순위: 기본 위력 > 최종 위력 > 공격 레벨 (카드 이름으로 구분한다)."""
+    """딜 손실이 같을 때의 우선순위: 공격 레벨 > 최종 위력 > 기본 위력 (카드 이름으로 구분한다)."""
     n = (card.n or "").replace(" ", "")
     if "기본위력" in n:
-        return 3
+        return 1
     if "최종위력" in n:
         return 2
-    return 1
+    return 3
 
 
 def rank(cards: List[Card], a, ed, eo, md, hard: bool):
