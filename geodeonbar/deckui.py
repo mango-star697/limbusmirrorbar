@@ -326,6 +326,9 @@ class DeckWindow:
         LimButton(cf, "코드 복사", self._copy, accent=True).grid(row=0, column=0, sticky="ew", padx=(0, 3))
         LimButton(cf, "코드 붙여넣기", self._paste, accent=True).grid(row=0, column=1, sticky="ew", padx=(3, 0))
 
+        self.reco_btn = LimButton(right, "", self._toggle_reco)
+        self.reco_btn.grid(row=12, column=0, sticky="ew", pady=(8, 0))
+
         self.msg_var = tk.StringVar()
         self.msg_label = ttk.Label(root, textvariable=self.msg_var, style="Muted.TLabel", wraplength=round(560 * scale), justify="left")
         self.msg_label.grid(row=1, column=0, columnspan=2, sticky="w", pady=(10, 0))
@@ -401,7 +404,7 @@ class DeckWindow:
         s = self.store
         self.listbox.delete(0, "end")
         for k, d in enumerate(s.decks):
-            self.listbox.insert("end", f"{k + 1}. {d.name}  ({len(d.packs)})")
+            self.listbox.insert("end", f"{'★ ' if s.reco == k else ''}{k + 1}. {d.name}  ({len(d.packs)})")
         if s.decks:
             self.listbox.selection_set(s.selected)
             self.listbox.see(s.selected)
@@ -409,6 +412,10 @@ class DeckWindow:
 
         d = self.deck
         editing = d is not None
+        if editing and s.reco == s.selected:
+            self.reco_btn.configure(text="★ 오버레이 추천 덱 (누르면 해제)", state="normal")
+        else:
+            self.reco_btn.configure(text="이 덱을 오버레이 추천에 쓰기", state="normal" if editing else "disabled")
         self.name_entry.configure(state="normal" if editing else "disabled")
         self.name_var.set(d.name if d else "")
         self._slot_icons = []
@@ -658,6 +665,18 @@ class DeckWindow:
                           "순서는 상관없어요. 5개까지 고를 수 있어요.",
                           D.LATE_SLOTS - len(unknown), "11층 이후는 5개까지만 담을 수 있어요")
 
+    def _toggle_reco(self) -> None:
+        s = self.store
+        if not self.deck:
+            return
+        if s.reco == s.selected:
+            s.set_reco(None)
+            self.say("추천을 껐어요.")
+        else:
+            s.set_reco(s.selected)
+            self.say("이 덱을 추천 기준으로 써요. 게임에서 이 덱에 담긴 팩이 뜨면 오버레이에 '덱 추천' 테두리가 나와요.")
+        self.refresh()
+
     # ---------- 공유 코드 ----------
     def _copy(self) -> None:
         if self.idx is None:
@@ -666,7 +685,7 @@ class DeckWindow:
         self._commit_name()
 
         def go():
-            code = self.store.export_code(self.idx)
+            code = self.store.export_code(self.idx, self.repo)
             self.win.clipboard_clear()
             self.win.clipboard_append(code)
             self.win.update()
@@ -693,4 +712,4 @@ class DeckWindow:
         self.refresh()
         missing = [r for r in self.store.decks[idx].packs if self.repo.get_pack_by_id(r.id) is None]
         extra = f" (내 데이터에 없는 팩 {len(missing)}개는 '데이터 업데이트' 후 연결될 수 있어요)" if missing else ""
-        self.say(f"'{self.store.decks[idx].name}' 덱을 가져왔어요.{extra}")
+        self.say(f"'{self.store.decks[idx].name}' 덱을 가져왔어요. 이 덱에 담긴 팩이 뜨면 오버레이에 '덱 추천' 테두리가 나와요.{extra}")

@@ -129,3 +129,35 @@ def compute_ocr_rois(width: int, height: int, safe_left: int = 0, safe_right: in
         theme_gift_slots=theme_slots,
         owned_tab_box=owned_tab_box,
     )
+
+
+# ---- 테마팩 선택 화면 ('N층 테마팩 선택' + 카드 5장) ----
+PACK_SELECT_SLOTS = 5
+_SLOT_STEP = 0.2855  # 카드 가운데끼리의 간격 (화면 높이 기준)
+
+
+def pack_select_title(width: int, height: int) -> Rect:
+    h, cx = float(height), width / 2.0
+    return _free_rect(width, height, cx - 0.22 * h, 0.135 * h, cx + 0.22 * h, 0.215 * h)
+
+
+def pack_select_slots(width: int, height: int, count: int = PACK_SELECT_SLOTS):
+    """카드 자리: [(카드 전체 Rect, 카드 아래 팩 이름 Rect), ...] (왼쪽부터). count 는 5장 또는 3장(가운데 세 장, 조금 오른쪽)."""
+    h, cx = float(height), width / 2.0
+    out = []
+    ks = range(-1, 2) if count == 3 else range(-(PACK_SELECT_SLOTS // 2), PACK_SELECT_SLOTS // 2 + 1)
+    shift = 0.0165 * h if count == 3 else 0.0
+    for k in ks:
+        c = cx + k * _SLOT_STEP * h + shift
+        card = _free_rect(width, height, c - 0.125 * h, 0.265 * h, c + 0.125 * h, 0.72 * h)
+        name = _free_rect(width, height, c - 0.135 * h, 0.595 * h, c + 0.135 * h, 0.668 * h)
+        out.append((card, name))
+    return out
+
+
+def _free_rect(width: int, height: int, x1: float, y1: float, x2: float, y2: float) -> Rect:
+    left = _clamp(_round(x1), 0, max(width - 1, 0))
+    top = _clamp(_round(y1), 0, max(height - 1, 0))
+    right = _clamp(_round(x2), left + 1, max(width, left + 1))
+    bottom = _clamp(_round(y2), top + 1, max(height, top + 1))
+    return Rect(left, top, right, bottom)

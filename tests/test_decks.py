@@ -178,3 +178,46 @@ class StoreTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RecommendTest(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        self.tmp = tempfile.TemporaryDirectory()
+        self.path = Path(self.tmp.name) / "decks.json"
+        self.s = DeckStore(self.path)
+        refs = [PackRef(f"pack_{i:08x}", f"팩{i}") for i in range(16)]
+        self.refs = refs
+        self.s.decks.append(PackList("추천덱", refs[:15]))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_off_by_default(self):
+        self.assertFalse(self.s.recommends(1, self.refs[0].id))
+
+    def test_floor_slots_and_groups(self):
+        self.s.set_reco(0)
+        r = self.refs
+        self.assertTrue(self.s.recommends(1, r[0].id))
+        self.assertFalse(self.s.recommends(1, r[1].id))  # 다른 층에 고른 팩
+        self.assertTrue(self.s.recommends(3, r[2].id))
+        self.assertTrue(self.s.recommends(7, r[8].id))  # 5~10층 묶음 안
+        self.assertFalse(self.s.recommends(7, r[12].id))  # 11층 이후 묶음이라 아님
+        self.assertTrue(self.s.recommends(12, r[12].id))
+        self.assertFalse(self.s.recommends(1, r[15].id))  # 덱에 없음
+        self.assertTrue(self.s.recommends(None, r[5].id))  # 층을 모르면 덱 어디든
+        self.assertFalse(self.s.recommends(2, None))
+
+    def test_saved_and_follows_deck_changes(self):
+        self.s.set_reco(0)
+        self.assertEqual(DeckStore(self.path).reco, 0)
+        self.s.duplicate(0)  # 뒤에 끼워 넣어도 추천 덱은 그대로
+        self.assertEqual(self.s.reco, 0)
+        self.s.delete(0)
+        self.assertIsNone(self.s.reco)
+
+    def test_import_sets_reco(self):
+        i = self.s.import_code(encode(PackList("받은 덱", self.refs[:5])))
+        self.assertEqual(self.s.reco, i)

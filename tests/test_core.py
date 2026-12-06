@@ -393,5 +393,80 @@ class PackLockTest(unittest.TestCase):
         self.assertIsNone(an._lock)
 
 
+class RecommendRenderTest(unittest.TestCase):
+    def test_recommend_adds_tag_and_border(self):
+        from geodeonbar.overlay_render import RECO, render_overlay
+        repo = PackRepository(ROOT / "LimbusOverlay")
+        pack = repo.packs[0]
+        plain = render_overlay(repo, pack, frozenset(), 48)
+        rec = render_overlay(repo, pack, frozenset(), 48, False, True)
+        self.assertGreater(rec.height, plain.height)
+        px = rec.convert("RGB").getdata()
+        self.assertIn(RECO, set(px))
+        self.assertNotIn(RECO, set(plain.convert("RGB").getdata()))
+
+    def test_action_carries_floor(self):
+        repo = PackRepository(ROOT / "LimbusOverlay")
+        t = RunTracker(repo)
+        a = t.step(DetectionResult(floor=4, pack_id=repo.packs[0].pack_id, is_dungeon_map=True))
+        self.assertEqual(a.floor, 4)
+
+
+class PackSelectTest(unittest.TestCase):
+    def _frame(self):
+        from PIL import Image
+        return Image.new("RGB", (1333, 772), (70, 70, 80))  # 카드 5장이 있는 밝기
+
+    def test_reads_title_floor_and_card_packs(self):
+        from geodeonbar.layout import pack_select_slots, pack_select_title
+        repo = PackRepository(ROOT / "LimbusOverlay")
+        names = [repo.packs[i].pack_name for i in (3, 5, 7, 9, 11)]
+        title = pack_select_title(1333, 772)
+        slots = pack_select_slots(1333, 772)
+        texts = {"pack_select_title": "3층 데마팩 선택", "pack_select_name0": names[0], "pack_select_name1": names[1],
+                 "pack_select_name3": names[3], "pack_select_name4": names[4]}
+
+        class Scripted(ScreenAnalyzer):
+            def _recognize(self, frame, rect, name, boost=False):
+                self.trace[name] = texts.get(name, "")
+                return self.trace[name]
+
+        r = Scripted(repo, None).analyze_frame(self._frame())
+        self.assertFalse(r.is_dungeon_map)
+        floor, entries = r.pack_select
+        self.assertEqual(floor, 3)
+        self.assertEqual([pid for _c, pid in entries],
+                         [repo.packs[3].pack_id, repo.packs[5].pack_id, None, repo.packs[9].pack_id, repo.packs[11].pack_id])
+        self.assertEqual([tuple(c) for c, _p in entries], [tuple(c) for c, _n in slots])
+        self.assertEqual(len(slots), 5)
+        self.assertTrue(title.width > 0)
+
+    def test_not_select_screen_is_ignored(self):
+        repo = PackRepository(ROOT / "LimbusOverlay")
+
+        class Ocr:
+            def recognize(self, img):
+                return "전투 승리"
+
+        r = ScreenAnalyzer(repo, Ocr()).analyze_frame(self._frame())
+        self.assertIsNone(r.pack_select)
+
+    def test_three_card_layout_detected_from_dark_ends(self):
+        from PIL import Image, ImageDraw
+        from geodeonbar.layout import pack_select_slots
+        five = pack_select_slots(1337, 777, 5)
+        three = pack_select_slots(1337, 777, 3)
+        self.assertEqual(len(three), 3)
+        self.assertGreater(three[1][0].left, five[2][0].left)  # 가운데 카드가 조금 오른쪽
+        img = Image.new("RGB", (1337, 777), (5, 5, 10))
+        d = ImageDraw.Draw(img)
+        for card, _n in three:
+            d.rectangle(tuple(card), fill=(90, 90, 100))
+        self.assertEqual(ScreenAnalyzer._pack_select_count(img), 3)
+        for card, _n in five:
+            d.rectangle(tuple(card), fill=(90, 90, 100))
+        self.assertEqual(ScreenAnalyzer._pack_select_count(img), 5)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

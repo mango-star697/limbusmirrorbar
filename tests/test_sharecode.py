@@ -71,3 +71,56 @@ class ResolveTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class CompactCodeTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from pathlib import Path
+        from geodeonbar.repository import PackRepository
+        cls.repo = PackRepository(Path(__file__).resolve().parents[1] / "LimbusOverlay")
+
+    def _pl(self, n, name="내 덱"):
+        return sc.PackList(name, [sc.PackRef(p.pack_id, p.pack_name) for p in self.repo.packs[:n]])
+
+    def test_roundtrip_and_short(self):
+        for n in (1, 5, 10, 15):
+            code = sc.encode_compact(self._pl(n), self.repo)
+            self.assertTrue(code.startswith("GDS:"))
+            self.assertLessEqual(len(code), 50, (n, len(code)))
+            back = sc.decode(code, self.repo)
+            self.assertEqual([p.id for p in back.packs], [p.pack_id for p in self.repo.packs[:n]])
+            self.assertEqual(back.name, "내 덱")
+
+    def test_long_name_dropped_to_fit(self):
+        code = sc.encode_compact(self._pl(15, "아주아주긴덱이름입니다만"), self.repo)
+        self.assertLessEqual(len(code), 50)
+        self.assertEqual(sc.decode(code, self.repo).name, "가져온 덱")
+
+    def test_unknown_pack_falls_back(self):
+        pl = sc.PackList("x", [sc.PackRef("pack_not_there", "없음")])
+        self.assertIsNone(sc.encode_compact(pl, self.repo))
+
+    def test_damage_detected(self):
+        code = sc.encode_compact(self._pl(8), self.repo)
+        bad = code[:-3] + ("A" if code[-3] != "A" else "B") + code[-2:]
+        with self.assertRaises(sc.ShareCodeError):
+            sc.decode(bad, self.repo)
+        with self.assertRaises(sc.ShareCodeError):
+            sc.decode(code, None)  # 팩 데이터 없이는 못 읽는다
+        with self.assertRaises(sc.ShareCodeError):
+            sc.decode(code[:-4], self.repo)
+
+    def test_store_exports_short_and_old_codes_still_import(self):
+        import tempfile
+        from pathlib import Path
+        from geodeonbar.decks import DeckStore
+        with tempfile.TemporaryDirectory() as d:
+            s = DeckStore(Path(d) / "decks.json")
+            s.decks.append(self._pl(12))
+            short = s.export_code(0, self.repo)
+            self.assertTrue(short.startswith("GDS:") and len(short) <= 50)
+            s.import_code(short, self.repo)
+            s.import_code(sc.encode(self._pl(3)), self.repo)  # 예전 형식도 그대로
+            self.assertEqual(len(s.decks), 3)
+            self.assertEqual(len(s.decks[1].packs), 12)

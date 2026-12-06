@@ -269,6 +269,47 @@ class WorkerHookTest(unittest.TestCase):
         msgs = [q.get_nowait() for _ in range(q.qsize())]
         self.assertTrue(0 < msgs[0].payload < 2.5)
 
+    def test_victory_screen_ends_run_immediately(self):
+        """승리 보상 화면이 나오면 탐사 완료 화면을 기다리지 않고 끝 이벤트를 낸다 (탐사 완료가 뒤따라도 한 번만)."""
+        w, q = self._worker()
+        c = Clock()
+        sw, ew, vm, ve = StartWatcher(c), EndWatcher(c), VictoryMemory(c), EndWatcher(c)
+        sd = self.Det([False] * 10)
+        vd = self.Det([False, True, True, True, True, False, False, False, False, False])
+        ed = self.Det([False] * 7 + [True, True, True])
+        for _ in range(10):
+            w._watch_screens(sd, sw, ed, ew, None, vd, vm, ve, lambda: 5)
+            c.t += 1.2
+        msgs = [q.get_nowait() for _ in range(q.qsize())]
+        self.assertEqual([m.text for m in msgs], ["end"])
+        self.assertLess(msgs[0].payload, 4.0)  # 승리 화면이 나온 직후 (탐사 완료 때가 아님)
+
+    def test_victory_on_early_floor_is_ignored(self):
+        w, q = self._worker()
+        c = Clock()
+        sw, ew, vm, ve = StartWatcher(c), EndWatcher(c), VictoryMemory(c), EndWatcher(c)
+        sd, ed = self.Det([False] * 5), self.Det([False] * 5)
+        vd = self.Det([False, True, True, True, True])
+        for _ in range(5):
+            w._watch_screens(sd, sw, ed, ew, None, vd, vm, ve, lambda: 3)
+            c.t += 1.2
+        self.assertEqual(q.qsize(), 0)
+
+    def test_start_rearms_end(self):
+        w, q = self._worker()
+        c = Clock()
+        sw, ew, vm, ve = StartWatcher(c), EndWatcher(c), VictoryMemory(c), EndWatcher(c)
+        sd = self.Det([True, True, False, False, False, False])
+        vd = self.Det([True, True, True, False, False, False])
+        ed = self.Det([False] * 6)
+        for _ in range(6):
+            w._watch_screens(sd, sw, ed, ew, None, vd, vm, ve, None)
+            c.t += 1.2
+        kinds = [q.get_nowait().text for _ in range(q.qsize())]
+        self.assertIn("end", kinds)
+        self.assertIn("start", kinds)
+        self.assertEqual(w._end_done_until, 0.0)
+
 
 class VictoryDetectorTest(unittest.TestCase):
     def test_finds_icon_at_several_sizes(self):

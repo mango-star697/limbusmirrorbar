@@ -10,7 +10,7 @@ import os
 from functools import lru_cache
 from typing import FrozenSet, Optional
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
 
 from .repository import Pack, PackRepository
 
@@ -23,6 +23,8 @@ CELL_OK_STROKE = (128, 111, 80)
 CELL_GOT = (122, 20, 22)
 CELL_GOT_STROKE = (255, 59, 48)
 TEXT = (230, 221, 208)
+RECO = (255, 214, 64)  # 덱 추천 테두리/이름표
+RECO_TEXT = (30, 22, 4)
 
 _FONT_CANDIDATES = [
     os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", "malgun.ttf"),
@@ -56,6 +58,38 @@ def render_overlay(
     acquired: FrozenSet[str],
     icon_px: int,
     empty_message: bool = False,
+    recommend: bool = False,
+) -> Image.Image:
+    img = _render_panel(repo, pack, acquired, icon_px)
+    return _add_recommend(img, icon_px) if recommend else img
+
+
+def _add_recommend(img: Image.Image, icon_px: int) -> Image.Image:
+    """'덱 추천' 이름표를 위에 붙이고 패널에 굵은 금색 테두리를 두른다."""
+    f = _font(max(11, round(icon_px * 0.30)))
+    label = "★ 덱 추천 · 이 팩으로 진입"
+    l, t, r, b = f.getbbox(label)
+    tag_h = (b - t) + 10
+    w = max(img.width, (r - l) + 20)
+    h = img.height + tag_h
+    out = Image.new("RGB", (w, h), KEY)
+    d = ImageDraw.Draw(out)
+    radius = 8
+    d.rounded_rectangle((0, 0, w - 1, tag_h + radius), radius=radius, fill=RECO)
+    d.text(((w - (r - l)) / 2 - l, (tag_h - (b - t)) / 2 - t), label, font=f, fill=RECO_TEXT)
+    mask = ImageChops.difference(img, Image.new("RGB", img.size, KEY)).convert("L").point(lambda v: 255 if v else 0)
+    out.paste(img, ((w - img.width) // 2, tag_h), mask)
+    bw = max(3, round(icon_px * 0.06))
+    x0 = (w - img.width) // 2
+    d.rounded_rectangle((x0, tag_h, x0 + img.width - 1, h - 1), radius=max(6, bw * 2), outline=RECO, width=bw)
+    return out
+
+
+def _render_panel(
+    repo: PackRepository,
+    pack: Optional[Pack],
+    acquired: FrozenSet[str],
+    icon_px: int,
 ) -> Image.Image:
     pad = _clamp(round(icon_px * 0.16), 4, 10)
     gap = _clamp(round(icon_px * 0.12), 3, 8)
@@ -109,4 +143,24 @@ def render_overlay(
             label = gift.name[:3]
             l, t, r, b = f.getbbox(label)
             d.text((x + (icon_px - (r - l)) / 2 - l, y + (icon_px - (b - t)) / 2 - t), label, font=f, fill=TEXT)
+    return img
+
+
+def render_reco_marks(size, rects, label: str = "★ 추천 팩") -> Image.Image:
+    """게임 화면 크기의 투명(KEY) 그림 위에, 추천 카드마다 굵은 금색 테두리와 이름표를 그린다."""
+    w, h = size
+    img = Image.new("RGB", (w, h), KEY)
+    d = ImageDraw.Draw(img)
+    bw = max(4, round(h * 0.007))
+    f = _font(max(14, round(h * 0.03)))
+    l, t, r, b = f.getbbox(label)
+    tw, th = (r - l) + 24, (b - t) + 14
+    for (x1, y1, x2, y2) in rects:
+        out = bw
+        box = (x1 - out, y1 - out, x2 + out, y2 + out)
+        d.rounded_rectangle(box, radius=round(h * 0.012), outline=RECO, width=bw)
+        cx = (x1 + x2) / 2
+        ty = max(0, box[1] - th - 2)
+        d.rounded_rectangle((cx - tw / 2, ty, cx + tw / 2, ty + th), radius=8, fill=RECO)
+        d.text((cx - (r - l) / 2 - l, ty + (th - (b - t)) / 2 - t), label, font=f, fill=RECO_TEXT)
     return img

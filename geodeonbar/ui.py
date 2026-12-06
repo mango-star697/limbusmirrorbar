@@ -17,7 +17,7 @@ from . import __version__, updater
 from .paths import app_dir
 from .decks import DeckStore
 from .deckui import DeckWindow
-from .overlay_render import KEY, icon_size_for_height, render_overlay
+from .overlay_render import KEY, icon_size_for_height, render_overlay, render_reco_marks
 from .repository import PackRepository
 from .settings import Settings
 from .routes import RouteLog
@@ -116,6 +116,8 @@ class App:
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         setup_style(self.root)
         self.overlay = OverlayWindow(self.root, settings.alpha)
+        self.reco_marks = OverlayWindow(self.root, 1.0)  # 팩 선택 화면의 추천 카드 테두리
+        self._marks_key = None
 
         self.last_action: Optional[Action] = None
         self.last_geo = None
@@ -733,10 +735,29 @@ class App:
     def _render(self, action: Action, geo) -> None:
         left, top, w, h = geo
         icon_px = icon_size_for_height(h, self.settings.icon_scale)
-        img = render_overlay(self.repo, action.pack, action.acquired, icon_px, action.empty_message)
+        rec = bool(action.pack) and self.decks.recommends(action.floor, action.pack.pack_id)
+        img = render_overlay(self.repo, action.pack, action.acquired, icon_px, action.empty_message, rec)
         # 기본: 게임 영역 좌측 벽, 높이의 25% 지점 (원본과 동일). 좌/우, 세로 위치는 설정에서 변경
         x = left if self.settings.overlay_side != "right" else left + w - img.width
         self.overlay.show(img, x, top + round(h * float(self.settings.overlay_y)))
+
+    def _on_pack_select(self, payload, geo) -> None:
+        """팩 선택 화면: 추천 덱에 든 팩의 카드에 금색 테두리를 씌운다."""
+        rects = []
+        if payload is not None and geo:
+            floor, entries = payload
+            rects = [tuple(card) for card, pid in entries if pid and self.decks.recommends(floor, pid)]
+        if not rects:
+            if self._marks_key is not None:
+                self.reco_marks.hide()
+                self._marks_key = None
+            return
+        key = (tuple(geo), tuple(rects))
+        if key == self._marks_key:
+            return
+        self._marks_key = key
+        left, top, w, h = geo
+        self.reco_marks.show(render_reco_marks((w, h), rects), left, top)
 
     def _redraw(self) -> None:
         """현재 상태 기준으로 오버레이를 다시 그림 (크기 변경/미리보기 종료 후)."""
@@ -764,6 +785,8 @@ class App:
                 pack = self.repo.get_pack_by_id(pid) if pid else None
                 if pack is not None and self.routes.observe(fl, pid, pack.pack_name):
                     self._refresh_routes()
+        elif msg.kind == "pack_select":
+            self._on_pack_select(msg.payload, msg.geometry)
         elif msg.kind == "run_event":
             if msg.text == "start":
                 if self.stopwatch.auto_start(float(msg.payload or 0)):

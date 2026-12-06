@@ -83,10 +83,78 @@ def encode(pl: PackList) -> str:
 
 
 # ---------------------------------------------------------------- 디코딩
-def decode(raw: str) -> PackList:
+COMPACT_PREFIX = "GDS"  # 공용 명세의 GDB<숫자> 와 겹치지 않게 따로 둔다
+COMPACT_TARGET = 50  # 공유 코드가 이 글자 수 안쪽이면 좋다 (넘으면 이름을 빼서라도 줄여 본다)
+DEFAULT_COMPACT_NAME = "가져온 덱"
+
+
+def encode_compact(pl: PackList, repo) -> Optional[str]:
+    """GDS: 팩을 내 데이터(packs.json)의 순서 번호 한 바이트로 적어서 짧게 만든다.
+
+    "GDS:" + base64url( [이름 바이트 수][이름 utf-8][팩 번호...][검사 1바이트] )
+    같은 데이터 버전끼리만 맞는다. 데이터에 없는 팩이 있거나 번호가 255를 넘으면 None (GDB1 로 대신 만든다).
+    """
+    pl = validate(pl)
+    order = {p.pack_id: i for i, p in enumerate(repo.packs)}
+    if len(repo.packs) > 255:
+        return None
+    nums = []
+    for ref in pl.packs:
+        if ref.id not in order:
+            return None
+        nums.append(order[ref.id])
+
+    def build(name: str) -> str:
+        nb = name.encode("utf-8")
+        body = bytes([len(nb)]) + nb + bytes(nums)
+        body += bytes([zlib.crc32(body) & 0xFF])
+        return f"{COMPACT_PREFIX}:" + base64.urlsafe_b64encode(body).decode("ascii").rstrip("=")
+
+    code = build(pl.name)
+    if len(code) > COMPACT_TARGET and pl.name != DEFAULT_COMPACT_NAME:
+        shorter = build("")  # 이름이 길어서 넘으면 이름을 뺀다 (가져오는 쪽에서 기본 이름을 붙인다)
+        if len(shorter) < len(code):
+            return shorter
+    return code
+
+
+def _decode_compact(body: str, repo) -> PackList:
+    if repo is None:
+        raise ShareCodeError("CORRUPTED", "이 코드는 팩 데이터가 있어야 읽을 수 있어요.")
+    if not _B64URL_RE.fullmatch(body):
+        raise ShareCodeError("CORRUPTED", "코드에 올바르지 않은 문자가 있습니다.")
+    try:
+        data = base64.urlsafe_b64decode(body + "=" * (-len(body) % 4))
+    except ValueError as e:
+        raise ShareCodeError("CORRUPTED", "코드를 해석하지 못했습니다.") from e
+    if len(data) < 3:
+        raise ShareCodeError("CORRUPTED", "코드가 너무 짧습니다.")
+    main, check = data[:-1], data[-1]
+    if zlib.crc32(main) & 0xFF != check:
+        raise ShareCodeError("CORRUPTED", "코드가 깨졌거나 일부가 빠졌습니다.")
+    nlen = main[0]
+    if 1 + nlen > len(main):
+        raise ShareCodeError("CORRUPTED", "코드가 깨졌습니다.")
+    try:
+        name = main[1:1 + nlen].decode("utf-8")
+    except UnicodeDecodeError as e:
+        raise ShareCodeError("CORRUPTED", "코드가 깨졌습니다.") from e
+    packs: List[PackRef] = []
+    for n in main[1 + nlen:]:
+        if n >= len(repo.packs):
+            raise ShareCodeError("INVALID_CONTENT", "내 데이터에 없는 팩 번호예요. '데이터 업데이트'를 해 보세요.")
+        pk = repo.packs[n]
+        packs.append(PackRef(pk.pack_id, pk.pack_name))
+    return validate(PackList(name.strip() or DEFAULT_COMPACT_NAME, packs))
+
+
+def decode(raw: str, repo=None) -> PackList:
     code = "".join(raw.translate(_INVISIBLE).split())  # 공백/줄바꿈/보이지 않는 문자 제거 (메신저가 줄바꿈 넣는 경우)
     if len(code) > MAX_CODE_CHARS:
         raise ShareCodeError("TOO_LARGE", "코드가 너무 깁니다.")
+    cm = re.fullmatch(r"(?i)GDS:(.*)", code, flags=re.S)
+    if cm:
+        return _decode_compact(cm.group(1), repo)
     m = re.fullmatch(r"(?i)GDB(\d{1,3}):(.*)", code, flags=re.S)
     if not m:
         raise ShareCodeError("NOT_A_CODE", "거던바 공유 코드가 아닙니다.")

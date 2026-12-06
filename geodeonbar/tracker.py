@@ -21,6 +21,7 @@ class Action:
     pack: Optional[Pack] = None
     acquired: FrozenSet[str] = frozenset()
     empty_message: bool = False  # True 면 '고유에깊 없음' 표시
+    floor: Optional[int] = None  # 지금 층 (덱 추천 테두리 판단에 쓴다)
 
 
 class RunTracker:
@@ -52,7 +53,7 @@ class RunTracker:
 
     def current_show_action(self) -> Action:
         pack = self.repo.get_pack_by_id(self.state.pack_id)
-        return Action("show", pack, self.state.acquired, empty_message=pack is None)
+        return Action("show", pack, self.state.acquired, empty_message=pack is None, floor=self.state.floor)
 
     def status_text(self) -> str:
         pack = self.repo.get_pack_by_id(self.state.pack_id)

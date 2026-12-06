@@ -11,7 +11,7 @@ from typing import Dict, Optional, Protocol, Set
 import numpy as np
 from PIL import Image, ImageOps
 
-from .layout import Rect, compute_ocr_rois
+from .layout import PACK_SELECT_SLOTS, pack_select_slots, pack_select_title, Rect, compute_ocr_rois
 from .repository import PackRepository
 
 # '층' 은 흐릿하게 깜빡일 때 증/충/흥 으로 읽히는 일이 잦아서 비슷한 글자도 받아 준다
@@ -30,6 +30,8 @@ class DetectionResult:
     is_shop_or_rest: bool = False
     newly_acquired: Set[str] = field(default_factory=set)
     summary: str = ""
+    # 테마팩 선택 화면이면 (층, [(카드 Rect, 읽은 팩 id 또는 None), ...])
+    pack_select: Optional[tuple] = None
 
 
 def enhance_for_ocr(src: Image.Image) -> Image.Image:
@@ -139,6 +141,51 @@ class ScreenAnalyzer:
                 return floor
         return None
 
+    @staticmethod
+    def _pack_select_count(frame: Image.Image) -> int:
+        """양 끝 카드 자리가 어두운 빈 배경이면 3장짜리 화면 (가운데 세 장만 있다)."""
+        gray = np.asarray(frame.convert("L"), dtype=np.float32)
+        slots = pack_select_slots(frame.width, frame.height, PACK_SELECT_SLOTS)
+        ends = [slots[0][0], slots[-1][0]]
+        means = [float(gray[c.top:c.bottom, c.left:c.right].mean()) for c in ends]
+        return 3 if max(means) < 25.0 else PACK_SELECT_SLOTS
+
+    def _read_pack_select(self, frame: Image.Image) -> Optional[DetectionResult]:
+        title = self._recognize(frame, pack_select_title(frame.width, frame.height), "pack_select_title", boost=True)
+        t = re.sub(r"\s+", "", title)
+        # 글자가 하나쯤 틀리게 읽혀도 받는다 ('테마팩' -> '데마팩' 등)
+        if not (("마팩" in t or "테마" in t) and ("선택" in t or "선턱" in t)):
+            return None
+        m = re.search(r"(\d{1,2})[층충증흥칭]?[테데태][마]", t)
+        floor = int(m.group(1)) if m else None
+        if floor is not None and not (1 <= floor <= 15):
+            floor = None
+        entries = []
+        count = self._pack_select_count(frame)
+        for i, (card, name_rect) in enumerate(pack_select_slots(frame.width, frame.height, count)):
+            text = self._recognize(frame, name_rect, f"pack_select_name{i}", boost=True)
+            pack = self.repo.match_pack_from_ocr(text) if len(re.sub(r"\s+", "", text)) >= 2 else None
+            if pack is None:  # 대비를 올린 읽기가 실패하면 원본 그대로, 그다음 가로로 늘린 그림으로 한 번씩 더 읽는다
+                for variant in ("raw", "wide"):
+                    crop = frame.crop(tuple(name_rect))
+                    if variant == "wide":
+                        crop = crop.resize((crop.width * 2, crop.height * 2), Image.Resampling.LANCZOS)
+                    try:
+                        text = self.ocr.recognize(crop) or ""
+                    except Exception:  # noqa: BLE001
+                        text = ""
+                    self.trace[f"pack_select_name{i}_{variant}"] = text
+                    if len(re.sub(r"\s+", "", text)) >= 2:
+                        pack = self.repo.match_pack_from_ocr(text)
+                    if pack is not None:
+                        break
+            entries.append((card, pack.pack_id if pack else None))
+        known = sum(1 for _c, pid in entries if pid)
+        return DetectionResult(
+            pack_select=(floor, entries),
+            summary=f"{floor if floor is not None else '?'}층 테마팩 선택 ({known}개 인식)",
+        )
+
     def reset_lock(self) -> None:
         self._lock = None
 
@@ -219,6 +266,11 @@ class ScreenAnalyzer:
                         is_shop_or_rest=True,
                         summary=f"보유 기프트 {len(found)}개 자동 동기화",
                     )
+
+        # 3.5) 테마팩 선택 화면 ('N층 테마팩 선택'): 카드 아래 팩 이름을 읽어 둔다
+        sel = self._read_pack_select(frame)
+        if sel is not None:
+            return sel
 
         # 4) 던전 맵/상점 좌측 상단
         if self._lock is not None:

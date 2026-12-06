@@ -23,6 +23,7 @@ from .sharecode import (
     PackList,
     PackRef,
     ShareCodeError,
+    encode_compact,
     _ID_RE,
     _has_control,
     decode,
@@ -160,11 +161,12 @@ class DeckStore:
         self.path = Path(path)
         self.decks: List[PackList] = []
         self.selected = 0
+        self.reco: Optional[int] = None  # 오버레이에서 '추천'을 띄울 때 기준으로 삼는 덱 (번호)
         self.load()
 
     # ---------- 저장/불러오기 ----------
     def load(self) -> None:
-        self.decks, self.selected = [], 0
+        self.decks, self.selected, self.reco = [], 0, None
         try:
             raw = json.loads(self.path.read_text(encoding="utf-8"))
             items = raw.get("decks", [])
@@ -191,11 +193,17 @@ class DeckStore:
         except (TypeError, ValueError):
             sel = 0
         self.selected = min(max(sel, 0), max(len(self.decks) - 1, 0))
+        try:
+            r = raw.get("reco")
+            self.reco = int(r) if r is not None and 0 <= int(r) < len(self.decks) else None
+        except (TypeError, ValueError):
+            self.reco = None
 
     def save(self) -> None:
         data = {
             "v": 1,
             "selected": self.selected,
+            "reco": self.reco,
             "decks": [{"n": d.name, "p": [{"i": r.id, "t": r.name} for r in d.packs]} for d in self.decks],
         }
         tmp = self.path.with_suffix(".tmp")
@@ -232,12 +240,18 @@ class DeckStore:
         self._check_room()
         src = self.decks[idx]
         self.decks.insert(idx + 1, PackList((src.name + " 복사")[:MAX_LIST_NAME], list(src.packs)))
+        if self.reco is not None and self.reco > idx:
+            self.reco += 1
         self.selected = idx + 1
         self.save()
         return self.selected
 
     def delete(self, idx: int) -> None:
         del self.decks[idx]
+        if self.reco == idx:
+            self.reco = None
+        elif self.reco is not None and self.reco > idx:
+            self.reco -= 1
         self.selected = min(self.selected, max(len(self.decks) - 1, 0))
         self.save()
 
@@ -247,20 +261,43 @@ class DeckStore:
             self.decks[idx].name = name
             self.save()
 
+    # ---------- 오버레이 추천 ----------
+    def set_reco(self, idx: Optional[int]) -> None:
+        self.reco = idx if idx is not None and 0 <= idx < len(self.decks) else None
+        self.save()
+
+    def recommends(self, floor: Optional[int], pack_id: Optional[str]) -> bool:
+        """지금 층에 뜬 팩이 추천 덱에서 이 층에 고른 팩이면 True.
+        1~4층은 그 층 칸, 5~10층은 5~10층 묶음, 11층 이후는 11층 이후 묶음 안에 있어야 한다. 층을 모르면 덱 어디에든 있으면 된다."""
+        if self.reco is None or not pack_id or not (0 <= self.reco < len(self.decks)):
+            return False
+        pl = self.decks[self.reco]
+        if floor is None:
+            return any(r.id == pack_id for r in pl.packs)
+        if floor <= ORDERED:
+            return len(pl.packs) >= floor and pl.packs[floor - 1].id == pack_id
+        group = mid(pl) if floor <= MID_END else late(pl)
+        return any(r.id == pack_id for r in group)
+
     # ---------- 공유 코드 ----------
-    def export_code(self, idx: int) -> str:
+    def export_code(self, idx: int, repo=None) -> str:
         pl = self.decks[idx]
         if not pl.packs:
             raise DeckError("팩을 1개 이상 고른 뒤에 코드를 만들 수 있어요")
+        if repo is not None:
+            short = encode_compact(pl, repo)  # 짧은 코드(GDB2). 데이터에 없는 팩이 끼어 있으면 예전 형식으로
+            if short is not None:
+                return short
         return encode(pl)
 
     def import_code(self, raw: str, repo=None) -> int:
         """코드를 읽어 새 덱으로 추가한다. 형식이 틀리면 ShareCodeError, 자리가 없으면 DeckError."""
-        pl = decode(raw)
+        pl = decode(raw, repo)
         self._check_room()
         if repo is not None:
             pl = normalize_refs(repo, pl)
         self.decks.append(PackList(pl.name, list(pl.packs)))
         self.selected = len(self.decks) - 1
+        self.reco = self.selected  # 가져온 덱은 바로 오버레이 추천 기준으로 쓴다
         self.save()
         return self.selected
