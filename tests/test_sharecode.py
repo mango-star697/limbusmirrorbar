@@ -86,7 +86,7 @@ class CompactCodeTest(unittest.TestCase):
     def test_roundtrip_and_short(self):
         for n in (1, 5, 10, 15):
             code = sc.encode_compact(self._pl(n), self.repo)
-            self.assertTrue(code.startswith("GDS:"))
+            self.assertTrue(code.startswith("GDB2:"))
             self.assertLessEqual(len(code), 50, (n, len(code)))
             back = sc.decode(code, self.repo)
             self.assertEqual([p.id for p in back.packs], [p.pack_id for p in self.repo.packs[:n]])
@@ -106,8 +106,7 @@ class CompactCodeTest(unittest.TestCase):
         bad = code[:-3] + ("A" if code[-3] != "A" else "B") + code[-2:]
         with self.assertRaises(sc.ShareCodeError):
             sc.decode(bad, self.repo)
-        with self.assertRaises(sc.ShareCodeError):
-            sc.decode(code, None)  # 팩 데이터 없이는 못 읽는다
+        self.assertEqual(len(sc.decode(code, None).packs), 8)  # 번호표는 내장이라 팩 데이터 없이도 읽힌다
         with self.assertRaises(sc.ShareCodeError):
             sc.decode(code[:-4], self.repo)
 
@@ -119,8 +118,90 @@ class CompactCodeTest(unittest.TestCase):
             s = DeckStore(Path(d) / "decks.json")
             s.decks.append(self._pl(12))
             short = s.export_code(0, self.repo)
-            self.assertTrue(short.startswith("GDS:") and len(short) <= 50)
+            self.assertTrue(short.startswith("GDB2:") and len(short) <= 50)
             s.import_code(short, self.repo)
             s.import_code(sc.encode(self._pl(3)), self.repo)  # 예전 형식도 그대로
             self.assertEqual(len(s.decks), 3)
             self.assertEqual(len(s.decks[1].packs), 12)
+
+
+class RegistryTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from pathlib import Path
+        from geodeonbar.repository import PackRepository
+        cls.repo = PackRepository(Path(__file__).resolve().parents[1] / "LimbusOverlay")
+
+    def test_builtin_matches_current_packs_json(self):
+        from geodeonbar import packregistry as R
+        self.assertEqual(list(R.BUILTIN), [p.pack_id for p in self.repo.packs[: len(R.BUILTIN)]])
+        self.assertEqual(len(R.BUILTIN), len(set(R.BUILTIN)))
+
+    def test_codes_do_not_depend_on_packs_json_order(self):
+        import copy
+        pl = sc.PackList("순서", [sc.PackRef(p.pack_id, p.pack_name) for p in self.repo.packs[3:9]])
+        code = sc.encode_compact(pl, self.repo)
+        other = copy.copy(self.repo)
+        other.packs = list(reversed(self.repo.packs))  # packs.json 순서가 뒤집혀도
+        back = sc.decode(code, other)
+        self.assertEqual([p.id for p in back.packs], [p.id for p in pl.packs])
+        self.assertEqual(sc.encode_compact(pl, other), code)
+
+    def test_legacy_gds_prefix_still_reads(self):
+        pl = sc.PackList("옛", [sc.PackRef(p.pack_id, p.pack_name) for p in self.repo.packs[:4]])
+        code = sc.encode_compact(pl, self.repo).replace("GDB2:", "GDS:")
+        self.assertEqual([p.id for p in sc.decode(code, self.repo).packs], [p.id for p in pl.packs])
+
+    def test_two_byte_index_and_unknown_index(self):
+        import copy
+        from geodeonbar import packregistry as R
+        big = list(R.BUILTIN) + [f"pack_ext{i:04d}" for i in range(200)]
+        r2 = copy.copy(self.repo)
+        r2.registry = big
+        pl = sc.PackList("확장", [sc.PackRef(big[5], ""), sc.PackRef(big[127], ""), sc.PackRef(big[128], ""), sc.PackRef(big[319], "")])
+        code = sc.encode_compact(pl, r2)
+        self.assertEqual([p.id for p in sc.decode(code, r2).packs], [p.id for p in pl.packs])
+        with self.assertRaises(sc.ShareCodeError) as cm:  # 번호표가 더 짧은 앱
+            sc.decode(code, self.repo)
+        self.assertEqual(cm.exception.kind, "UNSUPPORTED_VERSION")
+
+    def test_registry_file_must_extend_builtin(self):
+        import json, tempfile
+        from pathlib import Path
+        from geodeonbar import packregistry as R
+        with tempfile.TemporaryDirectory() as d:
+            ok = list(R.BUILTIN) + ["pack_newone01"]
+            (Path(d) / "pack_registry.json").write_text(json.dumps({"order": ok}), encoding="utf-8")
+            self.assertEqual(R.load(d), ok)
+            bad = ["pack_newone01"] + list(R.BUILTIN)  # 번호를 밀어버린 파일은 무시
+            (Path(d) / "pack_registry.json").write_text(json.dumps({"order": bad}), encoding="utf-8")
+            self.assertEqual(R.load(d), list(R.BUILTIN))
+            (Path(d) / "pack_registry.json").write_text("not json", encoding="utf-8")
+            self.assertEqual(R.load(d), list(R.BUILTIN))
+
+
+class RegistrySyncTest(unittest.TestCase):
+    def test_sync_takes_only_appended_registry(self):
+        import json, shutil, tempfile
+        from pathlib import Path
+        from geodeonbar import sync, packregistry as R
+        from geodeonbar.repository import PackRepository
+        with tempfile.TemporaryDirectory() as d:
+            data = Path(d) / "LimbusOverlay"
+            shutil.copytree(Path(__file__).resolve().parents[1] / "LimbusOverlay", data)
+            repo = PackRepository(data)
+            good = list(R.BUILTIN) + ["pack_newone01"]
+            orig = sync._get
+            try:
+                sync._get = lambda url, **k: json.dumps({"order": good}).encode()
+                sync._sync_registry(repo, "x")
+                self.assertEqual(repo.registry, good)
+                self.assertEqual(PackRepository(data).registry, good)  # 다시 켜도 유지
+                sync._get = lambda url, **k: json.dumps({"order": ["pack_newone01"] + list(R.BUILTIN)}).encode()
+                sync._sync_registry(repo, "x")
+                self.assertEqual(repo.registry, good)  # 번호를 민 파일은 무시
+                sync._get = lambda url, **k: None
+                sync._sync_registry(repo, "x")
+                self.assertEqual(repo.registry, good)
+            finally:
+                sync._get = orig

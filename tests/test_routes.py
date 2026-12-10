@@ -120,3 +120,54 @@ class VoteTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MidRunStartTest(unittest.TestCase):
+    """앱을 판 도중에 켜도 예전 판 기록과 섞이지 않는다."""
+
+    def _make(self, d, items, t):
+        import json
+        path = Path(d) / "routes.json"
+        path.write_text(json.dumps({"v": 1, "t": t, "current": items, "history": []}), encoding="utf-8")
+        return RouteLog(path, confirm=1)
+
+    def test_resume_same_run_keeps_records(self):
+        import time, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            r = self._make(d, [[1, "pack_a", "A"], [2, "pack_b", "B"]], time.time() - 600)
+            r.observe(3, "pack_c", "C")
+            self.assertEqual(sorted(r.current), [1, 2, 3])
+            self.assertEqual(r.history, [])
+
+    def test_old_file_goes_to_history(self):
+        import time, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            r = self._make(d, [[1, "pack_a", "A"], [2, "pack_b", "B"]], time.time() - 5 * 3600)
+            r.observe(7, "pack_x", "X")
+            self.assertEqual(sorted(r.current), [7])
+            self.assertEqual(len(r.history), 1)
+
+    def test_conflicting_floor_means_other_run(self):
+        import time, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            r = self._make(d, [[1, "pack_a", "A"], [5, "pack_b", "B"]], time.time() - 60)
+            r.observe(5, "pack_z", "Z")  # 5층에 다른 팩이 적혀 있다
+            self.assertEqual({f: p.id for f, p in r.current.items()}, {5: "pack_z"})
+            self.assertEqual(len(r.history), 1)
+
+    def test_known_pack_on_other_floor_means_other_run(self):
+        import time, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            r = self._make(d, [[1, "pack_a", "A"], [2, "pack_b", "B"]], time.time() - 60)
+            r.observe(6, "pack_a", "A")
+            self.assertEqual({f: p.id for f, p in r.current.items()}, {6: "pack_a"})
+            self.assertEqual(len(r.history), 1)
+
+    def test_check_happens_once(self):
+        import time, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            r = self._make(d, [[1, "pack_a", "A"]], time.time() - 60)
+            r.observe(2, "pack_b", "B")
+            r.observe(3, "pack_c", "C")
+            self.assertEqual(sorted(r.current), [1, 2, 3])
+            self.assertEqual(r.history, [])

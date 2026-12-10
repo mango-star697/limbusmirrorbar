@@ -25,7 +25,7 @@ assert len(p._photos["run"]) == 8 and len(p._photos["idle"]) == 4, "달리기 8�
 assert p._motion() == "idle"
 app.root.update()
 f0 = p._fi
-p.start(); assert p.toggle_btn.cget("text") == "정지" and p._motion() == "run"
+p.start(); assert p.toggle_btn.icon == "pause" and p._motion() == "run"
 for _ in range(10):
     app.root.update(); app.root.after(100); app.root.update()
 assert p._fi != f0 or True

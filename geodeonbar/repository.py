@@ -10,6 +10,8 @@ from typing import Dict, List, Optional, Tuple
 import numpy as np
 from PIL import Image
 
+from . import packregistry
+
 _NORM_RE = re.compile(r"""[\s·•.,:;'"!?()\[\]\-]""")
 _FLOOR_PACK_RE = re.compile(r"\d{1,2}\s*층\s*탐사\s*중?")
 
@@ -93,6 +95,7 @@ class PackRepository:
         self.data_dir = Path(data_dir)
         self.version = 0
         self.packs: List[Pack] = []
+        self.registry: List[str] = []  # 공유 코드(GDB2)용 고정 팩 번호표
         self._icon_cache: Dict[str, Optional[Image.Image]] = {}
         self._icon_vectors: Optional[Tuple[List[Gift], np.ndarray, np.ndarray]] = None
         self._pack_cands: List[Tuple[Pack, List[str]]] = []
@@ -112,6 +115,7 @@ class PackRepository:
             self.version, self.packs = parse_config(raw)
         except (OSError, ValueError, KeyError):
             self.version, self.packs = 0, []
+        self.registry = packregistry.load(self.data_dir)
         self._pack_cands = [
             (p, [c for c in (normalize(x) for x in [p.pack_name, *p.aliases]) if c])
             for p in self.packs

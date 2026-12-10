@@ -13,6 +13,7 @@ from typing import Optional, Tuple
 
 from PIL import Image
 
+from . import packregistry
 from .repository import PackRepository, parse_config
 
 RAW_BASES = [
@@ -73,6 +74,23 @@ def _fetch_packs() -> Optional[Tuple[str, bytes]]:
     return None
 
 
+def _sync_registry(repo: PackRepository, base: str) -> None:
+    """원본에 pack_registry.json 이 있으면, 지금 번호표를 그대로 두고 뒤로만 늘어난 경우에만 받아 둔다."""
+    raw = _get(f"{base}/pack_registry.json")
+    if not raw:
+        return
+    try:
+        order = packregistry.parse(json.loads(raw.decode("utf-8")))
+    except (ValueError, UnicodeDecodeError):
+        return
+    if order and packregistry.extends(order, repo.registry) and len(order) > len(repo.registry):
+        try:
+            (repo.data_dir / "pack_registry.json").write_bytes(raw)
+        except OSError:
+            return
+        repo.registry = order
+
+
 def sync_from_github(repo: PackRepository) -> SyncResult:
     got = _fetch_packs()
     if got is None:
@@ -90,6 +108,8 @@ def sync_from_github(repo: PackRepository) -> SyncResult:
     if newer:
         repo.data_dir.mkdir(parents=True, exist_ok=True)
         repo.json_file.write_bytes(raw)
+
+    _sync_registry(repo, base)  # 공유 코드용 팩 번호표 (원본에 없으면 건너뜀)
 
     # 받을 파일 목록: (주소, 저장 위치, 종류) - 이미 있는 건 건너뜀
     jobs = []

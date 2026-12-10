@@ -318,7 +318,7 @@ class App:
         name = "이번 판 기록" if which == 0 else self.routes.label(which).split(" (")[0]
         pl, note = self.routes.to_deck(route, name)
         if not pl.packs:
-            self.route_msg.set("1층 기록이 없어서 덱으로 만들 수 없어요")
+            self.route_msg.set("1층 기록이 없어서 덱으로 만들 수 없어요\n(판 도중에 켜면 그 전 층은 기록되지 않아요)")
             return
         try:
             self.decks.add_list(pl)

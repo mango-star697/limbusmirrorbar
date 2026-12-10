@@ -3,6 +3,8 @@
 - 화면에서 읽은 '층'과 '팩'이 둘 다 있을 때만 기록한다. (층마다 팩 하나)
 - 한 판에 같은 팩은 나오지 않으므로, 이미 다른 층에 적힌 팩은 다시 적지 않는다. (잘못 읽은 값 방지)
 - 층이 거꾸로 가거나(예: 5층 -> 1층) 1층에서 새로 시작하면 새 판으로 보고 지난 판 목록으로 넘긴다.
+- 앱을 껐다 켜거나 판 도중에 켰을 때, 파일에 남아 있던 예전 판 기록이 지금 판과 섞이지 않게 한다
+  (오래됐거나, 지금 읽은 층/팩과 맞지 않으면 예전 판으로 넘기고 새로 적는다).
 """
 from __future__ import annotations
 
@@ -17,6 +19,7 @@ from .sharecode import MAX_PACK_NAME, PackList, PackRef
 
 MAX_HISTORY = 10
 MAX_FLOOR = D.MAX_FLOOR
+STALE_SECONDS = 3 * 3600  # 이보다 오래 전에 마지막으로 적은 이번 판 기록은 예전 판으로 본다
 
 
 class RouteLog:
@@ -28,6 +31,8 @@ class RouteLog:
         self._votes: Dict[str, Dict[int, int]] = {}  # 팩 id -> {층: 읽힌 횟수}
         self.current: Dict[int, PackRef] = {}
         self.history: List[dict] = []  # {"at": 시각, "packs": [[층, id, 이름], ...]}
+        self.updated = 0.0  # 이번 판 기록을 마지막으로 바꾼 시각
+        self._stale_check = False  # 파일에서 불러온 기록이 지금 판의 것인지 아직 확인 안 함
         self.load()
 
     # ---------- 저장 / 불러오기 ----------
@@ -48,22 +53,26 @@ class RouteLog:
 
     def load(self) -> None:
         self.current, self.history = {}, []
+        self.updated, self._stale_check = 0.0, False
         try:
             raw = json.loads(self.path.read_text(encoding="utf-8"))
             self.current = self._parse(raw.get("current"))
+            self.updated = float(raw.get("t", 0) or 0)
+            self._stale_check = bool(self.current)
             for h in raw.get("history", [])[-MAX_HISTORY:]:
                 packs = self._parse(h.get("packs"))
                 if packs:
                     self.history.append({"at": float(h.get("at", 0)), "packs": self._dump(packs)})
         except (OSError, ValueError, AttributeError, TypeError):
             self.current, self.history = {}, []
+            self.updated, self._stale_check = 0.0, False
 
     @staticmethod
     def _dump(route: Dict[int, PackRef]) -> list:
         return [[f, r.id, r.name] for f, r in sorted(route.items())]
 
     def save(self) -> None:
-        data = {"v": 1, "current": self._dump(self.current), "history": self.history[-MAX_HISTORY:]}
+        data = {"v": 1, "t": self.updated, "current": self._dump(self.current), "history": self.history[-MAX_HISTORY:]}
         try:
             tmp = self.path.with_suffix(".tmp")
             tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
@@ -88,6 +97,10 @@ class RouteLog:
         if votes[best] < self.confirm:
             return False
         floor = best
+        if self._stale_check:
+            self._stale_check = False
+            if self._is_stale(floor, pack_id):
+                self.archive()
         if self.current:
             top = max(self.current)
             if floor < top or (floor == 1 and top > 1):
@@ -108,8 +121,21 @@ class RouteLog:
             self.current[floor] = PackRef(pack_id, (name or pack_id)[:MAX_PACK_NAME])
             changed = True
         if changed:
+            self.updated = time.time()
             self.save()
         return changed
+
+    def _is_stale(self, floor: int, pack_id: str) -> bool:
+        """파일에서 불러온 이번 판 기록이 지금 보고 있는 판의 것이 아닌 것 같은가 (앱을 판 도중에 켠 경우 등)."""
+        if not self.current:
+            return False
+        if self.updated and time.time() - self.updated > STALE_SECONDS:
+            return True  # 마지막 기록이 몇 시간 전이면 예전 판
+        here = self.current.get(floor)
+        if here is not None and here.id != pack_id:
+            return True  # 같은 층에 다른 팩이 적혀 있다 = 다른 판
+        placed = next((f for f, r in self.current.items() if r.id == pack_id), None)
+        return placed is not None and placed != floor  # 같은 팩이 다른 층에 적혀 있다 = 다른 판
 
     def archive(self) -> bool:
         """지금 판을 지난 판 목록으로 넘기고 비운다."""

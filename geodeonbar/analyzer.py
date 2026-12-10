@@ -211,6 +211,31 @@ class ScreenAnalyzer:
             summary=f"{floor if floor is not None else '?'}층 테마팩 선택 ({known}개 인식)",
         )
 
+    _MODE_TAG_RE = re.compile(r"[\[\(［【][^\]\)］】]*[\]\)］】]?|\b(?:HARD|NORMAL)\b|하드|노말", re.I)
+
+    def _read_progress_panel(self, frame: Image.Image, rois) -> Optional[DetectionResult]:
+        """던전 입구 화면 우측 '탐사 현황' 패널: '○○의 거울 N층' 과 그 아래 팩 이름. (판 도중에 켠 경우)"""
+        head = self._recognize(frame, rois.progress_head, "progress_head")
+        if "현황" not in head and "탐사" not in head:
+            return None
+        floor = _floor_from(head)
+        if floor is None:
+            return None
+        name = ""
+        pack = None
+        for boost in (False, True):
+            name = self._recognize(frame, rois.progress_pack, "progress_pack" + ("_boost" if boost else ""), boost=boost)
+            line = self._MODE_TAG_RE.sub(" ", name).strip()  # '[HARD]' 같은 난이도 표시는 뺀다
+            pack = self.repo.match_pack_from_ocr(line) if len(line) >= 2 else None
+            if pack is not None:
+                break
+        return DetectionResult(
+            floor=floor,
+            pack_id=pack.pack_id if pack else None,
+            is_dungeon_map=True,
+            summary=f"{floor}층 · {pack.pack_name if pack else '고유에깊 없음'} (탐사 현황)",
+        )
+
     def reset_lock(self) -> None:
         self._lock = None
 
@@ -318,5 +343,10 @@ class ScreenAnalyzer:
             )
         if "상점" in map_text or "쉼터" in map_text or "합성" in map_text:
             return DetectionResult(is_shop_or_rest=True, summary="상점/쉼터 화면")
+
+        # 5) 던전 입구 화면의 '탐사 현황' 패널
+        panel = self._read_progress_panel(frame, rois)
+        if panel is not None:
+            return panel
 
         return DetectionResult()

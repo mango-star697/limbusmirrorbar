@@ -547,7 +547,7 @@
   },
   {
    "name": "더 새로운 코드 버전",
-   "code": "GDB2:eNqrVipTsjLUUcpTslJ63bRF4XXvRgWNN3P3vN4wQ1NJR6lAySq6WikTKFmQmJwdb25skmyUbG4ElCkBir1p6307dcab5Q0Kr1ftBrJed01RqtVBUp-YaGiYlGQEU_9q89Y385YqvJk34XX_zLcz0RQbAEEaEEAVK9XG1gIAXlg9ypXZtV8",
+   "code": "GDB3:eNqrVipTsjLUUcpTslJ63bRF4XXvRgWNN3P3vN4wQ1NJR6lAySq6WikTKFmQmJwdb25skmyUbG4ElCkBir1p6307dcab5Q0Kr1ftBrJed01RqtVBUp-YaGiYlGQEU_9q89Y385YqvJk34XX_zLcz0RQbAEEaEEAVK9XG1gIAXlg9ypXZtV8",
    "expect": {
     "ok": false,
     "kind": "UNSUPPORTED_VERSION"

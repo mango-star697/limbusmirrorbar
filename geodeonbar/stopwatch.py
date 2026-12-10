@@ -11,7 +11,7 @@ from PIL import Image, ImageTk
 
 from .glasstime import GlassTime
 from .stopwatch_assets import asset_path
-from .theme import MUTED, PANEL, PANEL2, TEXT, LimButton
+from .theme import MUTED, PANEL, PANEL2, TEXT, IconButton, LimButton
 
 MAX_RECORDS = 30
 SRC_LABEL = {"auto": "자동", "manual": "수동"}  # 기록이 화면 인식으로 쟀는지, 손으로 쟀는지
@@ -42,14 +42,36 @@ class Stopwatch:
     def running(self) -> bool:
         return self.state == "running"
 
+    @property
+    def paused(self) -> bool:
+        return self.state == "paused"
+
+    @property
+    def active(self) -> bool:
+        """한 판을 재는 중 (일시정지 포함)."""
+        return self.state in ("running", "paused")
+
     def elapsed(self) -> float:
         if self.state == "running":
             return self._acc + (self.clock() - self._t0)
         return self._acc
 
+    def pause(self) -> None:
+        if self.state == "running":
+            self._acc += max(0.0, self.clock() - self._t0)
+            self.state = "paused"
+
+    def resume(self) -> None:
+        if self.state == "paused":
+            self._t0 = self.clock()
+            self.state = "running"
+
     def start(self, backdate: float = 0.0) -> None:
         """backdate: 실제 시작이 몇 초 전이었는지 (화면 인식은 조금 늦게 알아채므로 그만큼 당겨 잰다)."""
         if self.state == "running":
+            return
+        if self.state == "paused":  # 일시정지 뒤에 시작하면 이어서 잰다
+            self.resume()
             return
         if self.state == "stopped":  # 정지 뒤에 다시 시작하면 새로 잰다
             self._acc = 0.0
@@ -60,6 +82,8 @@ class Stopwatch:
         """backdate: 실제로 끝난 게 몇 초 전이었는지 (화면 인식이 늦게 알아챈 만큼 당겨서 잰다)."""
         if self.state == "running":
             self._acc += max(0.0, self.clock() - self._t0 - max(0.0, float(backdate)))
+            self.state = "stopped"
+        elif self.state == "paused":  # 일시정지 중에 끝내면 멈춘 순간까지의 시간이 기록된다
             self.state = "stopped"
         return self._acc
 
@@ -160,11 +184,14 @@ class StopwatchPanel(tk.Frame):
         self.rec_lb.pack(fill="x")
         row = tk.Frame(mid, bg=bg)
         row.pack(fill="x", pady=(4, 0))
-        self.toggle_btn = LimButton(row, "시작", self.toggle, accent=True)
+        self._paused_once = False  # 이번 판에 일시정지를 썼으면 시간이 실제 시계와 달라서 '수동' 기록으로 남긴다
+        self.toggle_btn = IconButton(row, "play", self.toggle, "시작", accent=True)
         self.toggle_btn.pack(side="left", padx=(0, 4))
-        self.reset_btn = LimButton(row, "초기화", self.reset)
+        self.stop_btn = IconButton(row, "stop", self.stop, "정지 (기록 저장)")
+        self.stop_btn.pack(side="left", padx=(0, 4))
+        self.reset_btn = IconButton(row, "reset", self.reset, "초기화")
         self.reset_btn.pack(side="left")
-        self.buttons = [self.toggle_btn, self.reset_btn]
+        self.buttons = [self.toggle_btn, self.stop_btn, self.reset_btn]
         self.auto_var = tk.BooleanVar(value=bool(auto))
         self._on_auto = on_auto_change
         self._on_stop = on_stop
@@ -199,7 +226,8 @@ class StopwatchPanel(tk.Frame):
         self.box.configure(width=max((ph.width() for ph in allp), default=1), height=self._height)
         self._show_frame()
         for b in self.buttons:
-            b.configure(pady=round(3 * scale), padx=round(8 * scale))
+            b.set_size(round(14 * scale))
+            b.configure(pady=round(4 * scale), padx=round(9 * scale))
         self._update_records()
 
     def _motion(self) -> str:
@@ -219,27 +247,47 @@ class StopwatchPanel(tk.Frame):
 
     # ---------- 동작 ----------
     def toggle(self) -> None:
+        """시작 → 일시정지 → 계속 (정지는 따로 있는 정지 버튼)."""
         if self.sw.running:
-            self.stop()
+            self.pause()
         else:
             self.start()
 
-    def start(self, auto: bool = False, backdate: float = 0.0) -> None:
-        """auto=True 는 화면 인식이 시작시킨 경우 (직접 누르면 수동)."""
+    def _sync_button(self) -> None:
+        if self.sw.running:
+            self.toggle_btn.set_icon("pause", "일시정지")
+        else:
+            self.toggle_btn.set_icon("play", "계속" if self.sw.paused else "시작")
+
+    def pause(self) -> None:
         if not self.sw.running:
+            return
+        self.sw.pause()
+        self._paused_once = True
+        self._sync_button()
+        self._fi = 0
+        self._show_frame()
+        self._tick_text(once=True)
+
+    def start(self, auto: bool = False, backdate: float = 0.0) -> None:
+        """auto=True 는 화면 인식이 시작시킨 경우 (직접 누르면 수동). 일시정지 중이면 이어서 잰다."""
+        if self.sw.running:
+            return
+        if not self.sw.paused:
             self._start_src = "auto" if auto else "manual"
+            self._paused_once = False
         self.sw.start(backdate)
         self._fi = 0
-        self.toggle_btn.configure(text="정지")
+        self._sync_button()
         self._show_frame()
 
     def stop(self, auto: bool = False, backdate: float = 0.0) -> None:
-        if not self.sw.running:
+        if not self.sw.active:
             return
         sec = self.sw.stop(backdate)
-        # 시작과 종료가 둘 다 자동일 때만 '자동' 기록, 하나라도 손으로 했으면 '수동'
-        self.log.add(sec, "auto" if (auto and self._start_src == "auto") else "manual")
-        self.toggle_btn.configure(text="시작")
+        # 시작과 종료가 둘 다 자동일 때만 '자동' 기록, 하나라도 손으로 했거나 일시정지를 썼으면 '수동'
+        self.log.add(sec, "auto" if (auto and self._start_src == "auto" and not self._paused_once) else "manual")
+        self._sync_button()
         self._fi = 0  # 멈추면 가만히 서서 쉬는 모션으로 바뀐다
         self._show_frame()
         self._update_records()
@@ -248,16 +296,19 @@ class StopwatchPanel(tk.Frame):
             self._on_stop(auto)  # auto=True 면 화면 인식이 멈춘 것
 
     def auto_start(self, backdate: float = 0.0) -> bool:
-        """화면 인식이 보낸 시작 신호. 이미 재고 있으면(직접 시작했거나 이미 시작됨) 무시한다."""
+        """화면 인식이 보낸 시작 신호. 이미 재고 있으면(직접 시작했거나 이미 시작됨) 무시한다.
+        일시정지로 남아 있던 건 지난 판의 것이라 새로 시작한다."""
         if self.sw.running:
             return False
+        if self.sw.paused:
+            self.reset()
         self.start(auto=True, backdate=backdate)
         return True
 
     def auto_stop(self, backdate: float = 0.0) -> bool:
         """화면 인식이 보낸 끝 신호('탐사 완료' 화면). 재고 있을 때만 멈춘다.
         시작도 자동이었으면 '자동', 직접 시작했으면 '수동' 기록이 된다."""
-        if not self.sw.running:
+        if not self.sw.active:
             return False
         self.stop(auto=True, backdate=backdate)
         return True
@@ -271,7 +322,8 @@ class StopwatchPanel(tk.Frame):
 
     def reset(self) -> None:
         self.sw.reset()
-        self.toggle_btn.configure(text="시작")
+        self._paused_once = False
+        self._sync_button()
         self._fi = 0
         self._show_frame()
         self._tick_text(once=True)

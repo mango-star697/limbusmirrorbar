@@ -101,7 +101,7 @@ w.name_var.set("내 테스트 덱"); w._commit_name()
 assert app.decks.decks[0].name == "내 테스트 덱"
 w._copy(); app.root.update()
 code = app.root.clipboard_get()
-assert code.startswith("GDS:"), code[:20]
+assert code.startswith("GDB2:"), code[:20]
 w._paste(); app.root.update()
 assert len(app.decks.decks) == 2 and app.decks.decks[1].packs == deck.packs, "붙여넣기로 같은 덱이 생겨야 함"
 print("가져오기 메시지:", w.msg_var.get())

@@ -39,6 +39,25 @@ class StopwatchTest(unittest.TestCase):
         self.assertEqual(sw.elapsed(), 0)
         self.assertFalse(sw.running)
 
+    def test_pause_resume(self):
+        c = Clock()
+        sw = Stopwatch(c)
+        sw.start()
+        c.t += 10
+        sw.pause()
+        self.assertTrue(sw.paused and sw.active and not sw.running)
+        c.t += 500  # 일시정지 중에는 시간이 흐르지 않는다
+        self.assertAlmostEqual(sw.elapsed(), 10.0)
+        sw.start()  # 일시정지 뒤 시작 = 이어서 재기 (새로 재지 않는다)
+        c.t += 5
+        self.assertAlmostEqual(sw.elapsed(), 15.0)
+        sw.pause()
+        c.t += 99
+        self.assertAlmostEqual(sw.stop(), 15.0)  # 일시정지 중에 끝내면 멈춘 순간까지
+        self.assertEqual(sw.state, "stopped")
+        sw.pause()  # 멈춘 뒤의 일시정지는 아무 일도 없다
+        self.assertEqual(sw.state, "stopped")
+
     def test_stop_backdate(self):
         c = Clock()
         sw = Stopwatch(c)

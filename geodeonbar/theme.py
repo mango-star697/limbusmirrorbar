@@ -84,6 +84,79 @@ class LimButton(tk.Button):
         self.bind("<Leave>", lambda _e: self.configure(bg=PANEL2, highlightbackground=GOLD if self._accent else TAN))
 
 
+def _icon_image(name: str, size: int, color: str):
+    """▶ ⏸ ■ ↺ 모양을 그림으로 그린다 (글꼴에 이 기호가 없는 PC 에서도 똑같이 보이게)."""
+    from PIL import Image, ImageDraw, ImageTk
+
+    k = 8  # 크게 그려서 줄이면 모서리가 매끈하다
+    S = size * k
+    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    c = color
+    if name == "play":
+        d.polygon([(S * 0.22, S * 0.12), (S * 0.22, S * 0.88), (S * 0.86, S * 0.5)], fill=c)
+    elif name == "pause":
+        d.rectangle([S * 0.18, S * 0.14, S * 0.40, S * 0.86], fill=c)
+        d.rectangle([S * 0.60, S * 0.14, S * 0.82, S * 0.86], fill=c)
+    elif name == "stop":
+        d.rectangle([S * 0.17, S * 0.17, S * 0.83, S * 0.83], fill=c)
+    else:  # reset: 둥근 화살표 (시계 반대 방향)
+        w = max(2, round(S * 0.14))
+        d.arc([S * 0.14, S * 0.14, S * 0.86, S * 0.86], start=-60, end=250, fill=c, width=w)
+        d.polygon([(S * 0.05, S * 0.36), (S * 0.45, S * 0.34), (S * 0.22, S * 0.66)], fill=c)
+    return ImageTk.PhotoImage(im.resize((size, size), Image.LANCZOS))
+
+
+class IconButton(LimButton):
+    """글자 대신 ▶ ⏸ ■ ↺ 그림이 들어가는 버튼. 마우스를 올리면 설명이 뜬다."""
+
+    def __init__(self, master, icon: str, command, tip: str, accent: bool = False):
+        super().__init__(master, "", command, accent=accent)
+        self.icon, self.tip, self._size = icon, tip, 14
+        self._photo = None
+        self._tipwin = None
+        self.set_icon(icon)
+        self.bind("<Enter>", self._enter, add="+")
+        self.bind("<Leave>", self._leave, add="+")
+        self.bind("<ButtonPress>", self._leave, add="+")
+
+    def set_icon(self, icon: str, tip: str = "") -> None:
+        self.icon = icon
+        if tip:
+            self.tip = tip
+        self._photo = _icon_image(icon, self._size, GOLD if self._accent else TEXT)
+        self.configure(image=self._photo, text="")
+
+    def set_size(self, size: int) -> None:
+        self._size = max(10, int(size))
+        self.set_icon(self.icon)
+
+    def _enter(self, _e) -> None:
+        if self._tipwin is not None or not self.tip:
+            return
+        w = tk.Toplevel(self)
+        w.wm_overrideredirect(True)
+        try:
+            w.attributes("-topmost", True)
+        except tk.TclError:
+            pass
+        tk.Label(w, text=self.tip, bg=PANEL2, fg=TEXT, bd=0, highlightthickness=1,
+                 highlightbackground=GOLD, padx=6, pady=2).pack()
+        w.update_idletasks()
+        x = self.winfo_rootx() + self.winfo_width() // 2 - w.winfo_width() // 2
+        w.wm_geometry(f"+{max(0, x)}+{self.winfo_rooty() + self.winfo_height() + 4}")
+        self._tipwin = w
+
+    def _leave(self, _e=None) -> None:
+        if self._tipwin is not None:
+            self._tipwin.destroy()
+            self._tipwin = None
+
+    def destroy(self) -> None:
+        self._leave()
+        super().destroy()
+
+
 class Header(tk.Canvas):
     """제목 줄: 붉은/골드 사선 블록 + 제목 + 버전 + 아래 골드 선과 해칭."""
 

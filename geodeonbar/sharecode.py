@@ -15,6 +15,8 @@ import zlib
 from dataclasses import dataclass, field
 from typing import Any, List, Optional, Tuple
 
+from . import packregistry
+
 PREFIX = "GDB1"
 MAX_CODE_CHARS = 6000
 MAX_JSON_BYTES = 32 * 1024
@@ -83,21 +85,38 @@ def encode(pl: PackList) -> str:
 
 
 # ---------------------------------------------------------------- 디코딩
-COMPACT_PREFIX = "GDS"  # 공용 명세의 GDB<숫자> 와 겹치지 않게 따로 둔다
+COMPACT_PREFIX = "GDB2"  # 짧은 코드. 팩을 고정 번호표(packregistry)의 번호로 적는다
+LEGACY_COMPACT_PREFIX = "GDS"  # 0.1.35~0.1.39 가 만든 코드. 형식이 같아서 계속 읽는다
 COMPACT_TARGET = 50  # 공유 코드가 이 글자 수 안쪽이면 좋다 (넘으면 이름을 빼서라도 줄여 본다)
 DEFAULT_COMPACT_NAME = "가져온 덱"
 
 
-def encode_compact(pl: PackList, repo) -> Optional[str]:
-    """GDS: 팩을 내 데이터(packs.json)의 순서 번호 한 바이트로 적어서 짧게 만든다.
+def _crc8(data: bytes) -> int:
+    """CRC-8 (다항식 0x07, 초깃값 0). 다른 언어에서도 같게 구현할 수 있게 일부러 단순하게 둔다."""
+    c = 0
+    for b in data:
+        c ^= b
+        for _ in range(8):
+            c = ((c << 1) ^ 0x07) & 0xFF if c & 0x80 else (c << 1) & 0xFF
+    return c
 
-    "GDS:" + base64url( [이름 바이트 수][이름 utf-8][팩 번호...][검사 1바이트] )
-    같은 데이터 버전끼리만 맞는다. 데이터에 없는 팩이 있거나 번호가 255를 넘으면 None (GDB1 로 대신 만든다).
+
+def _put_index(out: bytearray, n: int) -> None:
+    if n < 0x80:
+        out.append(n)
+    else:
+        out.append(0x80 | (n & 0x7F))
+        out.append(n >> 7)
+
+
+def encode_compact(pl: PackList, repo=None) -> Optional[str]:
+    """GDB2: "GDB2:" + base64url( [이름 바이트 수][이름 utf-8][팩 번호...][CRC-8 1바이트] )  (패딩 없음)
+
+    번호는 packregistry 의 위치. 0~127 은 1바이트, 128~16383 은 2바이트(LEB128: 하위 7비트|0x80, 그다음 상위).
+    번호표에 없는 팩이 있으면 None (GDB1 로 대신 만든다).
     """
     pl = validate(pl)
-    order = {p.pack_id: i for i, p in enumerate(repo.packs)}
-    if len(repo.packs) > 255:
-        return None
+    order = {pid: i for i, pid in enumerate(repo.registry if repo is not None else packregistry.BUILTIN)}
     nums = []
     for ref in pl.packs:
         if ref.id not in order:
@@ -106,9 +125,11 @@ def encode_compact(pl: PackList, repo) -> Optional[str]:
 
     def build(name: str) -> str:
         nb = name.encode("utf-8")
-        body = bytes([len(nb)]) + nb + bytes(nums)
-        body += bytes([zlib.crc32(body) & 0xFF])
-        return f"{COMPACT_PREFIX}:" + base64.urlsafe_b64encode(body).decode("ascii").rstrip("=")
+        body = bytearray([len(nb)]) + nb
+        for n in nums:
+            _put_index(body, n)
+        body.append(_crc8(bytes(body)))
+        return f"{COMPACT_PREFIX}:" + base64.urlsafe_b64encode(bytes(body)).decode("ascii").rstrip("=")
 
     code = build(pl.name)
     if len(code) > COMPACT_TARGET and pl.name != DEFAULT_COMPACT_NAME:
@@ -119,8 +140,7 @@ def encode_compact(pl: PackList, repo) -> Optional[str]:
 
 
 def _decode_compact(body: str, repo) -> PackList:
-    if repo is None:
-        raise ShareCodeError("CORRUPTED", "이 코드는 팩 데이터가 있어야 읽을 수 있어요.")
+    registry = repo.registry if repo is not None else packregistry.BUILTIN
     if not _B64URL_RE.fullmatch(body):
         raise ShareCodeError("CORRUPTED", "코드에 올바르지 않은 문자가 있습니다.")
     try:
@@ -130,7 +150,7 @@ def _decode_compact(body: str, repo) -> PackList:
     if len(data) < 3:
         raise ShareCodeError("CORRUPTED", "코드가 너무 짧습니다.")
     main, check = data[:-1], data[-1]
-    if zlib.crc32(main) & 0xFF != check:
+    if _crc8(main) != check:
         raise ShareCodeError("CORRUPTED", "코드가 깨졌거나 일부가 빠졌습니다.")
     nlen = main[0]
     if 1 + nlen > len(main):
@@ -139,12 +159,24 @@ def _decode_compact(body: str, repo) -> PackList:
         name = main[1:1 + nlen].decode("utf-8")
     except UnicodeDecodeError as e:
         raise ShareCodeError("CORRUPTED", "코드가 깨졌습니다.") from e
+    rest = main[1 + nlen:]
+    nums, i = [], 0
+    while i < len(rest):
+        n = rest[i]
+        i += 1
+        if n & 0x80:
+            if i >= len(rest) or rest[i] == 0 or rest[i] & 0x80:
+                raise ShareCodeError("CORRUPTED", "코드가 깨졌습니다.")
+            n = (n & 0x7F) | (rest[i] << 7)
+            i += 1
+        nums.append(n)
     packs: List[PackRef] = []
-    for n in main[1 + nlen:]:
-        if n >= len(repo.packs):
-            raise ShareCodeError("INVALID_CONTENT", "내 데이터에 없는 팩 번호예요. '데이터 업데이트'를 해 보세요.")
-        pk = repo.packs[n]
-        packs.append(PackRef(pk.pack_id, pk.pack_name))
+    for n in nums:
+        if n >= len(registry):
+            raise ShareCodeError("UNSUPPORTED_VERSION", "내 앱보다 새로운 팩이 들어 있는 코드예요. 앱을 업데이트해 주세요.")
+        pid = registry[n]
+        pk = repo.get_pack_by_id(pid) if repo is not None else None
+        packs.append(PackRef(pid, pk.pack_name if pk else ""))
     return validate(PackList(name.strip() or DEFAULT_COMPACT_NAME, packs))
 
 
@@ -152,7 +184,7 @@ def decode(raw: str, repo=None) -> PackList:
     code = "".join(raw.translate(_INVISIBLE).split())  # 공백/줄바꿈/보이지 않는 문자 제거 (메신저가 줄바꿈 넣는 경우)
     if len(code) > MAX_CODE_CHARS:
         raise ShareCodeError("TOO_LARGE", "코드가 너무 깁니다.")
-    cm = re.fullmatch(r"(?i)GDS:(.*)", code, flags=re.S)
+    cm = re.fullmatch(r"(?i)(?:GDS|GDB2):(.*)", code, flags=re.S)
     if cm:
         return _decode_compact(cm.group(1), repo)
     m = re.fullmatch(r"(?i)GDB(\d{1,3}):(.*)", code, flags=re.S)

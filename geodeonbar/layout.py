@@ -37,6 +37,8 @@ class OcrRois:
     gift_list_body: Rect
     theme_gift_slots: List[Rect]
     owned_tab_box: Rect
+    progress_head: Rect  # '탐사 현황 | ○○의 거울 N층' 줄 (던전 화면 우측 패널)
+    progress_pack: Rect  # 그 아래 '팩 이름 [HARD]' 줄
 
     def named(self):
         """디버그용 (이름, Rect) 목록."""
@@ -52,6 +54,8 @@ class OcrRois:
             ("gift_list_header", self.gift_list_header),
             ("gift_list_body", self.gift_list_body),
             ("owned_tab_box", self.owned_tab_box),
+            ("progress_head", self.progress_head),
+            ("progress_pack", self.progress_pack),
         ]
         out += [(f"theme_slot{i}", r) for i, r in enumerate(self.theme_gift_slots)]
         return out
@@ -117,6 +121,10 @@ def compute_ocr_rois(width: int, height: int, safe_left: int = 0, safe_right: in
 
     owned_tab_box = rect(cx - ref_w * 0.015, h * 0.155, cx + ref_w * 0.095, h * 0.225)
 
+    # 5) 던전 입구 화면 우측 '탐사 현황' 패널 (우측 기준). 판 도중에 켜도 층과 팩을 알 수 있다
+    progress_head = rect(right_anchor - h * 0.526, h * 0.205, right_anchor - h * 0.086, h * 0.255)
+    progress_pack = rect(right_anchor - h * 0.49, h * 0.262, right_anchor - h * 0.12, h * 0.315)
+
     return OcrRois(
         map_floor_pack=map_floor_pack,
         floor_label=floor_label,
@@ -128,6 +136,8 @@ def compute_ocr_rois(width: int, height: int, safe_left: int = 0, safe_right: in
         gift_list_body=gift_list_body,
         theme_gift_slots=theme_slots,
         owned_tab_box=owned_tab_box,
+        progress_head=progress_head,
+        progress_pack=progress_pack,
     )
 
 

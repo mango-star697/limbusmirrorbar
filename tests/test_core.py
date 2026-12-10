@@ -527,3 +527,44 @@ class PackSelectClearTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class ProgressPanelTest(unittest.TestCase):
+    """판 도중에 앱을 켰을 때 던전 입구 화면 우측 '탐사 현황' 패널에서 층과 팩을 읽는다."""
+
+    @classmethod
+    def setUpClass(cls):
+        from pathlib import Path
+        from geodeonbar.repository import PackRepository
+        cls.repo = PackRepository(Path(__file__).resolve().parents[1] / "LimbusOverlay")
+
+    def _analyze(self, head, pack, size=(1339, 778)):
+        from PIL import Image
+        from geodeonbar.analyzer import ScreenAnalyzer
+        from geodeonbar.layout import compute_ocr_rois
+        rois = compute_ocr_rois(*size)
+        sizes = {(rois.progress_head.width, rois.progress_head.height): head}
+        sizes.update({(rois.progress_pack.width, rois.progress_pack.height): pack,
+                      (rois.progress_pack.width * 2, rois.progress_pack.height * 2): pack})
+
+        class Ocr:
+            def recognize(self, img):
+                return sizes.get(img.size, "")
+
+        an = ScreenAnalyzer(self.repo, Ocr())
+        return an.analyze_frame(Image.new("RGB", size, (10, 10, 12)))
+
+    def test_reads_floor_and_pack_without_mode_tag(self):
+        pk = self.repo.packs[7]
+        r = self._analyze("탐사 현황   시지프의 거울 3층", f"{pk.pack_name} [HARD]")
+        self.assertEqual((r.floor, r.pack_id, r.is_dungeon_map), (3, pk.pack_id, True))
+
+    def test_other_screens_are_not_mistaken(self):
+        r = self._analyze("", "사랑할 수 없는 [HARD]")  # 헤더가 안 읽히면 패널이 아니다
+        self.assertFalse(r.is_dungeon_map)
+        r = self._analyze("탐사 현황   시지프의 거울", "사랑할 수 없는 [HARD]")  # 층이 없으면 건너뜀
+        self.assertFalse(r.is_dungeon_map)
+
+    def test_unknown_pack_keeps_floor(self):
+        r = self._analyze("탐사 현황   시지프의 거울 9층", "없는이름 [NORMAL]")
+        self.assertEqual((r.floor, r.pack_id, r.is_dungeon_map), (9, None, True))
