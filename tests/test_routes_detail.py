@@ -154,3 +154,72 @@ class RunBlessingTest(unittest.TestCase):
         self.assertEqual(r.run_blessings, [2] * 10)
         r.set_run_blessings([1] * 3)  # 10개가 아니면 무시
         self.assertEqual(r.run_blessings, [2] * 10)
+
+
+class StartGiftTest(unittest.TestCase):
+    def test_pick_and_observe_keys(self):
+        import tempfile
+        from pathlib import Path
+        from geodeonbar.routes import PICK_KEY, START_KEY, RouteLog
+
+        with tempfile.TemporaryDirectory() as d:
+            r = RouteLog(Path(d) / "routes.json")
+            a, b, c = "gift_000023e7", "gift_00002421", "gift_00002431"
+            self.assertTrue(r.see_start_gifts(PICK_KEY, [a, b, c]))
+            self.assertFalse(r.see_start_gifts(PICK_KEY, [a, b, c]))
+            self.assertFalse(r.see_start_gifts(PICK_KEY, [a]))  # 한 번만 적게 읽힘 → 반영 안 함
+            self.assertEqual(r.gifts[PICK_KEY], [a, b, c])
+            self.assertTrue(r.see_start_gifts(PICK_KEY, [a]))  # 연속 두 번 같으면 반영 (고른 걸 풀었을 때)
+            self.assertEqual(r.gifts[PICK_KEY], [a])
+            self.assertTrue(r.see_start_gifts(START_KEY, [b, c]))
+            self.assertEqual(r.gifts[START_KEY], [b, c])
+            self.assertFalse(r.see_start_gifts(7, [a]))
+            r2 = RouteLog(Path(d) / "routes.json")  # 저장·불러오기
+            self.assertEqual(r2.gifts.get(PICK_KEY), [a])
+            self.assertEqual(r2.gifts.get(START_KEY), [b, c])
+
+
+class UnknownInferTest(unittest.TestCase):
+    def test_unknown_goes_to_floor_of_its_pack(self):
+        import tempfile
+        from pathlib import Path
+        from geodeonbar.routes import RouteLog
+        owners = {"gift_00000001": {"P1", "팩하나"}, "gift_00000002": {"P2", "팩둘"}, "gift_00000003": {"P1", "P2"}}
+        r = RouteLog(Path(tempfile.mkdtemp()) / "r.json")
+        r.owner_lookup = lambda g: owners.get(g, set())
+        r.note_owned(["gift_00000001", "gift_00000002", "gift_00000003"])
+        self.assertEqual(sorted(r.unknown), ["gift_00000001", "gift_00000002", "gift_00000003"])
+        r.set_floor_pack(1, PackRef("P1", "팩하나"))
+        self.assertEqual(r.gifts.get(1), ["gift_00000001", "gift_00000003"])  # 그 팩이 적힌 층이 하나뿐이면 옮긴다
+        r.set_floor_pack(3, PackRef("P2", "팩둘"))
+        self.assertEqual(r.gifts.get(3), ["gift_00000002"])
+        self.assertEqual(r.unknown, [])
+        r.owner_lookup = lambda g: {"P1", "P2"}  # 두 팩이 다 적힌 뒤라 어느 층인지 모르는 기프트는 그대로 둔다
+        r.note_owned(["gift_00000009"])
+        self.assertEqual(r.unknown, ["gift_00000009"])
+
+
+class PartyManualTest(unittest.TestCase):
+    def test_manual_slot_is_kept_and_saved(self):
+        d = Path(tempfile.mkdtemp())
+        r = RouteLog(d / "r.json")
+        r.set_party_names(["a", "b"] + [""] * 10)
+        r.set_party_names(["a", "B2"] + [""] * 10, manual=1)
+        r.set_party_names(["x", "y", "z"] + [""] * 9)  # 화면에서 자동으로 읽은 이름은 직접 고른 칸을 덮어쓰지 않는다
+        self.assertEqual(r.party_names[:3], ["x", "B2", "z"])
+        self.assertEqual(r.party_manual, [1])
+        r2 = RouteLog(d / "r.json")
+        self.assertEqual((r2.party_manual, r2.party_names[1]), ([1], "B2"))
+        self.assertEqual(r2.detail(0)["pm"], [1])
+
+
+class IdentityImagesTest(unittest.TestCase):
+    def test_every_name_has_an_image(self):
+        from geodeonbar import identityimgs as II, identitynames as IN
+        for slot, s in enumerate(IN.SINNERS):
+            for name in [IN.BASE, *IN.NAMES[s]]:
+                im = II.load(slot, name)
+                self.assertIsNotNone(im, (s, name))
+                if name != IN.BASE:
+                    self.assertEqual(im.size, (106, 78))
+        self.assertIsNone(II.load(0, "없는 이름"))
