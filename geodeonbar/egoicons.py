@@ -1,4 +1,4 @@
-"""위키 원본 E.G.O 기프트 아이콘 (assets/ego_icons/ego_icons.zip 하나로 묶여 있다).
+"""위키 원본 E.G.O 기프트 아이콘 (assets/ego_icons/ego_icons.pack 하나로 묶여 있다).
 이름 -> 그림 연결은 zip 안의 index.json(manifest 기준)만 쓴다. 같은 그림은 한 번만 들어 있고, 픽셀은 원본과 같다(tools/pack_ego_icons.py 가 확인).
 
 * 일반 기프트: '이름', 강화형은 '이름+', '이름++'
@@ -29,7 +29,7 @@ def _key(name: str) -> str:
 
 def _open() -> Optional[zipfile.ZipFile]:
     try:
-        return zipfile.ZipFile(asset_path("ego_icons/ego_icons.zip"))
+        return zipfile.ZipFile(asset_path("ego_icons/ego_icons.pack"))
     except (OSError, zipfile.BadZipFile):
         return None
 

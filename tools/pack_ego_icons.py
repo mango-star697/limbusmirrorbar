@@ -1,4 +1,4 @@
-"""에고 기프트 아이콘(낱개 PNG 440장 + index.json)을 파일 하나(ego_icons.zip)로 묶는다.
+"""에고 기프트 아이콘(낱개 PNG 440장 + index.json)을 파일 하나(ego_icons.pack, 안은 zip 형식)로 묶는다.
 
 * 같은 그림(바이트가 같은 PNG)은 한 번만 넣고, 이름 -> 그림 연결은 zip 안의 index.json 이 맡는다.
 * PNG 는 픽셀이 완전히 같은 무손실 최적화(oxipng)만 한다. 그림 크기 · 색 · 투명도는 그대로이고, 합치기 전에 픽셀을 다시 비교해서 다르면 멈춘다.
@@ -6,7 +6,7 @@
 
 쓰는 법 (개발용, 앱 실행에는 필요 없음):
     pip install pyoxipng pillow numpy
-    python tools/pack_ego_icons.py <낱개 PNG 폴더(index.json 포함)> <결과 zip>
+    python tools/pack_ego_icons.py <낱개 PNG 폴더(index.json 포함)> <결과 .pack>
 """
 from __future__ import annotations
 

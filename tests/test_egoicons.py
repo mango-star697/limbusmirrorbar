@@ -4,7 +4,7 @@ from pathlib import Path
 
 from geodeonbar import egoicons
 
-ZIP = Path(__file__).resolve().parent.parent / "assets" / "ego_icons" / "ego_icons.zip"
+ZIP = Path(__file__).resolve().parent.parent / "assets" / "ego_icons" / "ego_icons.pack"
 
 
 def test_zip_index_and_images():
