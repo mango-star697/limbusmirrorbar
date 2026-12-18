@@ -314,10 +314,17 @@ class Header(tk.Canvas):
         self.title_font = None
         self.small_font = None
         self.min_width = 380
+        self._btn = None  # 제목 줄 오른쪽(버전 왼쪽)에 놓는 작은 버튼
         self.bind("<Configure>", lambda _e: self.redraw())
+
+    def set_button(self, btn) -> None:
+        self._btn = btn
+        self.redraw()
 
     def refresh(self, title_font, small_font, min_width: int) -> None:
         self.title_font, self.small_font, self.min_width = title_font, small_font, min_width
+        if self._btn is not None:
+            self._btn.configure(font=small_font, padx=10, pady=2)
         h = int(title_font.metrics("linespace") * 1.3) + 4
         self.configure(height=h, width=min_width)
         self.redraw()
@@ -339,6 +346,9 @@ class Header(tk.Canvas):
         self.create_image(8, mid, image=self._mark, anchor="w")
         self.create_text(8 + round(mw * k) + 10, mid, text=self.title_text, anchor="w", fill=TEXT, font=self.title_font)
         self.create_text(w - 4, mid, text=self.version_text, anchor="e", fill=MUTED, font=self.small_font)
+        if self._btn is not None:
+            vw = self.small_font.measure(self.version_text)
+            self.create_window(w - 4 - vw - 12, mid, window=self._btn, anchor="e")
 
 
 def section(parent, text: str, row: int, columnspan: int = 2, pady=(12, 4)) -> None:

@@ -47,6 +47,17 @@ assert w._manual is True and w.follow("출혈") is False and w.q.get() == "화�
 w.q.set("")  # 비우면 다시 따라간다
 assert w._manual is False and w.follow("출혈") and w.q.get() == "출혈"
 print("synth follow ok")
+# 최소 크기에서도 검색칸과 분류 드롭다운이 겹치지 않는다 (좁으면 두 줄로)
+for sc in (1.0, 1.4):
+    wm = SynthWindow(root, sc)
+    wm.win.geometry(f"{round(620 * sc)}x{round(380 * sc)}")
+    root.update()
+    root.update()
+    fx = wm.cv.coords(wm._field)[0]
+    assert fx + wm._fw[0] <= wm._drop[0] - 4, (sc, fx, wm._fw, wm._drop)
+    assert wm._drop[2] <= wm.cv.winfo_width(), (sc, wm._drop)
+    wm.close()
+print("synth min layout ok")
 # 유리 효과: 지원 안 하는 환경(여기: 리눅스)에서는 켜지지 않고, 지원하는 척 하면 켜진다
 assert not dwmglass.supported() and not w.glass_ok and not w.glass.get()
 w2 = SynthWindow(root, 1.0, glass=True)
@@ -73,6 +84,13 @@ root.update()
 assert not w3.glass.get() and saved[-1][0] is False and str(w3.cv.cget("bg")) != "#000000"
 assert abs(float(w3.win.attributes("-alpha")) - 0.93) < 0.01
 w3.close()
+w4 = SynthWindow(root, 1.0, glass=True)  # 유리 효과: 목록 · 글 영역 · 검색칸이 불투명 compat 색을 쓰지 않는다
+root.update()
+assert w4.glass.get() and w4.lb.sfx == "_rgba"
+assert str(w4.lb.cget("bg")) == "#040608" and str(w4.txt.cget("bg")) == "#040608" and str(w4.entry.cget("bg")) == "#080d11"
+w4._toggle_glass()
+assert str(w4.txt.cget("bg")) != "#040608" and w4.lb.sfx == "_compat"
+w4.close()
 print("synth glass ok")
 w.close()
 assert not w.alive()

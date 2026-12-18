@@ -21,7 +21,7 @@ MARGIN = {
     "primary_normal": 10, "primary_hover": 10, "primary_pressed": 10, "primary_disabled": 10,
     "segment_track": 10, "segment_selected": 9, "list_selected": 8, "list_hover": 8,
     "glass_window_compat": 16, "glass_panel_compat": 13, "glass_toolbar_compat": 11,
-    "glass_input_normal_compat": 9, "glass_input_focus_compat": 9, "glass_input_normal_rgba": 9, "glass_input_focus_rgba": 9, "glass_input_disabled_compat": 9,
+    "glass_input_normal_compat": 9, "glass_input_focus_compat": 9, "glass_input_normal_rgba": 9, "glass_input_focus_rgba": 9, "glass_panel_rgba": 13, "glass_list_selected_rgba": 8, "glass_list_hover_rgba": 8, "glass_input_disabled_compat": 9,
     "glass_button_normal_compat": 9, "glass_button_hover_compat": 9, "glass_button_pressed_compat": 9, "glass_button_disabled_compat": 9,
     "glass_list_selected_compat": 8, "glass_list_hover_compat": 8,
     "glass_slider_track": 2, "glass_slider_fill": 2, "glass_scrollbar_thumb": 4, "glass_scrollbar_thumb_hover": 4,

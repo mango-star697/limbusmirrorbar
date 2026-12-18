@@ -156,6 +156,7 @@ class App:
         self._floor_font = tkfont.Font(family="Malgun Gothic", weight="bold")
         self.header = Header(f, "거던바 PC", f"v{__version__}")
         self.header.grid(row=0, column=0, sticky="ew")
+        self.header.set_button(LimButton(self.header, "합성 기프트 효과", self.open_synth))  # 눈에 잘 띄게 제목 줄에 둔다
 
         # 상태 카드: 큰 층 글자 + 상태 + 보조 줄, 아래에 스톱워치
         st = card(f)
@@ -287,9 +288,6 @@ class App:
         b3 = LimButton(t, "덱 메모 · 공유 코드 열기", self.open_decks, accent=True)
         b3.grid(row=9, column=0, sticky="ew", pady=(8, 0))
         self._buttons.append(b3)
-        b5 = LimButton(t, "합성 기프트 효과 보기", self.open_synth)
-        b5.grid(row=10, column=0, sticky="ew", pady=(8, 0))
-        self._buttons.append(b5)
         self._refresh_routes()
 
     def _build_schema_tab(self, t) -> None:

@@ -21,6 +21,9 @@ from .theme import FONT, apply_titlebar
 ALPHA_MIN = 0.90  # 창 전체 투명도는 글자까지 옅어지므로 90% 아래로는 내리지 않는다
 GLASS_MAX = 0.5  # 유리 효과 본문 차콜 농도의 상한 (이보다 짙으면 아크릴 위에서 오히려 밝은 회색으로 번진다)
 CHARCOAL = (20, 24, 29)
+# 유리 효과일 때 위젯 바탕: RGBA 에셋(panel 17,25,34 @23% / input 15,25,33 @51%)을 검정 위에 올린 색 (거의 검정 = 아크릴이 비침)
+GLASS_PANEL = "#040608"
+GLASS_FIELD = "#080d11"
 ROMAN = {1: "Ⅰ", 2: "Ⅱ", 3: "Ⅲ", 4: "Ⅳ", 5: "Ⅴ"}
 
 # manifest.json (Glass Overlay) 색
@@ -126,6 +129,7 @@ class GlassList(tk.Canvas):
         self.top = 0.0  # 맨 위 픽셀
         self.px = Photos()
         self.hover: Optional[int] = None
+        self.sfx = "_compat"  # 유리 효과일 때 "_rgba"
         self.bind("<Motion>", self._motion)
         self.bind("<Leave>", lambda _e: self._set_hover(None))
         self.bind("<Configure>", lambda _e: self._draw())
@@ -220,7 +224,7 @@ class GlassList(tk.Canvas):
         for i in range(first, min(len(self.items), first + h // self.row_h + 2)):
             y = i * self.row_h - self.top
             if i == self.sel or i == self.hover:
-                kind = "glass_list_selected_compat" if i == self.sel else "glass_list_hover_compat"
+                kind = ("glass_list_selected" if i == self.sel else "glass_list_hover") + self.sfx
                 self.create_image(1, round(y) + 1, anchor="nw", image=self.px.nine(kind, w - 2, self.row_h - 2))
             self.create_text(18, y + self.row_h / 2, text=self.items[i], fill=INK, font=self.font, anchor="w")
         if self.yscrollcommand:
@@ -346,62 +350,69 @@ class SynthWindow:
         ix1, ix2 = m + pad, W - m - pad
         by = m + pad
         bh = round(38 * s)
-        cy = by + bh / 2
-        # 오른쪽부터: 항상 위 · 투명도 슬라이더 · 투명도 · 개수 · 키워드 · 찾기 칸
         gap = round(12 * s)
         box = max(18, round(18 * s))
+        slw = round(120 * s)
         tw = self._f_small.measure("항상 위")
+        gw = self._f_small.measure("유리 효과") if self.glass_ok else 0
+        lab = self._f_small.measure("투명도")
+        cnt_w = self._f_small.measure("000개")
+        dw = round(118 * s)
+        ic = max(16, round(18 * s))
+        find_w = self._f_small.measure("찾기")
+        # 오른쪽 묶음(항상 위 · 유리 효과 · 투명도 슬라이더 · 개수) 폭 + 왼쪽(찾기 칸 최소폭 + 분류 드롭다운)이 한 줄에 안 들어가면 두 줄로
+        right_w = tw + 8 + box + (gap + gw + 8 + box if self.glass_ok else 0) + gap + 4 + slw + 14 + lab + gap + cnt_w
+        left_w = find_w + 12 + round(150 * s) + gap + dw + gap
+        two_rows = (ix2 - ix1) < left_w + right_w
+        cy = by + bh / 2
+        cy2 = cy + (bh + round(8 * s) if two_rows else 0)  # 오른쪽 묶음이 놓이는 줄
         x = ix2 - tw
-        cv.create_text(x, cy, text="항상 위", fill=INK, font=self._f_small, anchor="w", tags=("ctl", "cb"))
+        cv.create_text(x, cy2, text="항상 위", fill=INK, font=self._f_small, anchor="w", tags=("ctl", "cb"))
         bx = x - 8 - box
-        cv.create_image(bx, round(cy - box / 2), anchor="nw", tags=("ctl", "cb"),
+        cv.create_image(bx, round(cy2 - box / 2), anchor="nw", tags=("ctl", "cb"),
                         image=px.fit("glass_checkbox_checked" if self.top.get() else "glass_checkbox_unchecked", box, box))
         cv.tag_bind("cb", "<Button-1>", lambda _e: self._toggle_top())
         left = bx
         if self.glass_ok:  # 유리 효과 (Windows 11 아크릴) — 지원 PC 에서만
-            gw = self._f_small.measure("유리 효과")
             gx = bx - gap - gw
-            cv.create_text(gx, cy, text="유리 효과", fill=INK, font=self._f_small, anchor="w", tags=("ctl", "gl"))
+            cv.create_text(gx, cy2, text="유리 효과", fill=INK, font=self._f_small, anchor="w", tags=("ctl", "gl"))
             gbx = gx - 8 - box
-            cv.create_image(gbx, round(cy - box / 2), anchor="nw", tags=("ctl", "gl"),
+            cv.create_image(gbx, round(cy2 - box / 2), anchor="nw", tags=("ctl", "gl"),
                             image=px.fit("glass_checkbox_checked" if self.glass.get() else "glass_checkbox_unchecked", box, box))
             cv.tag_bind("gl", "<Button-1>", lambda _e: self._toggle_glass())
             left = gbx
-        slw = round(120 * s)
         sx2 = left - gap - 4
         sx1 = sx2 - slw
-        self._slider = (sx1, sx2, cy)
+        self._slider = (sx1, sx2, cy2)
         self._draw_slider()
-        lab = self._f_small.measure("투명도")
-        cv.create_text(sx1 - 14, cy, text="투명도", fill=SOFT, font=self._f_small, anchor="e", tags="ctl")
+        cv.create_text(sx1 - 14, cy2, text="투명도", fill=SOFT, font=self._f_small, anchor="e", tags="ctl")
         cx = sx1 - 14 - lab - gap
-        cv.create_text(cx, cy, text=self.count.get(), fill=SOFT, font=self._f_small, anchor="e", tags=("ctl", "count"))
-        dw = round(118 * s)
-        dx2 = cx - self._f_small.measure("000개") - gap
+        cv.create_text(cx, cy2, text=self.count.get(), fill=SOFT, font=self._f_small, anchor="e", tags=("ctl", "count"))
+        # 왼쪽: 찾기 칸 + 분류 드롭다운 (한 줄이면 묶음 왼쪽, 두 줄이면 첫 줄 전체)
+        dx2 = (ix2 if two_rows else cx - cnt_w - gap)
         dx1 = dx2 - dw
         self._drop = (dx1, by, dx2, by + bh)
         cv.create_image(round(dx1), by, anchor="nw", image=px.nine(self._inp(False), round(dw), bh), tags=("ctl", "drop"))
         cv.create_text(dx1 + 12, cy, text=self.kw.get(), fill=INK, font=self._f_body, anchor="w", tags=("ctl", "drop"))
-        ic = max(16, round(18 * s))
         cv.create_image(round(dx2 - 8), round(cy), anchor="e", image=px.fit("glass_icon_chevron_down", ic, ic), tags=("ctl", "drop"))
         cv.tag_bind("drop", "<Button-1>", lambda _e: self._open_drop())
-        fx1 = ix1 + self._f_small.measure("찾기") + 12
+        fx1 = ix1 + find_w + 12
         cv.create_text(ix1, cy, text="찾기", fill=SOFT, font=self._f_small, anchor="w", tags="ctl")
         fx2 = dx1 - gap
-        self._fw = (round(fx2 - fx1), bh)
+        self._fw = (max(60, round(fx2 - fx1)), bh)
         self._field = cv.create_image(round(fx1), by, anchor="nw", tags=("ctl", "field"),
                                       image=px.nine(self._inp(self._ring), *self._fw))
         cv.create_image(round(fx1 + 8), round(cy), anchor="w", image=px.fit("glass_icon_search", ic, ic), tags=("ctl", "field"))
         cv.coords(self.w_entry, fx1 + 12 + ic, cy)
-        cv.itemconfigure(self.w_entry, width=max(40, fx2 - fx1 - 24 - ic), height=round(26 * s))
+        cv.itemconfigure(self.w_entry, width=max(40, self._fw[0] - 24 - ic), height=round(26 * s))
         # 두 패널: glass_panel_compat
-        top = by + bh + round(14 * s)
+        top = by + bh + round(14 * s) + (bh + round(8 * s) if two_rows else 0)
         bot = H - m - pad
         lw = max(round(200 * s), int((ix2 - ix1) * 0.27))
         lx1, lx2 = ix1, ix1 + lw
         rx1, rx2 = lx2 + round(12 * s), ix2
         for (a, b) in ((lx1, lx2), (rx1, rx2)):
-            cv.create_image(round(a), round(top), anchor="nw", image=px.nine("glass_panel_compat", round(b - a), round(bot - top)), tags="chrome")
+            cv.create_image(round(a), round(top), anchor="nw", image=px.nine("glass_panel_rgba" if self.glass.get() else "glass_panel_compat", round(b - a), round(bot - top)), tags="chrome")
         ip = round(10 * s)
         sbw = round(10 * s)
         cv.coords(self.w_lb, lx1 + ip, top + ip)
@@ -508,10 +519,17 @@ class SynthWindow:
 
     def _recolor(self) -> None:
         """유리 효과일 때는 순검정 바탕 (검정 = 유리로 비치는 부분), 아닐 때는 원래 창 색."""
-        bg = "#000000" if self.glass.get() else WINDOW
+        g = self.glass.get()
+        bg = "#000000" if g else WINDOW
+        panel, field = (GLASS_PANEL, GLASS_FIELD) if g else (PANEL, FIELD)
         try:
             self.win.configure(bg=bg)
             self.cv.configure(bg=bg)
+            self.lb.sfx = "_rgba" if g else "_compat"
+            for w in (self.lb, self.sb1, self.sb2, self.txt):
+                w.configure(bg=panel)
+            self.entry.configure(bg=field)
+            self.lb._draw()
         except tk.TclError:
             pass
 
