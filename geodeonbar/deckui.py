@@ -337,6 +337,20 @@ class DeckWindow:
         self.reco_btn = LimButton(right, "", self._toggle_reco)
         self.reco_btn.grid(row=15, column=0, sticky="ew", pady=(8, 0))
 
+        section(right, "인격 구성 (게임 편성 코드)", row=16, columnspan=1)
+        self.form_var = tk.StringVar()
+        fit_wrap(ttk.Label(right, textvariable=self.form_var, justify="left")).grid(row=17, column=0, sticky="ew")
+        ff = ttk.Frame(right)
+        ff.grid(row=18, column=0, sticky="ew", pady=(6, 0))
+        for c in range(3):
+            ff.columnconfigure(c, weight=1, uniform="f")
+        self.form_copy = LimButton(ff, "편성 코드 복사", self._form_copy, accent=True)
+        self.form_copy.grid(row=0, column=0, sticky="ew", padx=(0, 3))
+        self.form_paste = LimButton(ff, "편성 코드 붙여넣기", self._form_paste, accent=True)
+        self.form_paste.grid(row=0, column=1, sticky="ew", padx=3)
+        self.form_clear = LimButton(ff, "비우기", self._form_clear)
+        self.form_clear.grid(row=0, column=2, sticky="ew", padx=(3, 0))
+
         self.msg_var = tk.StringVar()
         self.msg_label = fit_wrap(ttk.Label(root, textvariable=self.msg_var, style="Muted.TLabel", justify="left"))
         self.msg_label.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(10, 0))
@@ -462,6 +476,15 @@ class DeckWindow:
         obs = [self._gift_name(g) for g in (d.observed if d else [])]
         self.obs_var.set(", ".join(obs) if obs else ("관측 화면에서 고르면 자동으로 여기에 붙어요" if editing else ""))
         self.obs_btn.configure(state="normal" if obs else "disabled", fg=TEXT if obs else MUTED)
+        names = self.store.formation_names(self.store.selected) if editing else []
+        if names:
+            self.form_var.set("\n".join(", ".join(n or "-" for n in names[k:k + 6]) for k in (0, 6)))
+        else:
+            self.form_var.set("게임 편성 화면에서 복사한 코드를 붙여넣으면 인격 구성을 보관하고, 다시 복사할 수 있어요" if editing else "")
+        has = bool(names)
+        self.form_copy.configure(state="normal" if has else "disabled", fg=TEXT if has else MUTED)
+        self.form_clear.configure(state="normal" if has else "disabled", fg=TEXT if has else MUTED)
+        self.form_paste.configure(state="normal" if editing else "disabled", fg=TEXT if editing else MUTED)
         self.win.update_idletasks()
 
     def _gift_name(self, gift_id: str) -> str:
@@ -700,6 +723,43 @@ class DeckWindow:
             s.set_reco(s.selected)
             self.say("이 덱을 추천 기준으로 사용합니다.\n게임에서 이 덱에 담긴 팩이 뜨면 추천으로 테두리가 나옵니다.")
         self.refresh()
+
+    # ---------- 편성 코드 ----------
+    def _form_copy(self) -> None:
+        if self.idx is None or not self.deck or not self.deck.formation:
+            self.say("이 덱에 보관한 편성 코드가 없어요.", error=True)
+            return
+        self.win.clipboard_clear()
+        self.win.clipboard_append(self.deck.formation)
+        self.win.update()
+        self.say("편성 코드를 복사했어요. 게임 편성 화면에서 붙여넣으면 됩니다.")
+
+    def _form_paste(self) -> None:
+        if self.idx is None:
+            self.say("덱을 먼저 만들어 주세요.", error=True)
+            return
+        try:
+            raw = self.win.clipboard_get()
+        except tk.TclError:
+            self.say("클립보드가 비어 있어요. 게임에서 편성 코드를 복사한 뒤 눌러 주세요.", error=True)
+            return
+        self._close_picker()
+
+        def go():
+            self.store.set_formation(self.idx, raw)
+            self.refresh()
+            names = self.store.formation_names(self.idx)
+            unk = sum(1 for n in names if n.startswith("인격 #"))
+            extra = f"\n(이름을 모르는 인격 {unk}개는 번호로 보여요. 코드는 그대로 보관됩니다)" if unk else ""
+            self.say("편성 코드를 이 덱에 보관했어요." + extra)
+
+        self._guard(go)
+
+    def _form_clear(self) -> None:
+        if self.idx is not None:
+            self.store.clear_formation(self.idx)
+            self.refresh()
+            self.say("보관한 편성 코드를 비웠어요.")
 
     # ---------- 공유 코드 ----------
     def _copy(self) -> None:

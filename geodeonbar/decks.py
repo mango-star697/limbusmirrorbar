@@ -16,6 +16,7 @@ import os
 from pathlib import Path
 from typing import List, Optional
 
+from . import formationcode as FC
 from .sharecode import (
     MAX_LIST_NAME,
     MAX_PACK_NAME,
@@ -153,7 +154,7 @@ def normalize_refs(repo, pl: PackList) -> PackList:
             continue
         seen.add(new.id)
         out.append(new)
-    return PackList(pl.name, out, list(pl.observed))
+    return PackList(pl.name, out, list(pl.observed), pl.formation)
 
 
 class DeckStore:
@@ -188,7 +189,12 @@ class DeckStore:
                     seen.add(pid)
                     refs.append(PackRef(pid, title))
                 obs = [str(g) for g in d.get("o", [])[:MAX_OBSERVED] if _GIFT_ID_RE.fullmatch(str(g))]
-                self.decks.append(PackList(name, refs, obs))
+                fc = str(d.get("f", ""))
+                try:
+                    fc = FC.clean(fc) if fc and FC.decode(fc) else ""
+                except FC.FormationError:
+                    fc = ""
+                self.decks.append(PackList(name, refs, obs, fc))
             except AttributeError:
                 continue
         try:
@@ -208,7 +214,7 @@ class DeckStore:
             "selected": self.selected,
             "reco": self.reco,
             "decks": [
-                {"n": d.name, "p": [{"i": r.id, "t": r.name} for r in d.packs], **({"o": list(d.observed)} if d.observed else {})}
+                {"n": d.name, "p": [{"i": r.id, "t": r.name} for r in d.packs], **({"o": list(d.observed)} if d.observed else {}), **({"f": d.formation} if d.formation else {})}
                 for d in self.decks
             ],
         }
@@ -237,7 +243,7 @@ class DeckStore:
     def add_list(self, pl: PackList) -> int:
         """이미 만들어진 팩 리스트(예: 팩 기록)를 새 덱으로 저장한다."""
         self._check_room()
-        self.decks.append(PackList(pl.name[:MAX_LIST_NAME] or f"새 덱 {len(self.decks) + 1}", list(pl.packs[:MAX_PACKS]), list(pl.observed[:MAX_OBSERVED])))
+        self.decks.append(PackList(pl.name[:MAX_LIST_NAME] or f"새 덱 {len(self.decks) + 1}", list(pl.packs[:MAX_PACKS]), list(pl.observed[:MAX_OBSERVED]), pl.formation))
         self.selected = len(self.decks) - 1
         self.save()
         return self.selected
@@ -245,7 +251,7 @@ class DeckStore:
     def duplicate(self, idx: int) -> int:
         self._check_room()
         src = self.decks[idx]
-        self.decks.insert(idx + 1, PackList((src.name + " 복사")[:MAX_LIST_NAME], list(src.packs), list(src.observed)))
+        self.decks.insert(idx + 1, PackList((src.name + " 복사")[:MAX_LIST_NAME], list(src.packs), list(src.observed), src.formation))
         if self.reco is not None and self.reco > idx:
             self.reco += 1
         self.selected = idx + 1
@@ -281,6 +287,30 @@ class DeckStore:
         pl.observed = ids
         self.save()
         return True
+
+    # ---------- 편성 코드 (인격 구성) ----------
+    def set_formation(self, idx: int, raw: str) -> FC.Formation:
+        """게임 편성 코드를 덱에 붙인다. 코드가 아니면 DeckError."""
+        try:
+            f = FC.decode(raw)
+        except FC.FormationError as e:
+            raise DeckError(str(e)) from None
+        self.decks[idx].formation = FC.clean(raw)
+        self.save()
+        return f
+
+    def clear_formation(self, idx: int) -> None:
+        self.decks[idx].formation = ""
+        self.save()
+
+    def formation_names(self, idx: int) -> List[str]:
+        code = self.decks[idx].formation
+        if not code:
+            return []
+        try:
+            return FC.names(FC.decode(code))
+        except FC.FormationError:
+            return []
 
     # ---------- 오버레이 추천 ----------
     def set_reco(self, idx: Optional[int]) -> None:

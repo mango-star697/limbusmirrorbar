@@ -47,6 +47,7 @@ class PackList:
     name: str
     packs: List[PackRef] = field(default_factory=list)
     observed: List[str] = field(default_factory=list)  # 덱 메모에만 붙는 관측한 E.G.O 기프트 id (공유 코드에는 아직 안 실림)
+    formation: str = ""  # 게임 편성 코드(인격 구성). 덱 메모에만 보관하고 그대로 복사해 준다
 
 
 # ---------------------------------------------------------------- 검증

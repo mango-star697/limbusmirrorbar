@@ -347,6 +347,13 @@ class App:
             return
         pl.observed = [g for g in self.routes.detail(which)["gifts"].get(START_KEY, [])][:3]  # 시작 관측 기프트도 같이
         try:
+            from . import formationcode as FC
+            fm = FC.from_names(list(self.routes.detail(which).get("party_names", [])))
+            if fm is not None:
+                pl.formation = FC.encode(fm)  # 편성 화면에서 읽은 인격 12개 (E.G.O 는 비어 있음)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
             self.decks.add_list(pl)
         except Exception as e:  # noqa: BLE001
             self.route_msg.set(str(e))
