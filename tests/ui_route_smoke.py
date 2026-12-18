@@ -54,7 +54,11 @@ assert app.route_msg.get() == "이번 판 기록을 지웠어요"
 cmds.clear()
 app._handle(Msg("status", f"x  |  1층 · {packs[4].pack_name} (보유 0개)", payload=(1, packs[4].pack_id)))
 app.stopwatch.start(); app.root.update()
+# 일시정지 버튼(toggle)은 판을 끝내는 게 아니다 -> 새 판으로 넘어가지 않는다
 app.stopwatch.toggle(); app.root.update()
+assert app.stopwatch.sw.paused and ("reset",) not in cmds and app.routes.current, cmds
+# 정지 버튼(stop)을 눌러야 새 판이 자동으로 시작된다
+app.stopwatch.stop_btn.invoke(); app.root.update()
 assert ("reset",) in cmds and app.routes.current == {} and "새 판을 자동으로" in app.info_var.get(), (cmds, app.info_var.get())
 # 화면 인식 종료 -> 새 판 자동 시작 (스톱워치가 켜져 있지 않아도)
 cmds.clear()
@@ -65,7 +69,7 @@ app.auto_new_chk.invoke(); app.root.update()
 assert app.settings.auto_new_run is False
 cmds.clear()
 app._handle(Msg("status", f"x  |  1층 · {packs[5].pack_name} (보유 0개)", payload=(1, packs[5].pack_id)))
-app.stopwatch.start(); app.stopwatch.toggle(); app.root.update()
+app.stopwatch.start(); app.stopwatch.stop_btn.invoke(); app.root.update()
 assert cmds == [] and app.routes.current == {} and len(app.routes.history) >= 1
 print("route ui ok")
 app.root.destroy()

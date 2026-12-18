@@ -12,7 +12,7 @@ from .decks import DeckError, DeckStore
 from .sharecode import PackList, PackRef, ShareCodeError
 from .widgets import fit_wrap
 from . import screenfit
-from .theme import BG, EDGE, GOLD, HOVER, MUTED, PANEL, PANEL2, RED, TAN, TEXT, LimButton, section
+from .theme import VScroll, BG, EDGE, GOLD, HOVER, MUTED, PANEL, PANEL2, RED, TAN, TEXT, LimButton, section
 
 
 def floors_text(floors: List[int]) -> str:
@@ -283,8 +283,10 @@ class DeckWindow:
         LimButton(bf, "삭제", self._delete).grid(row=2, column=0, sticky="ew", pady=2)
 
         # ---- 오른쪽: 편집 ----
-        right = ttk.Frame(root)
-        right.grid(row=0, column=1, sticky="nsew")
+        # 편집 칸이 화면보다 길면(1366x768 등) 이 칸만 세로로 스크롤된다. 위 제목줄·아래 안내줄은 그대로 보인다
+        self._rscroll = VScroll(root, BG, self._right_max_height)
+        self._rscroll.grid(row=0, column=1, sticky="nsew")
+        right = self._rscroll.inner
         right.columnconfigure(0, weight=1)
         section(right, "덱 이름", row=0, columnspan=1, pady=(0, 4))
         self.name_var = tk.StringVar()
@@ -359,7 +361,17 @@ class DeckWindow:
         self.msg_label.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(10, 0))
 
         self.refresh()
+        self._top, self._root_pad = top, 24
+        self._rscroll.sync()
         self._fit_window()
+
+    def _right_max_height(self) -> int:
+        """편집 칸이 쓸 수 있는 최대 높이: 화면 작업 영역 - 제목 막대 - 위 제목줄 - 아래 안내줄 - 여백."""
+        try:
+            chrome = self._top.winfo_reqheight() + self.msg_label.winfo_reqheight() + 10 + self._root_pad + 12
+            return max(160, screenfit.work_area(self.win)[1] - screenfit.TITLE_MARGIN - chrome)
+        except (tk.TclError, AttributeError):
+            return 400
 
     def _fit_window(self) -> None:
         """내용에 맞게 창 크기를 다시 잡고, 화면 아래로 삐져나가면 위로 올린다."""
