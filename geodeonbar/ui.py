@@ -563,8 +563,14 @@ class App:
             self.settings.synth_alpha, self.settings.synth_topmost = alpha, topmost
             self.settings.save()
 
+        def glass_prefs(on: bool, level: float) -> None:
+            self.settings.synth_glass, self.settings.synth_glass_level = on, level
+            self.settings.save()
+
         self._synth_win = SynthWindow(self.root, float(self.settings.ui_scale), alpha=self.settings.synth_alpha,
-                                      topmost=self.settings.synth_topmost, on_prefs=prefs)
+                                      topmost=self.settings.synth_topmost, on_prefs=prefs,
+                                      glass=self.settings.synth_glass, glass_level=self.settings.synth_glass_level,
+                                      on_glass=glass_prefs)
 
     def open_schema(self) -> None:
         """고난 카드 비교 화면 (덱 메모처럼 메인 창 안에서 바뀐다)."""

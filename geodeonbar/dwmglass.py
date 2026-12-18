@@ -1,0 +1,70 @@
+"""Windows 11 시스템 백드롭(DWM 아크릴) 켜고 끄기. 합성 기프트 창의 선택 옵션 '유리 효과' 전용.
+
+글자는 창 알파가 아니라 평소처럼 그려지므로 불투명 그대로다. 지원하지 않는 PC(Windows 10, 빌드 22621 미만)나 호출이 실패하면
+False 를 돌려주고 아무것도 바꾸지 않는다. 클릭 투과 · 화면 인식 · 설정과는 관계없다.
+"""
+from __future__ import annotations
+
+import sys
+
+_DARK, _CAPTION, _TEXT, _BACKDROP = 20, 35, 36, 38
+_COLOR_DEFAULT = 0xFFFFFFFF
+_BACKDROP_NONE, _BACKDROP_ACRYLIC = 1, 3
+
+
+def supported() -> bool:
+    if sys.platform != "win32":
+        return False
+    try:
+        return sys.getwindowsversion().build >= 22621  # DWMWA_SYSTEMBACKDROP_TYPE 는 22H2 부터
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _handles(window):
+    import ctypes
+
+    window.update_idletasks()
+    user32, dwm = ctypes.windll.user32, ctypes.windll.dwmapi
+    hwnd = user32.GetParent(window.winfo_id()) or window.winfo_id()
+    return ctypes, dwm, hwnd
+
+
+def _set(ctypes, dwm, hwnd, attr: int, value: int, unsigned: bool = False) -> int:
+    v = ctypes.c_uint(value) if unsigned else ctypes.c_int(value)
+    return dwm.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(v), ctypes.sizeof(v))
+
+
+def _frame(ctypes, dwm, hwnd, size: int) -> int:
+    class MARGINS(ctypes.Structure):
+        _fields_ = [("l", ctypes.c_int), ("r", ctypes.c_int), ("t", ctypes.c_int), ("b", ctypes.c_int)]
+
+    return dwm.DwmExtendFrameIntoClientArea(hwnd, ctypes.byref(MARGINS(size, size, size, size)))
+
+
+def enable(window) -> bool:
+    """아크릴을 켠다. 하나라도 실패하면 되돌리고 False."""
+    if not supported():
+        return False
+    try:
+        c, dwm, hwnd = _handles(window)
+        rcs = [_set(c, dwm, hwnd, _DARK, 1), _frame(c, dwm, hwnd, -1), _set(c, dwm, hwnd, _BACKDROP, _BACKDROP_ACRYLIC),
+               _set(c, dwm, hwnd, _CAPTION, _COLOR_DEFAULT, True), _set(c, dwm, hwnd, _TEXT, 0xFFFFFF, True)]
+        if any(rc != 0 for rc in rcs):
+            disable(window)
+            return False
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def disable(window) -> None:
+    """원래 상태로. (제목줄 색은 부른 쪽에서 apply_titlebar 로 다시 칠한다)"""
+    if not supported():
+        return
+    try:
+        c, dwm, hwnd = _handles(window)
+        _set(c, dwm, hwnd, _BACKDROP, _BACKDROP_NONE)
+        _frame(c, dwm, hwnd, 0)
+    except Exception:  # noqa: BLE001
+        pass

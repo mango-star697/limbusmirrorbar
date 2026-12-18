@@ -21,6 +21,8 @@ class Settings:
     startup_update_check: bool = True  # 켤 때 새 버전이 있는지 한 번 확인
     synth_alpha: float = 0.93  # 합성 기프트 효과 창 투명도 (유리창처럼 비침)
     synth_topmost: bool = True  # 합성 기프트 효과 창을 게임 위에 항상 띄우기
+    synth_glass: bool = False  # 합성 기프트 효과 창 유리 효과(Windows 11 아크릴, 실험)
+    synth_glass_level: float = 0.25  # 유리 효과일 때 본문 차콜 농도 (0~0.5)
     interval: float = 1.2  # 캡처/인식 주기(초)
     window_titles: List[str] = field(default_factory=lambda: ["LimbusCompany", "Limbus Company"])
     process_names: List[str] = field(default_factory=lambda: ["LimbusCompany.exe"])  # 작업 관리자의 프로세스 이름
@@ -45,6 +47,8 @@ class Settings:
         s.overlay_side = s.overlay_side if s.overlay_side in ("left", "right") else "left"
         s.overlay_y = min(max(float(s.overlay_y), 0.0), 0.85)
         s.synth_alpha = min(max(float(s.synth_alpha), 0.9), 1.0)
+        s.synth_glass = bool(s.synth_glass)
+        s.synth_glass_level = min(max(float(s.synth_glass_level), 0.0), 0.5)
         s.interval = min(max(float(s.interval), 0.5), 5.0)
         return s
 

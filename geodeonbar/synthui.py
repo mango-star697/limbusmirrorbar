@@ -10,14 +10,17 @@ import tkinter as tk
 import tkinter.font as tkfont
 from typing import Callable, Dict, List, Optional, Tuple
 
-from PIL import ImageTk
+from PIL import Image, ImageTk
 
+from . import dwmglass
 from . import skinpng as SP
 from .synthdata import SYNTH
 from .synthfind import ALL, keywords, search
 from .theme import FONT, apply_titlebar
 
 ALPHA_MIN = 0.90  # 창 전체 투명도는 글자까지 옅어지므로 90% 아래로는 내리지 않는다
+GLASS_MAX = 0.5  # 유리 효과 본문 차콜 농도의 상한 (이보다 짙으면 아크릴 위에서 오히려 밝은 회색으로 번진다)
+CHARCOAL = (20, 24, 29)
 ROMAN = {1: "Ⅰ", 2: "Ⅱ", 3: "Ⅲ", 4: "Ⅳ", 5: "Ⅴ"}
 
 # manifest.json (Glass Overlay) 색
@@ -29,6 +32,12 @@ SOFT = "#a9bbcd"  # muted
 SKY = "#a6c8e4"  # heading
 TITLE = "#f4dbab"  # title
 ACCENT = "#9bc2e2"  # accent
+def glass_body(w: int, h: int, level: float) -> Image.Image:
+    """유리 효과일 때 창 바탕: 어두운 차콜을 level(0~GLASS_MAX) 농도로 깐 한 장."""
+    a = round(255 * min(max(level, 0.0), GLASS_MAX))
+    return Image.new("RGBA", (max(2, w), max(2, h)), CHARCOAL + (a,))
+
+
 class Photos:
     """에셋 9-slice 결과를 크기별로 캐시해서 PhotoImage 로 돌려준다 (이미지 객체가 지워지지 않게 붙잡아 둔다)."""
 
@@ -224,8 +233,9 @@ class GlassList(tk.Canvas):
 
 class SynthWindow:
     def __init__(self, parent: tk.Misc, scale: float = 1.0, on_close: Optional[Callable[[], None]] = None,
-                 alpha: float = 0.93, topmost: bool = True, on_prefs: Optional[Callable[[float, bool], None]] = None):
-        self.on_close, self.on_prefs = on_close, on_prefs
+                 alpha: float = 0.93, topmost: bool = True, on_prefs: Optional[Callable[[float, bool], None]] = None,
+                 glass: bool = False, glass_level: float = 0.25, on_glass: Optional[Callable[[bool, float], None]] = None):
+        self.on_close, self.on_prefs, self.on_glass = on_close, on_prefs, on_glass
         self.rows = SYNTH
         self.shown: List[dict] = []
         s = max(0.8, float(scale))
@@ -255,6 +265,9 @@ class SynthWindow:
         self.count = tk.StringVar()
         self.alpha = tk.DoubleVar(value=min(max(float(alpha), ALPHA_MIN), 1.0))
         self.top = tk.BooleanVar(value=bool(topmost))
+        self.glass_ok = dwmglass.supported()  # Windows 11 22H2 이상에서만 '유리 효과' 옵션이 보인다
+        self.glass_level = tk.DoubleVar(value=min(max(float(glass_level), 0.0), GLASS_MAX))
+        self.glass = tk.BooleanVar(value=False)
 
         self.entry = tk.Entry(cv, textvariable=self.q, bg=FIELD, fg=INK, insertbackground=ACCENT, relief="flat", bd=0,
                               highlightthickness=0, font=font)
@@ -291,6 +304,9 @@ class SynthWindow:
         cv.bind("<Configure>", lambda _e: self._layout())
         cv.bind("<ButtonPress-1>", self._canvas_click)
         win.update_idletasks()
+        if glass and self.glass_ok and dwmglass.enable(win):
+            self.glass.set(True)
+            self._recolor()
         self._layout()
         self._apply(save=False)
         self.refresh()
@@ -320,7 +336,11 @@ class SynthWindow:
         cv.delete("ctl")
         px = self.px
         # 창 바탕: glass_window_compat (9-slice)
-        cv.create_image(0, 0, anchor="nw", image=px.nine("glass_window_compat", W, H), tags="chrome")
+        if self.glass.get():
+            self._body_img = ImageTk.PhotoImage(glass_body(W, H, self.glass_level.get()))
+            cv.create_image(0, 0, anchor="nw", image=self._body_img, tags="chrome")
+        else:
+            cv.create_image(0, 0, anchor="nw", image=px.nine("glass_window_compat", W, H), tags="chrome")
         m = round(10 * s)
         pad = round(14 * s)
         ix1, ix2 = m + pad, W - m - pad
@@ -337,8 +357,18 @@ class SynthWindow:
         cv.create_image(bx, round(cy - box / 2), anchor="nw", tags=("ctl", "cb"),
                         image=px.fit("glass_checkbox_checked" if self.top.get() else "glass_checkbox_unchecked", box, box))
         cv.tag_bind("cb", "<Button-1>", lambda _e: self._toggle_top())
+        left = bx
+        if self.glass_ok:  # 유리 효과 (Windows 11 아크릴) — 지원 PC 에서만
+            gw = self._f_small.measure("유리 효과")
+            gx = bx - gap - gw
+            cv.create_text(gx, cy, text="유리 효과", fill=INK, font=self._f_small, anchor="w", tags=("ctl", "gl"))
+            gbx = gx - 8 - box
+            cv.create_image(gbx, round(cy - box / 2), anchor="nw", tags=("ctl", "gl"),
+                            image=px.fit("glass_checkbox_checked" if self.glass.get() else "glass_checkbox_unchecked", box, box))
+            cv.tag_bind("gl", "<Button-1>", lambda _e: self._toggle_glass())
+            left = gbx
         slw = round(120 * s)
-        sx2 = bx - gap - 4
+        sx2 = left - gap - 4
         sx1 = sx2 - slw
         self._slider = (sx1, sx2, cy)
         self._draw_slider()
@@ -350,7 +380,7 @@ class SynthWindow:
         dx2 = cx - self._f_small.measure("000개") - gap
         dx1 = dx2 - dw
         self._drop = (dx1, by, dx2, by + bh)
-        cv.create_image(round(dx1), by, anchor="nw", image=px.nine("glass_input_normal_compat", round(dw), bh), tags=("ctl", "drop"))
+        cv.create_image(round(dx1), by, anchor="nw", image=px.nine(self._inp(False), round(dw), bh), tags=("ctl", "drop"))
         cv.create_text(dx1 + 12, cy, text=self.kw.get(), fill=INK, font=self._f_body, anchor="w", tags=("ctl", "drop"))
         ic = max(16, round(18 * s))
         cv.create_image(round(dx2 - 8), round(cy), anchor="e", image=px.fit("glass_icon_chevron_down", ic, ic), tags=("ctl", "drop"))
@@ -360,7 +390,7 @@ class SynthWindow:
         fx2 = dx1 - gap
         self._fw = (round(fx2 - fx1), bh)
         self._field = cv.create_image(round(fx1), by, anchor="nw", tags=("ctl", "field"),
-                                      image=px.nine("glass_input_focus_compat" if self._ring else "glass_input_normal_compat", *self._fw))
+                                      image=px.nine(self._inp(self._ring), *self._fw))
         cv.create_image(round(fx1 + 8), round(cy), anchor="w", image=px.fit("glass_icon_search", ic, ic), tags=("ctl", "field"))
         cv.coords(self.w_entry, fx1 + 12 + ic, cy)
         cv.itemconfigure(self.w_entry, width=max(40, fx2 - fx1 - 24 - ic), height=round(26 * s))
@@ -390,7 +420,7 @@ class SynthWindow:
         cv, px = self.cv, self.px
         cv.delete("slider")
         x1, x2, cy = self._slider
-        a = (self.alpha.get() - ALPHA_MIN) / (1.0 - ALPHA_MIN)
+        a = self.glass_level.get() / GLASS_MAX if self.glass.get() else (self.alpha.get() - ALPHA_MIN) / (1.0 - ALPHA_MIN)
         kx = x1 + (x2 - x1) * min(max(a, 0.0), 1.0)
         cv.create_image(round(x1), round(cy), anchor="w", image=px.nine("glass_slider_track", round(x2 - x1), 4), tags=("ctl", "slider"))
         if kx - x1 >= 4:
@@ -415,13 +445,17 @@ class SynthWindow:
     def _slide(self, e) -> None:
         x1, x2, _ = self._slider
         a = min(max((e.x - x1) / max(x2 - x1, 1), 0.0), 1.0)
-        self.alpha.set(round(ALPHA_MIN + (1.0 - ALPHA_MIN) * a, 2))
-        self._draw_slider()
+        if self.glass.get():
+            self.glass_level.set(round(GLASS_MAX * a, 2))
+            self._layout()
+        else:
+            self.alpha.set(round(ALPHA_MIN + (1.0 - ALPHA_MIN) * a, 2))
+            self._draw_slider()
         self._apply()
 
     def _focus_ring(self, on: bool) -> None:
         self._ring = on
-        self.cv.itemconfigure(self._field, image=self.px.nine("glass_input_focus_compat" if on else "glass_input_normal_compat", *self._fw))
+        self.cv.itemconfigure(self._field, image=self.px.nine(self._inp(on), *self._fw))
 
     # ---------- 키워드 고르기 (둥근 목록) ----------
     def _open_drop(self) -> None:
@@ -469,6 +503,34 @@ class SynthWindow:
             except tk.TclError:
                 pass
 
+    def _inp(self, focus: bool) -> str:
+        return ("glass_input_focus" if focus else "glass_input_normal") + ("_rgba" if self.glass.get() else "_compat")
+
+    def _recolor(self) -> None:
+        """유리 효과일 때는 순검정 바탕 (검정 = 유리로 비치는 부분), 아닐 때는 원래 창 색."""
+        bg = "#000000" if self.glass.get() else WINDOW
+        try:
+            self.win.configure(bg=bg)
+            self.cv.configure(bg=bg)
+        except tk.TclError:
+            pass
+
+    def _toggle_glass(self) -> None:
+        if not self.glass_ok:
+            return
+        if self.glass.get():
+            dwmglass.disable(self.win)
+            self.glass.set(False)
+            apply_titlebar(self.win)
+        elif dwmglass.enable(self.win):
+            self.glass.set(True)
+        else:  # 켜지 못했으면 원래대로
+            dwmglass.disable(self.win)
+            apply_titlebar(self.win)
+        self._recolor()
+        self._layout()
+        self._apply()
+
     def _toggle_top(self) -> None:
         self.top.set(not self.top.get())
         self._layout()
@@ -476,13 +538,16 @@ class SynthWindow:
 
     def _apply(self, save: bool = True) -> None:
         a = round(min(max(self.alpha.get(), ALPHA_MIN), 1.0), 2)
+        glass = self.glass.get()
         try:
-            self.win.attributes("-alpha", a)
+            self.win.attributes("-alpha", 1.0 if glass else a)  # 유리 효과일 때는 창 전체 알파를 쓰지 않는다 (글자가 옅어지므로)
             self.win.attributes("-topmost", bool(self.top.get()))
         except tk.TclError:
             pass
         if save and self.on_prefs:
             self.on_prefs(a, bool(self.top.get()))
+        if save and self.on_glass:
+            self.on_glass(glass, round(self.glass_level.get(), 2))
 
     def alive(self) -> bool:
         try:

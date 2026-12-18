@@ -4,7 +4,8 @@ import tkinter as tk
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from geodeonbar.synthui import SynthWindow
+from geodeonbar import dwmglass
+from geodeonbar.synthui import GLASS_MAX, SynthWindow, glass_body
 
 root = tk.Tk()
 got = []
@@ -46,6 +47,33 @@ assert w._manual is True and w.follow("출혈") is False and w.q.get() == "화�
 w.q.set("")  # 비우면 다시 따라간다
 assert w._manual is False and w.follow("출혈") and w.q.get() == "출혈"
 print("synth follow ok")
+# 유리 효과: 지원 안 하는 환경(여기: 리눅스)에서는 켜지지 않고, 지원하는 척 하면 켜진다
+assert not dwmglass.supported() and not w.glass_ok and not w.glass.get()
+w2 = SynthWindow(root, 1.0, glass=True)
+root.update()
+assert not w2.glass.get()  # 지원 안 하면 요청해도 꺼진 채
+w2.close()
+b = glass_body(10, 10, 9.0)
+assert b.getpixel((0, 0))[3] == round(255 * GLASS_MAX) and b.getpixel((0, 0))[:3] == (20, 24, 29)
+assert glass_body(10, 10, 0.0).getpixel((0, 0))[3] == 0
+dwmglass.supported = lambda: True
+dwmglass.enable = lambda _w: True
+dwmglass.disable = lambda _w: None
+saved = []
+w3 = SynthWindow(root, 1.0, alpha=0.93, glass=True, glass_level=0.3, on_glass=lambda on, lv: saved.append((on, lv)))
+root.update()
+assert w3.glass.get() and w3.glass_ok
+assert str(w3.cv.cget("bg")) == "#000000"  # 검정 = 유리로 비치는 바탕
+w3._slide(type("E", (), {"x": w3._slider[1]})())  # 슬라이더 맨 오른쪽: 상한까지만
+assert w3.glass_level.get() == GLASS_MAX and saved[-1] == (True, GLASS_MAX), saved
+assert w3.alpha.get() == 0.93  # 일반 창 알파는 그대로
+assert float(w3.win.attributes("-alpha")) == 1.0  # 유리 효과 중에는 창 전체 알파를 안 쓴다
+w3._toggle_glass()  # 끄면 원래 색 · 알파 방식으로 돌아간다
+root.update()
+assert not w3.glass.get() and saved[-1][0] is False and str(w3.cv.cget("bg")) != "#000000"
+assert abs(float(w3.win.attributes("-alpha")) - 0.93) < 0.01
+w3.close()
+print("synth glass ok")
 w.close()
 assert not w.alive()
 print("ok")
