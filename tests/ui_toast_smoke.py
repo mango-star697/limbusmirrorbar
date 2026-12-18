@@ -40,5 +40,24 @@ app._startup_update_check(); time.sleep(0.3); assert app.out_q.empty()
 app.settings.startup_update_check = False
 updater.check_latest = lambda *a, **k: Info()
 app._startup_update_check(); time.sleep(0.3); assert app.out_q.empty()
+# 5) 자동 받기: 켜져 있으면 update_auto, 같은 버전은 한 번만, 끄면 일반 알림
+app.settings.startup_update_check = True
+app.settings.auto_update = True
+app.settings.auto_update_tag = ""
+updater.check_latest = lambda *a, **k: Info()
+app._startup_update_check(); time.sleep(0.3)
+m = app.out_q.get_nowait(); assert m.kind == "update_auto", m.kind
+app.settings.auto_update_tag = "v9.9.9"  # 이미 시도한 버전
+app._startup_update_check(); time.sleep(0.3)
+m = app.out_q.get_nowait(); assert m.kind == "update_notice", m.kind
+app.settings.auto_update = False
+app.settings.auto_update_tag = ""
+app._startup_update_check(); time.sleep(0.3)
+m = app.out_q.get_nowait(); assert m.kind == "update_notice", m.kind
+# 체크박스: 켜면 저장되고 시도 기록이 지워진다
+app.settings.auto_update_tag = "v1.0.0"
+app.auto_update_var.set(True); app._on_auto_update()
+assert app.settings.auto_update is True and app.settings.auto_update_tag == ""
+app.auto_update_var.set(False); app._on_auto_update(); assert app.settings.auto_update is False
 print("toast ok")
 app.root.destroy()

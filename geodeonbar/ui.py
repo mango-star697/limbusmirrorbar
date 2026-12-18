@@ -404,9 +404,17 @@ class App:
         )
         chk2.grid(row=3, column=0, columnspan=2, sticky="w", pady=(4, 0))
         self.auto_schema_chk = chk2
+        self.auto_update_var = tk.BooleanVar(value=bool(self.settings.auto_update))
+        chk3 = Check(
+            t, text="켤 때 개선된 거던바가 있으면 자동으로 받아서 바꾸기", variable=self.auto_update_var, command=self._on_auto_update,
+            bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
+            highlightthickness=0, bd=0, anchor="w", cursor="hand2",
+        )
+        chk3.grid(row=4, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        self.auto_update_chk = chk3
         self.ui_var = tk.DoubleVar(value=self.settings.ui_scale)
         self.ui_row = SliderRow(t, "글자 크기", self.ui_var, 0.9, 2.6, lambda v: f"{v:.1f}x", on_release=self._on_ui_scale)
-        self.ui_row.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(12, 0))
+        self.ui_row.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(12, 0))
 
     def _on_tab(self, key: str) -> None:
         for k, fr in self._tab_frames.items():
@@ -509,6 +517,12 @@ class App:
     def _on_auto_schema(self) -> None:
         self.settings.auto_schema = bool(self.auto_schema_var.get())
         self.worker.auto_schema = self.settings.auto_schema
+        self.settings.save()
+
+    def _on_auto_update(self) -> None:
+        self.settings.auto_update = bool(self.auto_update_var.get())
+        if self.settings.auto_update:
+            self.settings.auto_update_tag = ""  # 새로 켜면 지금 나온 버전부터 다시 시도한다
         self.settings.save()
 
     def _on_auto_new_run(self) -> None:
@@ -742,7 +756,8 @@ class App:
 
     def _startup_update_check(self) -> None:
         """켤 때 한 번 조용히 확인한다. 새 버전이 있을 때만 알리고, 없거나 실패하면 아무 말도 하지 않는다."""
-        if not getattr(self.settings, "startup_update_check", True) or updater.can_self_update():
+        auto = bool(getattr(self.settings, "auto_update", False))
+        if not (auto or getattr(self.settings, "startup_update_check", True)) or updater.can_self_update():
             return
 
         def job():
@@ -750,7 +765,12 @@ class App:
                 info = updater.check_latest()
             except Exception:  # noqa: BLE001  (인터넷 없음 등은 조용히 넘어간다)
                 return
-            if info is not None:
+            if info is None:
+                return
+            # 자동 받기: 같은 버전은 한 번만 시도한다 (바꾸기가 실패해도 켤 때마다 재시작을 반복하지 않도록)
+            if auto and info.tag != getattr(self.settings, "auto_update_tag", ""):
+                self._post("update_auto", payload=info)
+            else:
                 self._post("update_notice", payload=info)
 
         threading.Thread(target=job, daemon=True, name="startup-update-check").start()
@@ -945,15 +965,26 @@ class App:
             self._on_schema_cards(*msg.payload)
         elif msg.kind == "update_notice":
             self._show_update_toast(msg.payload)
+        elif msg.kind == "update_auto":
+            self.settings.auto_update_tag = msg.payload.tag
+            self.settings.save()
+            self._auto_applying = True
+            self._update_download(msg.payload)
         elif msg.kind == "update_failed":
             self.info_var.set("받지 못했어요")
-            messagebox.showerror("개선된 거던바", msg.text)
+            if getattr(self, "_auto_applying", False):
+                self._auto_applying = False  # 자동 받기는 조용히 실패하고, 도구 탭에서 직접 받을 수 있다
+                self.info_var.set(f"자동으로 받지 못했어요 ({msg.text.splitlines()[0]}). 도구 탭에서 직접 받아 보세요")
+            else:
+                messagebox.showerror("개선된 거던바", msg.text)
         elif msg.kind == "update_ready":
             info, (src, work) = msg.payload
-            messagebox.showinfo(
-                "개선된 거던바",
-                f"개선된 거던바 {info.tag} 받기와 해시 확인을 마쳤어요.\n확인을 누르면 잠깐 꺼졌다가 새 거던바로 바뀌어 다시 켜져요.",
-            )
+            if not getattr(self, "_auto_applying", False):
+                messagebox.showinfo(
+                    "개선된 거던바",
+                    f"개선된 거던바 {info.tag} 받기와 해시 확인을 마쳤어요.\n확인을 누르면 잠깐 꺼졌다가 새 거던바로 바뀌어 다시 켜져요.",
+                )
+            self._auto_applying = False
             try:
                 updater.apply_and_restart(src, work)
             except Exception as e:  # noqa: BLE001
