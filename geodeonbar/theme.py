@@ -227,6 +227,70 @@ class LimButton(tk.Button):
         self._render()
 
 
+class IconTextButton(tk.Canvas):
+    """아이콘 + 글자 버튼 (제목 줄의 '기프트 도감'). 면은 LimButton 과 같은 에셋, 아이콘은 에셋 그림을 비율 그대로 줄여 쓴다.
+    아이콘 16~18 · 글자와 간격 6 · 9-slice 없음 (GPT 에셋 가이드). 마우스를 올리면 밝아지고, 누르면 눌린 면."""
+
+    R = 8
+    GAP = 6
+
+    def __init__(self, master, text: str, command, icon: str, font):
+        super().__init__(master, bg=_bg_of(master), highlightthickness=0, bd=0, cursor="hand2", takefocus=1)
+        self.text, self.command, self.icon, self.font = text, command, icon, font
+        self._hot = self._press = False
+        self._photo = None
+        self._isize = 18
+        self._pad = (12, 6)
+        self.bind("<Enter>", lambda _e: self._set(hover=True), add="+")
+        self.bind("<Leave>", lambda _e: self._set(hover=False, press=False), add="+")
+        self.bind("<ButtonPress-1>", lambda _e: self._set(press=True), add="+")
+        self.bind("<ButtonRelease-1>", self._release, add="+")
+        self.bind("<space>", lambda _e: self.invoke(), add="+")
+        self.bind("<Return>", lambda _e: self.invoke(), add="+")
+        self.set_font(font)
+
+    def set_font(self, font) -> None:
+        self.font = font
+        ls = font.metrics("linespace")
+        self._isize = max(16, min(18, round(ls * 0.95)))
+        tw = font.measure(self.text)
+        px, py = self._pad
+        self._bw = px + self._isize + self.GAP + tw + px
+        self._bh = max(ls, self._isize) + 2 * py
+        self.configure(width=self._bw, height=self._bh)
+        self._draw()
+
+    def invoke(self) -> None:
+        self.command()
+
+    def _set(self, hover=None, press=None) -> None:
+        if hover is not None:
+            self._hot = hover
+        if press is not None:
+            self._press = press
+        self._draw()
+
+    def _release(self, e) -> None:
+        was = self._press
+        self._set(press=False)
+        if was and 0 <= e.x <= self._bw and 0 <= e.y <= self._bh:
+            self.command()
+
+    def _draw(self) -> None:
+        from PIL import ImageTk
+
+        from . import glassskin as GS
+
+        self.delete("all")
+        state = "pressed" if self._press else ("hover" if self._hot else "idle")
+        self._photo = ImageTk.PhotoImage(GS.button_skin(self._bw, self._bh, "normal", state, self.R, None))
+        self.create_image(0, 0, anchor="nw", image=self._photo)
+        px = self._pad[0]
+        self._icon_photo = ImageTk.PhotoImage(GS.icon_image(self.icon, self._isize, GOLD))
+        self.create_image(px, self._bh // 2, anchor="w", image=self._icon_photo)
+        self.create_text(px + self._isize + self.GAP, self._bh // 2, text=self.text, anchor="w", fill=TEXT, font=self.font)
+
+
 class IconButton(LimButton):
     """글자 대신 ▶ ⏸ ■ ↺ 그림이 들어가는 버튼. 마우스를 올리면 설명이 뜬다."""
 
@@ -324,7 +388,7 @@ class Header(tk.Canvas):
     def refresh(self, title_font, small_font, min_width: int) -> None:
         self.title_font, self.small_font, self.min_width = title_font, small_font, min_width
         if self._btn is not None:
-            self._btn.configure(font=small_font, padx=10, pady=2)
+            self._btn.set_font(small_font)
         h = int(title_font.metrics("linespace") * 1.3) + 4
         self.configure(height=h, width=min_width)
         self.redraw()
