@@ -47,6 +47,7 @@ class RouteView:
         self.on_close, self.on_save_deck = on_close, on_save_deck
         self.which = which
         self.icons = IconCache(repo, max(20, round(26 * scale)))
+        self.big_icons = IconCache(repo, max(34, round(40 * scale)))  # 기프트 고르는 칸은 그림을 크게
         self.gifts: Dict[str, object] = {}
         for p in repo.packs:
             for g in p.gifts:
@@ -81,15 +82,15 @@ class RouteView:
         body.grid(row=2, column=0, sticky="nsew")
         body.columnconfigure(0, weight=1)
         body.rowconfigure(0, weight=1)
-        self.canvas = tk.Canvas(body, bg=BG, highlightthickness=0, width=max(300, w0 - 60), height=max(300, h0 - 240))
+        self.canvas = tk.Canvas(body, bg=BG, highlightthickness=0, width=200, height=200)  # 실제 크기는 창 크기에 맞춰 늘어난다
         sb = ttk.Scrollbar(body, orient="vertical", command=self.canvas.yview)
         self.canvas.configure(yscrollcommand=sb.set)
         self.canvas.grid(row=0, column=0, sticky="nsew")
         sb.grid(row=0, column=1, sticky="ns")
         self.inner = tk.Frame(self.canvas, bg=BG)
         self._win = self.canvas.create_window((0, 0), window=self.inner, anchor="nw")
-        self.inner.bind("<Configure>", lambda _e: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
-        self.canvas.bind("<Configure>", lambda e: self.canvas.itemconfigure(self._win, width=e.width))
+        self.inner.bind("<Configure>", self._sync_scroll)
+        self.canvas.bind("<Configure>", lambda e: (self.canvas.itemconfigure(self._win, width=e.width), self._sync_scroll()))
         parent.bind_all("<MouseWheel>", self._wheel, add="+")
 
         foot = ttk.Frame(view, padding=(12, 8, 12, 12))
@@ -101,6 +102,7 @@ class RouteView:
 
         self._refresh_combo()
         self.render()
+        parent.geometry(f"{w0}x{h0}")  # 메인 화면과 같은 크기로 고정 (보는 동안 창이 쪼그라들거나 커지지 않게)
 
     # ---------- 공통 ----------
     def alive(self) -> bool:
@@ -109,9 +111,35 @@ class RouteView:
         except tk.TclError:
             return False
 
+    def _sync_scroll(self, _e=None) -> None:
+        """내용이 창보다 짧으면 맨 위에 붙여 두고 스크롤하지 못하게 한다 (빈 칸이 위에 생기지 않게)."""
+        try:
+            bb = self.canvas.bbox("all")
+            if not bb:
+                return
+            ch = max(self.canvas.winfo_height(), 1)
+            self.canvas.configure(scrollregion=(0, 0, bb[2], max(bb[3], ch)))
+            if bb[3] <= ch:
+                self.canvas.yview_moveto(0)
+        except tk.TclError:
+            pass
+
     def _wheel(self, e) -> None:
-        if self.alive():
-            self.canvas.yview_scroll(-1 if e.delta > 0 else 1, "units")
+        if not self.alive():
+            return
+        wd = e.widget
+        try:
+            wc = wd.winfo_class() if hasattr(wd, "winfo_class") else ""
+            if wc in ("Listbox", "TCombobox", "ComboboxPopdown") or "popdown" in str(wd):
+                return  # 콤보박스 목록을 굴릴 때 뒤 화면까지 같이 내려가지 않게
+        except tk.TclError:
+            pass
+        try:
+            bb = self.canvas.bbox("all")
+            if bb and bb[3] > self.canvas.winfo_height():
+                self.canvas.yview_scroll(-1 if e.delta > 0 else 1, "units")
+        except tk.TclError:
+            pass
 
     def close(self) -> None:
         try:
@@ -120,6 +148,10 @@ class RouteView:
             pass
         self.view.destroy()
         self.controls.grid()
+        try:
+            self.parent.geometry("")  # 메인 화면은 다시 내용에 맞춰 자동 크기로
+        except tk.TclError:
+            pass
         if self.on_close:
             self.on_close()
 
@@ -217,21 +249,48 @@ class RouteView:
         if editable and self._bless_edit:
             ed = tk.Frame(box, bg=PANEL)
             ed.pack(fill="x", padx=8, pady=(0, 8))
-            vars_ = []
-            cur = list(levels) + [0] * 10
-            for i, nm in enumerate(BL.NAMES):
-                v = tk.StringVar(value=["-", "+", "++"][min(max(int(cur[i]), 0), 2)])
-                vars_.append(v)
-                tk.Label(ed, text=nm, bg=PANEL, fg=TEXT, anchor="w").grid(row=i // 2, column=(i % 2) * 2, sticky="w", padx=(0, 6), pady=1)
-                ttk.Combobox(ed, textvariable=v, values=["-", "+", "++"], width=3, state="readonly").grid(
-                    row=i // 2, column=(i % 2) * 2 + 1, padx=(0, 14), pady=1)
+            lv = (list(levels) + [0] * 10)[:10]
+            lv = [min(max(int(x), 0), 2) for x in lv]
+            words = ["노강", "1강", "2강"]
+            colors = [MUTED, TEXT, GOLD]
+            btns: List[LimButton] = []
+
+            def paint(i: int) -> None:
+                btns[i].configure(text=f"{BL.NAMES[i]}   {words[lv[i]]}", fg=colors[lv[i]])
+
+            def cycle(i: int) -> None:
+                lv[i] = (lv[i] + 1) % 3  # 노강 -> 1강 -> 2강 -> 노강
+                paint(i)
+
+            def setall(n: int) -> None:
+                for i in range(10):
+                    lv[i] = n
+                    paint(i)
+
+            top = tk.Frame(ed, bg=PANEL)
+            top.pack(fill="x", pady=(0, 6))
+            for c in range(3):
+                top.columnconfigure(c, weight=1, uniform="a")
+            LimButton(top, "전체 노강", lambda: setall(0)).grid(row=0, column=0, sticky="ew", padx=(0, 3))
+            LimButton(top, "전체 +", lambda: setall(1)).grid(row=0, column=1, sticky="ew", padx=3)
+            LimButton(top, "전체 ++", lambda: setall(2)).grid(row=0, column=2, sticky="ew", padx=(3, 0))
+            grid = tk.Frame(ed, bg=PANEL)
+            grid.pack(fill="x")
+            grid.columnconfigure(0, weight=1, uniform="g")
+            grid.columnconfigure(1, weight=1, uniform="g")
+            for i in range(10):
+                b = LimButton(grid, "", lambda i=i: cycle(i))
+                b.grid(row=i // 2, column=i % 2, sticky="ew", padx=2, pady=2)
+                btns.append(b)
+                paint(i)
+            tk.Label(ed, text="가호를 누를 때마다 노강 → 1강 → 2강 순서로 바뀌어요", bg=PANEL, fg=MUTED, anchor="w").pack(fill="x", pady=(4, 0))
 
             def save() -> None:
-                self.routes.set_run_blessings([["-", "+", "++"].index(v.get()) for v in vars_])
+                self.routes.set_run_blessings(list(lv))
                 self._bless_edit = False
                 self.render()
 
-            LimButton(ed, "저장", save, accent=True).grid(row=6, column=0, columnspan=4, sticky="ew", pady=(8, 0))
+            LimButton(ed, "저장", save, accent=True).pack(fill="x", pady=(8, 0))
 
     def _toggle_bless(self) -> None:
         self._bless_edit = not self._bless_edit
@@ -303,8 +362,6 @@ class RouteView:
         if floor:
             extra.append(fmt_seconds(seconds))
         tk.Label(f, text="  ".join(extra), bg=bg, fg=MUTED).grid(row=0, column=2, padx=8, pady=(5, 0), sticky="e")
-        if blessing:
-            tk.Label(f, text=f"가호 · {blessing}", bg=bg, fg=GOLD, anchor="w").grid(row=1, column=0, columnspan=3, sticky="w", padx=8)
         strip = tk.Frame(f, bg=bg)
         strip.grid(row=2, column=0, columnspan=3, sticky="w", padx=8, pady=(2, 5))
         if ids:
@@ -329,6 +386,17 @@ class RouteView:
             pass
 
     # ---------- 편집 ----------
+    def _packs_for(self, floor: int) -> list:
+        """그 층에 나오는 팩만 (1~4층은 그 층, 5~10층은 5~10층, 11층 이후는 11층 이후). 데이터에 층 정보가 없으면 전부."""
+        if floor <= 4:
+            ok = lambda f: f == floor  # noqa: E731
+        elif floor <= 10:
+            ok = lambda f: 4 < f <= 10  # noqa: E731
+        else:
+            ok = lambda f: f > 10  # noqa: E731
+        found = [p for p in self.repo.packs if any(ok(f) for f in p.floors)]
+        return found or list(self.repo.packs)
+
     def _edit(self, floor: int) -> None:
         self.editing = None if self.editing == floor else floor
         self.render()
@@ -342,11 +410,12 @@ class RouteView:
         row = 0
         pack_var = tk.StringVar()
         time_var = tk.StringVar()
-        bless_var = tk.StringVar()
-        names = sorted({p.pack_name for p in self.repo.packs})
+        names = sorted({p.pack_name for p in self._packs_for(floor)}) if floor else []
         if floor:
             tk.Label(box, text="팩", bg=BG, fg=MUTED).grid(row=row, column=0, sticky="w", padx=8, pady=(8, 0))
             cur = r.current.get(floor)
+            if cur and cur.name and cur.name not in names:
+                names = sorted([*names, cur.name])  # 이미 기록된 팩은 목록에 남겨 둔다
             pack_var.set(cur.name if cur else "")
             cb = ttk.Combobox(box, textvariable=pack_var, values=["(없음)", *names])
             cb.grid(row=row, column=1, sticky="ew", padx=8, pady=(8, 0))
@@ -358,11 +427,6 @@ class RouteView:
             tk.Entry(box, textvariable=time_var, bg=PANEL2, fg=TEXT, insertbackground=GOLD, relief="flat", highlightthickness=1,
                      highlightbackground=TAN, highlightcolor=GOLD).grid(row=row, column=1, sticky="ew", padx=8, pady=(6, 0), ipady=3)
             row += 1
-            tk.Label(box, text="가호", bg=BG, fg=MUTED).grid(row=row, column=0, sticky="w", padx=8, pady=(6, 0))
-            bless_var.set(r.blessings.get(floor, ""))
-            tk.Entry(box, textvariable=bless_var, bg=PANEL2, fg=TEXT, insertbackground=GOLD, relief="flat", highlightthickness=1,
-                     highlightbackground=TAN, highlightcolor=GOLD).grid(row=row, column=1, sticky="ew", padx=8, pady=(6, 0), ipady=3)
-            row += 1
         # 먹은 기프트
         draft: List[str] = list(r.gifts.get(floor, []))
         tk.Label(box, text="먹은 기프트 (눌러서 빼기)", bg=BG, fg=MUTED).grid(row=row, column=0, columnspan=2, sticky="w", padx=8, pady=(8, 0))
@@ -372,9 +436,9 @@ class RouteView:
         row += 1
         unk_frame = tk.Frame(box, bg=BG)
         search_var = tk.StringVar()
-        results = tk.Listbox(box, height=5, bg=PANEL, fg=TEXT, selectbackground=GOLD, selectforeground="#101010",
-                             activestyle="none", relief="flat", highlightthickness=1, highlightbackground=EDGE, exportselection=False)
-        match_ids: List[str] = []
+        src_names = names or sorted({p.pack_name for p in self.repo.packs})
+        src_var = tk.StringVar(value=pack_var.get() if pack_var.get() in src_names else "")
+        pick_grid = tk.Frame(box, bg=BG)
 
         def redraw_strip() -> None:
             for w in strip.winfo_children():
@@ -388,6 +452,7 @@ class RouteView:
                 u = tk.Frame(unk_frame, bg=BG)
                 u.pack(anchor="w")
                 self._strip(u, unk, BG, on_click=add)
+            show()
 
         def remove(gid: str) -> None:
             if gid in draft:
@@ -399,39 +464,69 @@ class RouteView:
                 draft.append(gid)
             redraw_strip()
 
-        def search(*_a) -> None:
-            q = "".join(search_var.get().split()).lower()
-            results.delete(0, "end")
-            match_ids.clear()
-            if not q:
-                return
-            for gid, g in self.gifts.items():
-                nm = "".join(g.name.split()).lower()
-                if q in nm and gid not in draft:
-                    match_ids.append(gid)
-                    results.insert("end", g.name)
-                    if len(match_ids) >= 30:
-                        break
+        def gifts_of(pack_name: str) -> list:
+            out, seen = [], set()
+            for pk in self.repo.packs:
+                if pk.pack_name == pack_name:
+                    for g in pk.gifts:
+                        if g.id not in seen:
+                            seen.add(g.id)
+                            out.append(g)
+            return out
 
-        def pick(_e=None) -> None:
-            sel = results.curselection()
-            if sel:
-                add(match_ids[sel[0]])
-                search()
+        def show(*_a) -> None:
+            """그림으로 고르는 칸. 이름을 치면 찾은 기프트, 아니면 고른 팩의 기프트를 보여준다."""
+            for w in pick_grid.winfo_children():
+                w.destroy()
+            q = "".join(search_var.get().split()).lower()
+            if floor:  # 팩마다 나오는 기프트가 정해져 있으니, 이 층에 고른 팩의 기프트만 보여준다
+                pool = gifts_of(pack_var.get().strip())
+            else:
+                pool = gifts_of(src_var.get()) if not q else list(self.gifts.values())
+            items = [g for g in pool if not q or q in "".join(g.name.split()).lower()]
+            items = [g for g in items if g.id not in draft][:30]
+            if not items:
+                if floor and not pool:
+                    msg = "위에서 이 층의 팩을 먼저 고르면 그 팩의 기프트가 나와요"
+                else:
+                    msg = "찾은 기프트가 없어요" if q else "고를 수 있는 기프트가 없어요"
+                tk.Label(pick_grid, text=msg, bg=BG, fg=MUTED).grid(row=0, column=0, sticky="w")
+                return
+            cols = 5
+            for k, g in enumerate(items):
+                cell = tk.Frame(pick_grid, bg=BG, cursor="hand2")
+                cell.grid(row=k // cols, column=k % cols, padx=2, pady=3, sticky="n")
+                ph = self.big_icons.get(g)
+                if ph is not None:
+                    im = tk.Label(cell, image=ph, bg=BG, bd=0)
+                    im.image = ph  # type: ignore[attr-defined]
+                    im.pack()
+                nm = tk.Label(cell, text=g.name, bg=BG, fg=TEXT, wraplength=max(64, self.big_icons.size + 28), justify="center",
+                              font=("Malgun Gothic", 8))
+                nm.pack()
+                for w in (cell, nm, *( [im] if ph is not None else [] )):
+                    w.bind("<Button-1>", lambda _e, gid=g.id: add(gid))
 
         unk_frame.grid(row=row, column=0, columnspan=2, sticky="w", padx=8, pady=(4, 0))
         row += 1
-        tk.Label(box, text="기프트 이름으로 찾아서 넣기", bg=BG, fg=MUTED).grid(row=row, column=0, columnspan=2, sticky="w", padx=8, pady=(6, 0))
+        tk.Label(box, text=("이 팩에 나오는 기프트 (그림을 누르면 넣어요)" if floor else "기프트 고르기 (그림을 누르면 넣어요)"), bg=BG, fg=MUTED).grid(row=row, column=0, columnspan=2, sticky="w", padx=8, pady=(6, 0))
         row += 1
+        if not floor:  # 시작 관측은 어느 팩 기프트인지 정해져 있지 않으니 팩을 골라서 본다
+            tk.Label(box, text="팩에서 보기", bg=BG, fg=MUTED).grid(row=row, column=0, sticky="w", padx=8, pady=(4, 0))
+            src_cb = ttk.Combobox(box, textvariable=src_var, values=src_names, state="readonly")
+            src_cb.grid(row=row, column=1, sticky="ew", padx=8, pady=(4, 0))
+            src_cb.bind("<<ComboboxSelected>>", lambda _e: (search_var.set(""), show()))
+            row += 1
+        tk.Label(box, text="이름으로 찾기", bg=BG, fg=MUTED).grid(row=row, column=0, sticky="w", padx=8, pady=(4, 0))
         ent = tk.Entry(box, textvariable=search_var, bg=PANEL2, fg=TEXT, insertbackground=GOLD, relief="flat", highlightthickness=1,
                        highlightbackground=TAN, highlightcolor=GOLD)
-        ent.grid(row=row, column=0, columnspan=2, sticky="ew", padx=8, ipady=3)
-        search_var.trace_add("write", search)
+        ent.grid(row=row, column=1, sticky="ew", padx=8, ipady=3, pady=(4, 0))
+        search_var.trace_add("write", show)
         row += 1
-        results.grid(row=row, column=0, columnspan=2, sticky="ew", padx=8, pady=(4, 0))
-        results.bind("<Double-Button-1>", pick)
-        results.bind("<Return>", pick)
+        pick_grid.grid(row=row, column=0, columnspan=2, sticky="w", padx=8, pady=(6, 4))
         row += 1
+        if floor:
+            pack_var.trace_add("write", show)  # 위에서 팩을 바꾸면 그 팩의 기프트가 바로 보인다
         redraw_strip()
 
         note = tk.StringVar()
@@ -455,7 +550,6 @@ class RouteView:
                         return
                     if cur is None or cur.id != pk.pack_id:
                         r.set_floor_pack(floor, PackRef(pk.pack_id, pk.pack_name))
-                r.set_blessing(floor, bless_var.get()[:MAX_BLESSING])
                 if time_var.get().strip() != orig_time:  # 시간 칸을 건드렸을 때만 반영
                     r.set_floor_seconds(floor, secs)
                     if secs is not None and r.floor_seconds(0).get(floor) is None:
