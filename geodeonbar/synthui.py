@@ -247,7 +247,7 @@ class SynthWindow:
         self.fs = max(9, round(10 * s))
         win = tk.Toplevel(parent)
         self.win = win
-        win.title("합성 기프트 효과")
+        win.title("기프트 도감")
         apply_titlebar(win)
         win.configure(bg=WINDOW)
         win.geometry(f"{round(880 * s)}x{round(620 * s)}")
