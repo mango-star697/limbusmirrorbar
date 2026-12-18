@@ -17,6 +17,7 @@ from .synthdata import SYNTH
 from .synthfind import ALL, keywords, search
 from .theme import FONT, apply_titlebar
 
+ALPHA_MIN = 0.90  # 창 전체 투명도는 글자까지 옅어지므로 90% 아래로는 내리지 않는다
 ROMAN = {1: "Ⅰ", 2: "Ⅱ", 3: "Ⅲ", 4: "Ⅳ", 5: "Ⅴ"}
 
 # manifest.json (Glass Overlay) 색
@@ -223,7 +224,7 @@ class GlassList(tk.Canvas):
 
 class SynthWindow:
     def __init__(self, parent: tk.Misc, scale: float = 1.0, on_close: Optional[Callable[[], None]] = None,
-                 alpha: float = 0.88, topmost: bool = True, on_prefs: Optional[Callable[[float, bool], None]] = None):
+                 alpha: float = 0.93, topmost: bool = True, on_prefs: Optional[Callable[[float, bool], None]] = None):
         self.on_close, self.on_prefs = on_close, on_prefs
         self.rows = SYNTH
         self.shown: List[dict] = []
@@ -252,7 +253,7 @@ class SynthWindow:
         self.q = tk.StringVar()
         self.kw = tk.StringVar(value=ALL)
         self.count = tk.StringVar()
-        self.alpha = tk.DoubleVar(value=min(max(float(alpha), 0.4), 1.0))
+        self.alpha = tk.DoubleVar(value=min(max(float(alpha), ALPHA_MIN), 1.0))
         self.top = tk.BooleanVar(value=bool(topmost))
 
         self.entry = tk.Entry(cv, textvariable=self.q, bg=FIELD, fg=INK, insertbackground=ACCENT, relief="flat", bd=0,
@@ -262,6 +263,8 @@ class SynthWindow:
         self.entry.bind("<FocusOut>", lambda _e: self._focus_ring(False))
         self._ring = False
         self._sliding = False
+        self._manual = False  # 사용자가 직접 검색칸에 쳤으면 자동 검색을 멈춘다 (칸을 비우면 다시 켜진다)
+        self._auto_set = False
 
         self.lb = GlassList(cv, font, row_h=round(38 * s))
         self.w_lb = cv.create_window(0, 0, window=self.lb, anchor="nw")
@@ -284,7 +287,7 @@ class SynthWindow:
         self.txt.tag_configure("kwname", font=(FONT, self.fs, "bold"), foreground=TITLE)
         self.txt.configure(state="disabled")
 
-        self.q.trace_add("write", lambda *_: self.refresh())
+        self.q.trace_add("write", self._q_changed)
         cv.bind("<Configure>", lambda _e: self._layout())
         cv.bind("<ButtonPress-1>", self._canvas_click)
         win.update_idletasks()
@@ -292,6 +295,22 @@ class SynthWindow:
         self._apply(save=False)
         self.refresh()
         self.entry.focus_set()
+
+    def _q_changed(self, *_a) -> None:
+        if not self._auto_set:  # 사람이 친 글자
+            self._manual = bool(self.q.get().strip())
+        self.refresh()
+
+    def follow(self, name: str) -> bool:
+        """게임에서 먹은 기프트 이름으로 자동 검색한다. 사용자가 직접 검색 중이면 건드리지 않는다."""
+        if self._manual or not name or not self.alive():
+            return False
+        self._auto_set = True
+        try:
+            self.q.set(name)
+        finally:
+            self._auto_set = False
+        return True
 
     # ---------- 그리기 · 배치 ----------
     def _layout(self) -> None:
@@ -371,7 +390,7 @@ class SynthWindow:
         cv, px = self.cv, self.px
         cv.delete("slider")
         x1, x2, cy = self._slider
-        a = (self.alpha.get() - 0.4) / 0.6
+        a = (self.alpha.get() - ALPHA_MIN) / (1.0 - ALPHA_MIN)
         kx = x1 + (x2 - x1) * min(max(a, 0.0), 1.0)
         cv.create_image(round(x1), round(cy), anchor="w", image=px.nine("glass_slider_track", round(x2 - x1), 4), tags=("ctl", "slider"))
         if kx - x1 >= 4:
@@ -396,7 +415,7 @@ class SynthWindow:
     def _slide(self, e) -> None:
         x1, x2, _ = self._slider
         a = min(max((e.x - x1) / max(x2 - x1, 1), 0.0), 1.0)
-        self.alpha.set(round(0.4 + 0.6 * a, 2))
+        self.alpha.set(round(ALPHA_MIN + (1.0 - ALPHA_MIN) * a, 2))
         self._draw_slider()
         self._apply()
 
@@ -456,7 +475,7 @@ class SynthWindow:
         self._apply()
 
     def _apply(self, save: bool = True) -> None:
-        a = round(min(max(self.alpha.get(), 0.4), 1.0), 2)
+        a = round(min(max(self.alpha.get(), ALPHA_MIN), 1.0), 2)
         try:
             self.win.attributes("-alpha", a)
             self.win.attributes("-topmost", bool(self.top.get()))

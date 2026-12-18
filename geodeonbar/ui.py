@@ -529,6 +529,28 @@ class App:
         self._deck_win = DeckWindow(self.root, self._controls, self.repo, self.decks,
                                     float(self.settings.ui_scale), on_close=self._deck_closed)
 
+    def _gift_name_of(self, gid: str) -> str:
+        names = getattr(self, "_gift_names", None)
+        if names is None:
+            names = {}
+            for p in self.repo.packs:
+                for g in p.gifts:
+                    names.setdefault(g.id, g.name)
+            for g in getattr(self.repo, "general", []):
+                names.setdefault(g.id, g.name)
+            self._gift_names = names
+        return names.get(gid, "")
+
+    def _synth_follow(self, ids) -> None:
+        """합성 기프트 창이 열려 있으면, 방금 먹은(고른) 기프트 이름으로 자동 검색한다 (인식 로직은 건드리지 않는다)."""
+        win = getattr(self, "_synth_win", None)
+        if win is None or not win.alive():
+            return
+        for gid in reversed(sorted(ids)):
+            name = self._gift_name_of(gid)
+            if name and win.follow(name):
+                break
+
     def open_synth(self) -> None:
         """합성 E.G.O 기프트 조합식 · 효과 보기 (별도 창)."""
         from .synthui import SynthWindow
@@ -892,6 +914,8 @@ class App:
                 win = getattr(self, "_route_win", None)
                 if win is not None and win.alive():
                     win.refresh()
+                if msg.text in ("acquire", "startpick"):
+                    self._synth_follow(ids)
         elif msg.kind == "pack_select":
             self._on_pack_select(msg.payload, msg.geometry)
         elif msg.kind == "run_event":

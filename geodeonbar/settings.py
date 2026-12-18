@@ -19,7 +19,7 @@ class Settings:
     auto_schema: bool = True  # 고난 선택 화면이 뜨면 카드 수치를 자동으로 읽어 계산기에 넣기
     auto_new_run: bool = True  # 스톱워치가 멈추거나 탐사 완료 화면이 나오면 새 판을 자동으로 시작
     startup_update_check: bool = True  # 켤 때 새 버전이 있는지 한 번 확인
-    synth_alpha: float = 0.88  # 합성 기프트 효과 창 투명도 (유리창처럼 비침)
+    synth_alpha: float = 0.93  # 합성 기프트 효과 창 투명도 (유리창처럼 비침)
     synth_topmost: bool = True  # 합성 기프트 효과 창을 게임 위에 항상 띄우기
     interval: float = 1.2  # 캡처/인식 주기(초)
     window_titles: List[str] = field(default_factory=lambda: ["LimbusCompany", "Limbus Company"])
@@ -44,7 +44,7 @@ class Settings:
         s.ui_scale = min(max(float(s.ui_scale), 0.9), 2.6)
         s.overlay_side = s.overlay_side if s.overlay_side in ("left", "right") else "left"
         s.overlay_y = min(max(float(s.overlay_y), 0.0), 0.85)
-        s.synth_alpha = min(max(float(s.synth_alpha), 0.4), 1.0)
+        s.synth_alpha = min(max(float(s.synth_alpha), 0.9), 1.0)
         s.interval = min(max(float(s.interval), 0.5), 5.0)
         return s
 
