@@ -613,8 +613,7 @@ class SynthWindow:
             return
         r = self.shown[sel[0]]
         t.insert("end", f"{ROMAN.get(r['grade'], '')} {r['name']}\n", "title")
-        related = "" if r["related"].strip() in ("불명", "") else r["related"]  # '불명' 은 연관 환상체를 모른다는 위키 표기라 안 보여준다
-        meta = [x for x in (r["keyword"], f"{r['grade']}등급" if r["grade"] else "", related, r["limit"]) if x]
+        meta = [x for x in (r["keyword"], f"{r['grade']}등급" if r["grade"] else "") if x]  # 키워드와 등급만
         if meta:
             t.insert("end", "  ·  ".join(meta) + "\n", "meta")
         t.insert("end", "조합식\n", "head")
@@ -626,8 +625,5 @@ class SynthWindow:
             for name, desc in r["kw"]:
                 t.insert("end", name + "  ", "kwname")
                 t.insert("end", desc.replace("\n", "  ") + "\n")
-        if r["note"]:
-            t.insert("end", "해설\n", "head")
-            self._body(r["note"], "note")
         t.configure(state="disabled")
         t.yview_moveto(0)

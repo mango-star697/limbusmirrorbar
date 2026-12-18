@@ -1,6 +1,7 @@
 """합성 기프트 찾기 (화면 없이 쓰는 부분)."""
 from __future__ import annotations
 
+import unicodedata
 from typing import List
 
 from .synthdata import SYNTH
@@ -12,12 +13,34 @@ def _norm(s: str) -> str:
     return "".join(ch for ch in (s or "").lower() if not ch.isspace() and ch not in ".,:·-")
 
 
+_ROMAN = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5}
+
+
+def split_grades(text: str):
+    """검색어에서 등급 표기(IV, Ⅲ, 4등급 ...)만 떼어 낸다. -> (남은 글자, 등급 집합)"""
+    grades, rest = set(), []
+    for tok in (text or "").split():
+        t = unicodedata.normalize("NFKC", tok).lower().removesuffix("등급")  # Ⅳ -> iv
+        if t in _ROMAN:
+            grades.add(_ROMAN[t])
+        elif tok.endswith("등급") and t.isdigit() and 1 <= int(t) <= 5:
+            grades.add(int(t))
+        else:
+            rest.append(tok)
+    return " ".join(rest), grades
+
+
 def search(rows: List[dict], text: str, keyword: str = ALL) -> List[dict]:
-    """이름 · 재료 · 효과 · 한정 팩에서 글자가 들어 있는 합성 기프트만 (키워드 필터 포함)."""
+    """이름 · 재료 · 효과 · 한정 팩에서 글자가 들어 있는 합성 기프트만 (키워드 · 등급 필터 포함).
+
+    'IV', 'III', 'Ⅳ', '4등급' 처럼 등급만 적어도 그 등급 합성 기프트가 나온다."""
+    text, grades = split_grades(text)
     q = _norm(text)
     out = []
     for r in rows:
         if keyword != ALL and r["keyword"] != keyword:
+            continue
+        if grades and r["grade"] not in grades:
             continue
         if q:
             hay = _norm(" ".join([r["name"], r["limit"], "" if r["related"].strip() == "불명" else r["related"], " ".join(r["recipe"]), r["effect"]]))
