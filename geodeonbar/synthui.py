@@ -15,7 +15,7 @@ from PIL import Image, ImageTk
 from . import dwmglass
 from . import skinpng as SP
 from .synthdata import SYNTH
-from . import egoicons
+from . import egoicons, keywordicons
 from .synthfind import ALL, keywords, recipe_tokens, search
 from .theme import FONT, apply_titlebar
 
@@ -598,22 +598,23 @@ class SynthWindow:
             self.lb.selection_set(0)
         self.show()
 
-    def _icon(self, name: str, px: int) -> Optional[ImageTk.PhotoImage]:
-        """상세 글 안에 넣을 작은 그림 (원본 파일은 그대로, 보여 줄 때만 줄인다). 없으면 None."""
+    def _icon(self, name: str, px: int, keyword: Optional[str] = None) -> Optional[ImageTk.PhotoImage]:
+        """상세 글 안에 넣을 작은 그림 (원본 파일은 그대로, 보여 줄 때만 줄인다). 키워드 기프트는 우측 하단에 키워드 표시. 없으면 None."""
         key = (name, px)
         if key not in self._icons:
             ph = None
             try:
                 im = self.icon_of(name)
                 if im is not None:
-                    ph = ImageTk.PhotoImage(im.convert("RGBA").resize((px, px), Image.LANCZOS))
+                    small = im.convert("RGBA").resize((px, px), Image.LANCZOS)
+                    ph = ImageTk.PhotoImage(keywordicons.badge_for(small, keyword or keywordicons.keyword_of(name)))
             except Exception:  # noqa: BLE001
                 ph = None
             self._icons[key] = ph
         return self._icons[key]
 
-    def _put_icon(self, name: str, px: int) -> None:
-        ph = self._icon(name, px)
+    def _put_icon(self, name: str, px: int, keyword: Optional[str] = None) -> None:
+        ph = self._icon(name, px, keyword)
         if ph is not None:
             self.txt.image_create("end", image=ph, align="center", padx=3)
 
@@ -635,16 +636,17 @@ class SynthWindow:
             t.configure(state="disabled")
             return
         r = self.shown[sel[0]]
-        self._put_icon(r["name"], round(44 * self.s))
+        self._put_icon(r["name"], round(44 * self.s), r["keyword"])
         t.insert("end", f"{ROMAN.get(r['grade'], '')} {r['name']}\n", "title")
         meta = [x for x in (r["keyword"], f"{r['grade']}등급" if r["grade"] else "", r["limit"]) if x]  # 키워드 · 등급 · 한정 팩(팩 전용 에깊이 들어가는 조합)
         if meta:
             t.insert("end", "  ·  ".join(meta) + "\n", "meta")
         t.insert("end", "조합식\n", "head")
         if r["recipe"]:
+            kw_of = {x["name"]: x["keyword"] for x in self.rows}
             for kind, piece in recipe_tokens(r, self.rows):
                 if kind == "name":
-                    self._put_icon(piece, round(26 * self.s))
+                    self._put_icon(piece, round(26 * self.s), kw_of.get(piece))  # 재료가 합성 기프트면 그 키워드
                 t.insert("end", piece)
             t.insert("end", "\n")
         else:

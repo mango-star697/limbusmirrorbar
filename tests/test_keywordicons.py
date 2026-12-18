@@ -23,3 +23,10 @@ def test_badge_bottom_right_only_for_keyword_general_gifts():
     assert changed and all(x >= 20 and y >= 20 for x, y in changed)  # 바뀐 곳은 모두 우측 하단 네모 안
     assert K.with_badge(base, gid, "도착증") is base  # 범용은 그대로
     assert K.with_badge(base, "pack_abc", "지옥나비의 꿈") is base  # 팩 기프트는 건드리지 않음
+
+
+def test_badge_for_keyword_only():
+    base = Image.new("RGBA", (40, 40), (10, 10, 10, 255))
+    assert K.badge_for(base, None) is base
+    assert K.badge_for(base, "참격") is base  # 7키워드가 아니면 그림이 없어서 그대로
+    assert K.badge_for(base, "화상") is not base

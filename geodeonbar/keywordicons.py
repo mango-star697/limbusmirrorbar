@@ -43,12 +43,9 @@ def icon(keyword: str) -> Optional[Image.Image]:
     return _cache[keyword]
 
 
-def with_badge(img: Image.Image, gift_id: str, name: str) -> Image.Image:
-    """일반 기프트 그림에 키워드 그림을 우측 하단에 얹은 새 그림 (원본 img 는 바꾸지 않는다). 해당 없으면 img 그대로."""
-    if not _GENERAL_ID.fullmatch(gift_id):
-        return img
-    kw = keyword_of(name)
-    badge = icon(kw) if kw else None
+def badge_for(img: Image.Image, keyword: Optional[str]) -> Image.Image:
+    """키워드 그림을 우측 하단에 얹은 새 그림 (원본 img 는 바꾸지 않는다). 키워드가 없거나 7키워드가 아니면 img 그대로."""
+    badge = icon(keyword) if keyword else None
     if badge is None:
         return img
     out = img.convert("RGBA").copy()
@@ -56,3 +53,10 @@ def with_badge(img: Image.Image, gift_id: str, name: str) -> Image.Image:
     b = badge.resize((s, s), Image.LANCZOS)
     out.alpha_composite(b, (out.width - s, out.height - s))
     return out
+
+
+def with_badge(img: Image.Image, gift_id: str, name: str) -> Image.Image:
+    """일반 기프트 그림에 키워드 그림을 우측 하단에 얹은 새 그림. 일반 기프트가 아니거나 키워드가 없으면 img 그대로."""
+    if not _GENERAL_ID.fullmatch(gift_id):
+        return img
+    return badge_for(img, keyword_of(name))
