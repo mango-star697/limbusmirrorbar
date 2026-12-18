@@ -38,3 +38,6 @@
 - OCR: ML Kit → Windows 내장 OCR (Windows.Media.Ocr)
 - 오버레이: WindowManager → tkinter 투명 창 (클릭 투과)
 - 개선: 획득 팝업이 1프레임만 잡혀도 오버레이가 갱신되도록 수정
+
+### 참고
+- 해당 프로그램은 프로젝트 문과 상관없는 프로그램입니다.
