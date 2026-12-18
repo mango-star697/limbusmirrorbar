@@ -353,9 +353,14 @@ class Worker(threading.Thread):
                     if result.observed:
                         self.out_q.put(Msg("observed", payload=set(result.observed)))
                     action = tracker.step(result)
-                    if result.newly_acquired and result.gift_source:
-                        self.out_q.put(Msg("gifts", result.gift_source,
-                                           payload=(set(result.newly_acquired), tracker.state.floor)))
+                    for gid, im in (result.icons or {}).items():  # 일반 기프트 그림은 처음 볼 때 한 번 저장
+                        try:
+                            self.repo.save_user_icon(gid, im)
+                        except Exception:  # noqa: BLE001
+                            log.exception("기프트 그림 저장 실패")
+                    route_ids = set(result.newly_acquired) | set(result.route_gifts)
+                    if route_ids and result.gift_source:
+                        self.out_q.put(Msg("gifts", result.gift_source, payload=(route_ids, tracker.state.floor)))
                     self._post_pack_select(result, tracker, geometry)
                     if action is not None:
                         self._post("overlay", action=action, geometry=geometry)

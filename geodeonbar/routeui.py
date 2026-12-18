@@ -11,7 +11,7 @@ from tkinter import ttk
 from typing import Callable, Dict, List, Optional
 
 from .deckui import IconCache
-from .routes import MAX_BLESSING, MAX_FLOOR, PackRef, RouteLog, START_KEY
+from .routes import MAX_BLESSING, MAX_FLOOR, PICK_KEY, PackRef, RouteLog, START_KEY
 from .theme import BG, EDGE, GOLD, MUTED, PANEL, PANEL2, TAN, TEXT, LimButton, section
 from .widgets import fit_wrap
 
@@ -52,6 +52,8 @@ class RouteView:
         for p in repo.packs:
             for g in p.gifts:
                 self.gifts.setdefault(g.id, g)
+        for g in getattr(repo, "general", []):  # 일반 기프트도 이름·그림을 찾을 수 있게
+            self.gifts.setdefault(g.id, g)
         self.editing: Optional[int] = None
         self._bless_edit = False
 
@@ -203,17 +205,19 @@ class RouteView:
         secs = self.routes.floor_seconds(self.which)
         editable = self.which == 0
         packs, gifts = d["packs"], d["gifts"]
-        last = max([*packs.keys(), *(f for f in gifts if f), 10])
+        last = max([*packs.keys(), *(f for f in gifts if f > 0), 10])
         last = min(last, MAX_FLOOR)
         if not packs and not gifts and not d["unknown"]:
             self.msg.set("아직 기록이 없어요. 게임을 켜 두면 층마다 쌓여요." if editable else "비어 있는 기록이에요")
         else:
             self.msg.set("층 줄을 눌러서 고칠 수 있어요" if editable else "지난 판 기록은 보기만 할 수 있어요")
         self._bless_row(d.get("bl") or [])
-        self._party_row(d.get("party") or [], d.get("pnames") or [])
-        # 시작 관측
-        if gifts.get(START_KEY):
-            self._row(0, "시작", None, None, None, gifts[START_KEY], False, editable)
+        self._party_row(d.get("party") or [], d.get("pnames") or [], d.get("pm") or [])
+        # 시작 선택 / 기프트 관측 (층이 아니라 시작 전에 고르는 기프트)
+        if gifts.get(PICK_KEY) or (editable and self.editing == PICK_KEY):
+            self._row(PICK_KEY, "선택", None, None, None, gifts.get(PICK_KEY, []), False, editable)
+        if gifts.get(START_KEY) or (editable and self.editing == START_KEY):
+            self._row(0, "관측", None, None, None, gifts.get(START_KEY, []), False, editable)
         for f in range(1, last + 1):
             self._row(f, f"{f}층", packs.get(f), secs.get(f), d["blessings"].get(f), gifts.get(f, []), f in packs, editable)
         if d["unknown"]:
@@ -296,7 +300,7 @@ class RouteView:
         self._bless_edit = not self._bless_edit
         self.render()
 
-    def _party_row(self, names: List[str], pnames: Optional[List[str]] = None) -> None:
+    def _party_row(self, names: List[str], pnames: Optional[List[str]] = None, manual: Optional[List[int]] = None) -> None:
         """편성 화면에서 잘라 둔 인격 그림과 이름 (두 줄, 6칸씩). 이번 판은 그림을 눌러서 이름을 직접 고를 수 있다."""
         if not names:
             return
@@ -306,24 +310,41 @@ class RouteView:
         tk.Label(box, text=head, bg=PANEL, fg=GOLD, anchor="w").pack(fill="x", padx=8, pady=(6, 2))
         self._party_imgs = []
         pnames = (pnames or []) + [""] * 12
-        size = max(40, round(54 * self.scale))
+        size = max(34, round(46 * self.scale))
         grid = tk.Frame(box, bg=PANEL)
-        grid.pack(anchor="w", padx=8, pady=(0, 6))
+        grid.pack(fill="x", padx=6, pady=(0, 6))
+        for c in range(6):  # 6칸이 창 너비를 똑같이 나눠 쓰니, 이름이 길어도 옆 칸이 밀려나지 않는다
+            grid.columnconfigure(c, weight=1, uniform="party")
+        from . import identityimgs as II
+        from .identitynames import BASE
+
+        manual = manual or []
+        bound = (size + 20, size + 4)
         for i, n in enumerate(names[:12]):
-            try:
-                im = Image.open(self.routes.party_dir / n).convert("RGB")
-                im.thumbnail((size, size))
-                ph = ImageTk.PhotoImage(im)
-            except Exception:  # noqa: BLE001
+            im = None
+            if i in manual and pnames[i]:  # 직접 이름을 고른 칸은 보유 인격 목록의 그림으로
+                im = II.load(i, pnames[i])
+            if im is None:  # 기본은 편성 화면에서 잘라 둔 그림
+                try:
+                    im = Image.open(self.routes.party_dir / n).convert("RGB")
+                except Exception:  # noqa: BLE001
+                    im = II.load(i, BASE)  # 잘라 둔 그림이 없으면 LCB 수감자
+            if im is None:
                 continue
+            im = im.copy()
+            im.thumbnail(bound)
+            ph = ImageTk.PhotoImage(im)
             self._party_imgs.append(ph)
             cell = tk.Frame(grid, bg=PANEL)
-            cell.grid(row=i // 6, column=i % 6, padx=2, pady=2, sticky="n")
-            lb = tk.Label(cell, image=ph, bg=PANEL, bd=0, cursor="hand2" if self.which == 0 else "")
-            lb.pack()
-            nm = tk.Label(cell, text=pnames[i] or "", bg=PANEL, fg=TEXT if pnames[i] else MUTED, wraplength=size + 14,
-                          justify="center", font=("Malgun Gothic", 7))
-            nm.pack()
+            cell.grid(row=i // 6, column=i % 6, padx=1, pady=2, sticky="nsew")
+            holder = tk.Frame(cell, bg=PANEL, height=size + 4)  # 그림 높이가 달라도 이름 줄이 가지런하게
+            holder.pack(fill="x")
+            holder.pack_propagate(False)
+            lb = tk.Label(holder, image=ph, bg=PANEL, bd=0, cursor="hand2" if self.which == 0 else "")
+            lb.pack(anchor="s", expand=True)
+            nm = tk.Label(cell, text=pnames[i] or "", bg=PANEL, fg=TEXT if pnames[i] else MUTED, wraplength=size + 6,
+                          justify="center", anchor="n", font=("Malgun Gothic", 7))
+            nm.pack(fill="x")
             if self.which == 0:
                 lb.bind("<Button-1>", lambda e, i=i: self._pick_identity(i, e))
 
@@ -331,7 +352,6 @@ class RouteView:
         from . import identitynames as IN
 
         m = tk.Menu(self.view, tearoff=0, bg=PANEL, fg=TEXT, activebackground=GOLD, activeforeground="#101010")
-        m.add_command(label="(모름)", command=lambda: self._set_identity(slot, ""))
         for o in IN.options(slot):
             m.add_command(label=o, command=lambda o=o: self._set_identity(slot, o))
         try:
@@ -342,7 +362,7 @@ class RouteView:
     def _set_identity(self, slot: int, name: str) -> None:
         cur = list(self.routes.party_names) + [""] * 12
         cur[slot] = name
-        self.routes.set_party_names(cur[:12])
+        self.routes.set_party_names(cur[:12], manual=slot)
         self.render()
 
     def _row(self, floor: int, label: str, ref: Optional[PackRef], seconds: Optional[float], blessing: Optional[str],
@@ -356,10 +376,10 @@ class RouteView:
         bg = f.cget("bg")
         tk.Label(f, text=label, bg=bg, fg=GOLD if has_pack or ids else MUTED, width=4, anchor="w").grid(
             row=0, column=0, padx=(8, 4), pady=(5, 0), sticky="w")
-        name = ref.name if ref else ("-" if floor else "시작 기프트 관측")
-        tk.Label(f, text=name, bg=bg, fg=TEXT if ref or not floor else MUTED, anchor="w").grid(row=0, column=1, sticky="ew", pady=(5, 0))
+        name = ref.name if ref else ("-" if floor > 0 else ("시작 선택 기프트" if floor < 0 else "기프트 관측"))
+        tk.Label(f, text=name, bg=bg, fg=TEXT if ref or floor <= 0 else MUTED, anchor="w").grid(row=0, column=1, sticky="ew", pady=(5, 0))
         extra = []
-        if floor:
+        if floor > 0:
             extra.append(fmt_seconds(seconds))
         tk.Label(f, text="  ".join(extra), bg=bg, fg=MUTED).grid(row=0, column=2, padx=8, pady=(5, 0), sticky="e")
         strip = tk.Frame(f, bg=bg)
@@ -410,8 +430,8 @@ class RouteView:
         row = 0
         pack_var = tk.StringVar()
         time_var = tk.StringVar()
-        names = sorted({p.pack_name for p in self._packs_for(floor)}) if floor else []
-        if floor:
+        names = sorted({p.pack_name for p in self._packs_for(floor)}) if floor > 0 else []
+        if floor > 0:
             tk.Label(box, text="팩", bg=BG, fg=MUTED).grid(row=row, column=0, sticky="w", padx=8, pady=(8, 0))
             cur = r.current.get(floor)
             if cur and cur.name and cur.name not in names:
@@ -436,8 +456,9 @@ class RouteView:
         row += 1
         unk_frame = tk.Frame(box, bg=BG)
         search_var = tk.StringVar()
-        src_names = names or sorted({p.pack_name for p in self.repo.packs})
-        src_var = tk.StringVar(value=pack_var.get() if pack_var.get() in src_names else "")
+        GEN = "일반 기프트"
+        src_names = sorted({p.pack_name for p in self.repo.packs})
+        src_var = tk.StringVar(value="이 층의 팩" if floor > 0 else GEN)
         pick_grid = tk.Frame(box, bg=BG)
 
         def redraw_strip() -> None:
@@ -462,6 +483,10 @@ class RouteView:
         def add(gid: str) -> None:
             if gid not in draft and len(draft) < 40:
                 draft.append(gid)
+                if floor > 0 and not pack_var.get().strip():  # 팩 고유 기프트면 그 팩을 이 층의 팩으로 같이 채운다
+                    mine = [n for n in names if n in self.repo.gift_packs(gid)]
+                    if len(mine) == 1:
+                        pack_var.set(mine[0])
             redraw_strip()
 
         def gifts_of(pack_name: str) -> list:
@@ -474,25 +499,44 @@ class RouteView:
                             out.append(g)
             return out
 
+        PAGE = 20
+        page = {"n": 0}
+
         def show(*_a) -> None:
-            """그림으로 고르는 칸. 이름을 치면 찾은 기프트, 아니면 고른 팩의 기프트를 보여준다."""
+            """그림으로 고르는 칸. 이 층의 팩 기프트 / 일반 기프트 / 팩 고르기, 이름을 치면 이름으로 찾는다."""
             for w in pick_grid.winfo_children():
                 w.destroy()
             q = "".join(search_var.get().split()).lower()
-            if floor:  # 팩마다 나오는 기프트가 정해져 있으니, 이 층에 고른 팩의 기프트만 보여준다
+            mode = src_var.get()
+            if mode == GEN:
+                pool = list(self.repo.general)
+            elif floor > 0 and mode == "이 층의 팩":  # 팩마다 나오는 기프트가 정해져 있으니 이 층에 고른 팩의 기프트
                 pool = gifts_of(pack_var.get().strip())
             else:
-                pool = gifts_of(src_var.get()) if not q else list(self.gifts.values())
+                pool = gifts_of(mode)
+            if q:  # 이름으로 찾기는 지금 보는 목록 + 일반 기프트에서
+                extra = [g for g in self.repo.general if g not in pool] if mode != GEN else []
+                pool = [*pool, *extra]
             items = [g for g in pool if not q or q in "".join(g.name.split()).lower()]
-            items = [g for g in items if g.id not in draft][:30]
+            items = [g for g in items if g.id not in draft]
+            total = len(items)
+            pages = max((total + PAGE - 1) // PAGE, 1)
+            page["n"] = min(page["n"], pages - 1)
+            items = items[page["n"] * PAGE:(page["n"] + 1) * PAGE]
             if not items:
-                if floor and not pool:
+                if floor > 0 and mode == "이 층의 팩" and not q and not pool:
                     msg = "위에서 이 층의 팩을 먼저 고르면 그 팩의 기프트가 나와요"
                 else:
                     msg = "찾은 기프트가 없어요" if q else "고를 수 있는 기프트가 없어요"
                 tk.Label(pick_grid, text=msg, bg=BG, fg=MUTED).grid(row=0, column=0, sticky="w")
                 return
             cols = 5
+            if pages > 1:
+                nav = tk.Frame(pick_grid, bg=BG)
+                nav.grid(row=99, column=0, columnspan=cols, sticky="w", pady=(4, 0))
+                LimButton(nav, "◀", lambda: (page.__setitem__("n", (page["n"] - 1) % pages), show())).pack(side="left")
+                tk.Label(nav, text=f"{page['n'] + 1} / {pages}  (이름으로 찾으면 더 빨라요)", bg=BG, fg=MUTED).pack(side="left", padx=8)
+                LimButton(nav, "▶", lambda: (page.__setitem__("n", (page["n"] + 1) % pages), show())).pack(side="left")
             for k, g in enumerate(items):
                 cell = tk.Frame(pick_grid, bg=BG, cursor="hand2")
                 cell.grid(row=k // cols, column=k % cols, padx=2, pady=3, sticky="n")
@@ -509,30 +553,30 @@ class RouteView:
 
         unk_frame.grid(row=row, column=0, columnspan=2, sticky="w", padx=8, pady=(4, 0))
         row += 1
-        tk.Label(box, text=("이 팩에 나오는 기프트 (그림을 누르면 넣어요)" if floor else "기프트 고르기 (그림을 누르면 넣어요)"), bg=BG, fg=MUTED).grid(row=row, column=0, columnspan=2, sticky="w", padx=8, pady=(6, 0))
+        tk.Label(box, text="기프트 고르기 (그림을 누르면 넣어요)", bg=BG, fg=MUTED).grid(row=row, column=0, columnspan=2, sticky="w", padx=8, pady=(6, 0))
         row += 1
-        if not floor:  # 시작 관측은 어느 팩 기프트인지 정해져 있지 않으니 팩을 골라서 본다
-            tk.Label(box, text="팩에서 보기", bg=BG, fg=MUTED).grid(row=row, column=0, sticky="w", padx=8, pady=(4, 0))
-            src_cb = ttk.Combobox(box, textvariable=src_var, values=src_names, state="readonly")
-            src_cb.grid(row=row, column=1, sticky="ew", padx=8, pady=(4, 0))
-            src_cb.bind("<<ComboboxSelected>>", lambda _e: (search_var.set(""), show()))
-            row += 1
+        tk.Label(box, text="보기", bg=BG, fg=MUTED).grid(row=row, column=0, sticky="w", padx=8, pady=(4, 0))
+        src_values = (["이 층의 팩", GEN] if floor > 0 else [GEN, *src_names])
+        src_cb = ttk.Combobox(box, textvariable=src_var, values=src_values, state="readonly")
+        src_cb.grid(row=row, column=1, sticky="ew", padx=8, pady=(4, 0))
+        src_cb.bind("<<ComboboxSelected>>", lambda _e: (search_var.set(""), page.__setitem__("n", 0), show()))
+        row += 1
         tk.Label(box, text="이름으로 찾기", bg=BG, fg=MUTED).grid(row=row, column=0, sticky="w", padx=8, pady=(4, 0))
         ent = tk.Entry(box, textvariable=search_var, bg=PANEL2, fg=TEXT, insertbackground=GOLD, relief="flat", highlightthickness=1,
                        highlightbackground=TAN, highlightcolor=GOLD)
         ent.grid(row=row, column=1, sticky="ew", padx=8, ipady=3, pady=(4, 0))
-        search_var.trace_add("write", show)
+        search_var.trace_add("write", lambda *_a: (page.__setitem__("n", 0), show()))
         row += 1
         pick_grid.grid(row=row, column=0, columnspan=2, sticky="w", padx=8, pady=(6, 4))
         row += 1
-        if floor:
+        if floor > 0:
             pack_var.trace_add("write", show)  # 위에서 팩을 바꾸면 그 팩의 기프트가 바로 보인다
         redraw_strip()
 
         note = tk.StringVar()
 
         def commit() -> None:
-            if floor:
+            if floor > 0:
                 try:
                     secs = parse_seconds(time_var.get())
                 except ValueError:

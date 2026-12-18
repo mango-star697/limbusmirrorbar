@@ -47,7 +47,8 @@ class IconCache:
                 photo = ImageTk.PhotoImage(im)
         except Exception:  # noqa: BLE001
             photo = None
-        self._c[gift.id] = photo
+        if photo is not None or gift.icon:  # 그림 없는 일반 기프트는 기억하지 않는다 (나중에 저장되면 바로 보이게)
+            self._c[gift.id] = photo
         return photo
 
 
@@ -488,11 +489,8 @@ class DeckWindow:
         self.win.update_idletasks()
 
     def _gift_name(self, gift_id: str) -> str:
-        for p in self.repo.packs:
-            for g in p.gifts:
-                if g.id == gift_id:
-                    return g.name
-        return "알 수 없는 기프트"
+        g = self.repo.get_gift(gift_id)
+        return g.name if g is not None else "알 수 없는 기프트"
 
     def _clear_observed(self) -> None:
         if self.idx is not None:

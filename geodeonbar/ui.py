@@ -21,7 +21,7 @@ from .deckui import DeckWindow
 from .overlay_render import KEY, icon_size_for_height, render_overlay, render_reco_marks
 from .repository import PackRepository
 from .settings import Settings
-from .routes import RouteLog, START_KEY
+from .routes import PICK_KEY, RouteLog, START_KEY
 from .routeui import RouteView
 from .schemaui import SchemaView
 from .stopwatch import RunLog, StopwatchPanel
@@ -129,6 +129,8 @@ class App:
         self._hidden_by_follow = False
 
         self.routes = RouteLog(Path(settings.path).parent / "routes.json")
+        self.routes.owner_lookup = repo.gift_packs
+        repo.user_icon_dir = Path(settings.path).parent / "gifticons"  # 화면에서 잘라 둔 일반 기프트 그림
         self._build_controls()
 
         self.worker = Worker(repo, ocr_factory, grabber_factory, self.out_q, settings.interval, diag_dir)
@@ -862,7 +864,9 @@ class App:
             if msg.text == "acquire":
                 ok = self.routes.add_gifts(fl, ids)
             elif msg.text == "observe":
-                ok = self.routes.add_gifts(None, ids, start=True)
+                ok = self.routes.see_start_gifts(START_KEY, ids)
+            elif msg.text == "startpick":
+                ok = self.routes.see_start_gifts(PICK_KEY, ids)
             else:
                 ok = self.routes.note_owned(ids)
             if ok:

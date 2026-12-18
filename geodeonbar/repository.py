@@ -60,6 +60,11 @@ def levenshtein(a: str, b: str) -> int:
     return prev[len(b)]
 
 
+def general_id(num: int) -> str:
+    """일반 기프트 id: 게임 번호를 gift_ + 16진수 8자리로 (테마팩 기프트 id 와 겹치지 않는 작은 수)."""
+    return f"gift_{int(num):08x}"
+
+
 def _max_allowed(cand: str) -> int:
     return 1 if len(cand) <= 4 else 2
 
@@ -100,6 +105,9 @@ class PackRepository:
         self._icon_vectors: Optional[Tuple[List[Gift], np.ndarray, np.ndarray]] = None
         self._pack_cands: List[Tuple[Pack, List[str]]] = []
         self._gift_cands: List[Tuple[Gift, List[str]]] = []
+        self.general: List[Gift] = []  # 테마팩 고유가 아닌 일반 E.G.O 기프트 (이름만 있고 그림은 화면에서 읽을 때 저장)
+        self._general_cands: List[Tuple[Gift, List[str]]] = []
+        self.user_icon_dir: Optional[Path] = None  # 화면에서 잘라 저장한 일반 기프트 그림 폴더
         self.reload()
 
     # ---------- 로딩 ----------
@@ -108,6 +116,7 @@ class PackRepository:
         return self.data_dir / "packs.json"
 
     def reload(self) -> None:
+        self._gift_owner = None
         self._icon_cache.clear()
         self._icon_vectors = None
         try:
@@ -125,6 +134,11 @@ class PackRepository:
             for p in self.packs
             for g in p.gifts
         ]
+        from .generalgifts import GENERAL
+
+        taken = {c for _g, cs in self._gift_cands for c in cs}
+        self.general = [Gift(general_id(i), n) for i, n in GENERAL if normalize(n) not in taken]
+        self._general_cands = [(g, [normalize(g.name)]) for g in self.general if normalize(g.name)]
 
     def get_pack_by_id(self, pack_id: Optional[str]) -> Optional[Pack]:
         if pack_id is None:
@@ -174,7 +188,19 @@ class PackRepository:
 
     def load_gift_icon(self, gift: Gift) -> Optional[Image.Image]:
         if not gift.icon:
-            return None
+            key = "user:" + gift.id
+            if key in self._icon_cache and self._icon_cache[key] is not None:
+                return self._icon_cache[key]
+            p = self.user_icon_path(gift.id)
+            img = None
+            if p is not None and p.exists():
+                try:
+                    img = Image.open(p).convert("RGBA")
+                except OSError:
+                    img = None
+            if img is not None:
+                self._icon_cache[key] = img  # 그림이 아직 없는 기프트는 캐시하지 않는다 (나중에 저장되면 바로 보이게)
+            return img
         if gift.icon in self._icon_cache:
             return self._icon_cache[gift.icon]
         img: Optional[Image.Image] = None
@@ -211,27 +237,75 @@ class PackRepository:
                         best = pack
         return best
 
-    def match_gift_from_ocr(self, ocr_text: str) -> Optional[Gift]:
+    def match_gift_from_ocr(self, ocr_text: str, general: bool = False) -> Optional[Gift]:
+        """글자로 기프트를 찾는다. general=True 면 테마팩 고유 기프트를 먼저, 없으면 일반 기프트에서 찾는다."""
         norm_full = normalize(ocr_text)
         if len(norm_full) < 2:
             return None
         lines = [n for n in (normalize(l) for l in ocr_text.splitlines()) if len(n) >= 2]
 
-        best: Optional[Gift] = None
-        best_score = 10**9
-        for gift, cands in self._gift_cands:
-            for cand in cands:
-                if cand in norm_full:
-                    return gift
-                allowed = _max_allowed(cand)
-                for line in lines:
-                    if abs(len(line) - len(cand)) > allowed:
-                        continue
-                    dist = levenshtein(line, cand)
-                    if dist <= allowed and dist < best_score:
-                        best_score = dist
-                        best = gift
-        return best
+        for pool, is_general in ((self._gift_cands, False), (self._general_cands if general else [], True)):
+            best: Optional[Gift] = None
+            best_score = 10**9
+            for gift, cands in pool:
+                for cand in cands:
+                    if cand in norm_full and (not is_general or len(cand) >= 3 or cand in lines):
+                        return gift
+                    allowed = _max_allowed(cand)
+                    for line in lines:
+                        if abs(len(line) - len(cand)) > allowed:
+                            continue
+                        dist = levenshtein(line, cand)
+                        if dist <= allowed and dist < best_score:
+                            best_score = dist
+                            best = gift
+            if best is not None:
+                return best
+        return None
+
+    def gift_packs(self, gid: str) -> set:
+        """이 기프트가 나오는 팩의 id 와 이름 (팩 고유 기프트가 아니면 빈 집합)."""
+        if getattr(self, "_gift_owner", None) is None:
+            m: dict = {}
+            for pk in self.packs:
+                for g in pk.gifts:
+                    m.setdefault(g.id, set()).update({pk.pack_id, pk.pack_name})
+            self._gift_owner = m
+        return self._gift_owner.get(gid, set())
+
+    def get_gift(self, gift_id: str) -> Optional[Gift]:
+        for _p in self.packs:
+            for g in _p.gifts:
+                if g.id == gift_id:
+                    return g
+        return next((g for g in self.general if g.id == gift_id), None)
+
+    def is_general(self, gift_id: str) -> bool:
+        return any(g.id == gift_id for g in self.general)
+
+    # ---------- 일반 기프트 그림 (화면에서 잘라 저장) ----------
+    def user_icon_path(self, gift_id: str) -> Optional[Path]:
+        if self.user_icon_dir is None or not re.fullmatch(r"gift_[0-9a-f]{8}", gift_id):
+            return None
+        return self.user_icon_dir / f"{gift_id}.png"
+
+    def has_user_icon(self, gift_id: str) -> bool:
+        p = self.user_icon_path(gift_id)
+        return bool(p and p.exists())
+
+    def save_user_icon(self, gift_id: str, img: Image.Image) -> bool:
+        p = self.user_icon_path(gift_id)
+        if p is None or p.exists():
+            return False
+        try:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            im = img.convert("RGBA")
+            im.thumbnail((96, 96))
+            im.save(p)
+            self._icon_cache.pop("user:" + gift_id, None)
+            return True
+        except OSError:
+            return False
 
     # ---------- 아이콘 이미지 매칭 ----------
     @staticmethod

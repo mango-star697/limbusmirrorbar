@@ -660,3 +660,64 @@ class BlessingScreenTest(unittest.TestCase):
 
         self.assertTrue(BL.is_title("시지프 멸의 가호"))
         self.assertFalse(BL.is_title("E.G.O 기프트를 획득했습니다."))
+
+
+class GiftPanelTest(unittest.TestCase):
+    """기프트 관측 / 시작 선택 화면 (오른쪽 '선택한 E.G.O 기프트' 3칸) 과 일반 기프트."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.repo = PackRepository(ROOT / "LimbusOverlay")
+        cls.obs = Image.open(ROOT / "tests" / "fixtures" / "giftpanel_obs.jpg").convert("RGB")
+        cls.start = Image.open(ROOT / "tests" / "fixtures" / "giftpanel_start.jpg").convert("RGB")
+
+    def _analyzer(self, texts):
+        class A(ScreenAnalyzer):
+            def _recognize(inner, frame, rect, name, boost=False):  # noqa: N805
+                inner.trace[name] = texts.get(name, "")
+                return texts.get(name, "")
+
+            def _read_panel_gift(inner, frame, rect, key):  # noqa: N805
+                return inner.repo.match_gift_from_ocr(texts.get(key, ""), general=True)
+
+        return A(self.repo, None)
+
+    def test_general_gift_data(self):
+        self.assertGreater(len(self.repo.general), 300)
+        g = self.repo.match_gift_from_ocr("프레스티지 카드", general=True)
+        self.assertIsNotNone(g)
+        self.assertTrue(self.repo.is_general(g.id))
+        self.assertIsNone(self.repo.match_gift_from_ocr("프레스티지 카드"))  # 기본은 테마팩 고유 기프트만
+        pack = self.repo.match_gift_from_ocr("깨진 안경", general=True)
+        self.assertFalse(self.repo.is_general(pack.id))  # 테마팩 고유가 먼저
+
+    def test_observe_screen(self):
+        a = self._analyzer({"gp_obs_header": "선택한 E.G.O 기프트", "obs_title": "E.G.O 기프트 관측",
+                            "observe_name0": "프레스티지 카드", "observe_name1": "깨진 안경", "observe_name2": "슬픈 봉제인형"})
+        r = a.analyze_frame(self.obs)
+        self.assertEqual(r.gift_source, "observe")
+        self.assertEqual(len(r.observed), 3)
+        self.assertEqual(len(r.route_gifts), 1)  # 프레스티지 카드 = 일반 기프트
+        self.assertEqual(len(r.newly_acquired), 2)  # 나머지 둘은 테마팩 고유 기프트
+        gid = next(iter(r.route_gifts))
+        self.assertIn(gid, r.icons)
+        self.assertGreater(r.icons[gid].width, 60)
+        self.assertTrue(r.hot)
+
+    def test_start_pick_screen(self):
+        a = self._analyzer({"gp_start_header": "선택한 E.G.O 기프트",
+                            "start_pick_name0": "적색 지령", "start_pick_name1": "녹아내린 시계태엽", "start_pick_name2": "장엄"})
+        r = a.analyze_frame(self.start)
+        self.assertEqual(r.gift_source, "startpick")
+        self.assertEqual(len(r.route_gifts), 3)
+        self.assertFalse(r.newly_acquired)  # 오버레이 추적에는 안 넣는다
+        self.assertEqual(len(r.icons), 3)
+
+    def test_other_screens_untouched(self):
+        a = self._analyzer({})
+        self.assertIsNone(a._read_gift_panel(self.obs))
+        # 관측 화면 머리글이 시작 선택 자리에서도 읽히는 경우 제목으로 가른다
+        b = self._analyzer({"gp_obs_header": "선택한 기프트", "gp_start_header": "선택한 기프트", "obs_title": "E.G.O 기프트 관측"})
+        self.assertEqual(b._read_gift_panel(self.obs).gift_source, "observe")
+        c = self._analyzer({"gp_obs_header": "선택한 기프트", "gp_start_header": "선택한 기프트", "obs_title": ""})
+        self.assertEqual(c._read_gift_panel(self.start).gift_source, "startpick")

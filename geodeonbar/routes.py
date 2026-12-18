@@ -25,6 +25,7 @@ _GIFT_RE = re.compile(r"gift_[0-9a-f]{8}")
 _PARTY_RE = re.compile(r"party_[0-9]{10,}_[0-9]{2}\.png")
 MAX_BLESSING = 30
 START_KEY = 0  # gifts 의 0번 = 시작할 때 관측한 기프트
+PICK_KEY = -1  # gifts 의 -1번 = 시작 선택 화면에서 고른 기프트
 
 
 class RouteLog:
@@ -46,8 +47,10 @@ class RouteLog:
         self.ended = 0.0  # 탐사 완료 시각
         self.run_blessings: List[int] = []  # 시작 가호 10개의 단계 (0 없음 / 1 + / 2 ++), 없으면 []
         self.party_names: List[str] = []  # 인격 이름 12칸 (수감자 순서, 모르면 '')
+        self.party_manual: List[int] = []  # 이름을 직접 고른 칸 (이 칸은 목록 그림으로 보여주고, 자동으로 읽은 이름이 덮어쓰지 않는다)
         self.party: List[str] = []  # 이번 판 인격 그림 파일 이름 (최대 12, 편성 순서)
         self._first_seen: Dict[Tuple[str, int], float] = {}
+        self.owner_lookup = None  # 기프트 id -> 그 기프트가 나오는 팩 id/이름 집합 (화면 쪽에서 넣어 줌)
         self.load()
 
     # ---------- 저장 / 불러오기 ----------
@@ -69,7 +72,7 @@ class RouteLog:
     @staticmethod
     def _parse_detail(raw) -> dict:
         """times / gifts / blessings / unknown / end 를 검증해서 읽는다 (파일이 이상해도 앱이 죽지 않게)."""
-        out = {"times": {}, "gifts": {}, "blessings": {}, "unknown": [], "end": 0.0, "party": [], "pnames": [], "bl": []}
+        out = {"times": {}, "gifts": {}, "blessings": {}, "unknown": [], "end": 0.0, "party": [], "pnames": [], "pm": [], "bl": []}
         if not isinstance(raw, dict):
             return out
         for k, v in (raw.get("times") or {}).items():
@@ -85,7 +88,7 @@ class RouteLog:
                 f = int(k)
             except (TypeError, ValueError):
                 continue
-            if not 0 <= f <= MAX_FLOOR or not isinstance(v, list):
+            if not PICK_KEY <= f <= MAX_FLOOR or not isinstance(v, list):
                 continue
             ids = []
             for g in v[:40]:
@@ -107,6 +110,7 @@ class RouteLog:
         bl = raw.get("bl") or []
         out["bl"] = [min(max(int(v), 0), 2) for v in bl[:10] if isinstance(v, (int, float))] if len(bl) == 10 else []
         out["pnames"] = [str(x)[:60] for x in (raw.get("pnames") or [])[:12]]
+        out["pm"] = sorted({int(x) for x in (raw.get("pm") or [])[:12] if isinstance(x, int) and 0 <= x < 12})
         out["party"] = [str(x) for x in (raw.get("party") or [])[:12] if _PARTY_RE.fullmatch(str(x))]
         try:
             out["end"] = float(raw.get("end", 0) or 0)
@@ -123,6 +127,7 @@ class RouteLog:
             "end": self.ended,
             "party": list(self.party),
             "pnames": list(self.party_names) if any(self.party_names) else [],
+            "pm": list(self.party_manual) if any(self.party_names) else [],
             "bl": list(self.run_blessings),
         }
         return {k: v for k, v in d.items() if v}
@@ -131,7 +136,7 @@ class RouteLog:
         self.current, self.history = {}, []
         self.updated, self._stale_check = 0.0, False
         self.times, self.gifts, self.blessings, self.unknown, self.ended, self.party = {}, {}, {}, [], 0.0, []
-        self.party_names = []
+        self.party_names, self.party_manual = [], []
         self.run_blessings = []
         try:
             raw = json.loads(self.path.read_text(encoding="utf-8"))
@@ -141,7 +146,7 @@ class RouteLog:
             det = self._parse_detail(raw.get("detail"))
             self.times, self.gifts, self.blessings = det["times"], det["gifts"], det["blessings"]
             self.unknown, self.ended, self.party = det["unknown"], det["end"], det["party"]
-            self.party_names = det["pnames"]
+            self.party_names, self.party_manual = det["pnames"], det["pm"]
             self.run_blessings = det["bl"]
             for h in raw.get("history", [])[-MAX_HISTORY:]:
                 packs = self._parse(h.get("packs"))
@@ -153,7 +158,7 @@ class RouteLog:
             self.current, self.history = {}, []
             self.updated, self._stale_check = 0.0, False
             self.times, self.gifts, self.blessings, self.unknown, self.ended, self.party = {}, {}, {}, [], 0.0, []
-            self.party_names = []
+            self.party_names, self.party_manual = [], []
             self.run_blessings = []
 
     @staticmethod
@@ -217,6 +222,7 @@ class RouteLog:
             if floor not in self.times and not (fresh and floor > 1):
                 self.times[floor] = self._first_seen.get((pack_id, floor), time.time())
         if changed:
+            self.infer_unknown()
             self.updated = time.time()
             self.save()
         return changed
@@ -252,8 +258,9 @@ class RouteLog:
     def _reset_current(self) -> None:
         self.current, self._votes, self._first_seen = {}, {}, {}
         self.times, self.gifts, self.blessings, self.unknown, self.ended, self.party = {}, {}, {}, [], 0.0, []
-        self.party_names = []
+        self.party_names, self.party_manual = [], []
         self.run_blessings = []
+        self._start_seen = {}
 
     def clear_current(self) -> None:
         self._reset_current()
@@ -290,6 +297,22 @@ class RouteLog:
             self._touch()
         return changed
 
+    def infer_unknown(self) -> bool:
+        """층 미상 기프트 중 팩 고유 기프트는, 그 팩이 적힌 층이 딱 하나일 때 그 층으로 옮긴다."""
+        if self.owner_lookup is None or not self.unknown:
+            return False
+        moved = False
+        for g in list(self.unknown):
+            owners = self.owner_lookup(g)
+            if not owners:
+                continue
+            floors = [f for f, r in self.current.items() if r.id in owners or r.name in owners]
+            if len(floors) == 1 and g not in self._assigned():
+                self.gifts.setdefault(floors[0], []).append(g)
+                self.unknown.remove(g)
+                moved = True
+        return moved
+
     def note_owned(self, ids) -> bool:
         """보유 기프트 목록에서 읽은 것. 어느 층에서 먹었는지 모르는 것은 '층 미상'에 둔다."""
         done = self._assigned()
@@ -298,13 +321,15 @@ class RouteLog:
             if _GIFT_RE.fullmatch(str(g)) and g not in done and g not in self.unknown:
                 self.unknown.append(g)
                 changed = True
+        if self.infer_unknown():
+            changed = True
         if changed:
             self._touch()
         return changed
 
     def set_floor_gifts(self, floor: int, ids) -> None:
         """직접 고친 기프트 목록으로 그 층을 통째로 바꾼다 (다른 층/층 미상에 있던 같은 기프트는 옮겨 온다)."""
-        if not 0 <= floor <= MAX_FLOOR:
+        if not PICK_KEY <= floor <= MAX_FLOOR:
             return
         ids = [g for i, g in enumerate(ids) if _GIFT_RE.fullmatch(str(g)) and g not in list(ids)[:i]][:40]
         for f in list(self.gifts):
@@ -319,6 +344,24 @@ class RouteLog:
             self.gifts.pop(floor, None)
         self._touch()
 
+    def see_start_gifts(self, key: int, ids) -> bool:
+        """시작 관측(0) / 시작 선택(-1) 화면에서 읽은 기프트. 화면에서 고른 게 바뀌면 그대로 따라가되,
+        읽다 만 프레임 때문에 줄어드는 건 막는다 (같은 결과를 두 번 연속 읽었을 때만 줄인다)."""
+        if key not in (START_KEY, PICK_KEY):
+            return False
+        new = [g for g in sorted(set(ids)) if _GIFT_RE.fullmatch(str(g))][:10]
+        if not new:
+            return False
+        cur = list(self.gifts.get(key, []))
+        last = getattr(self, "_start_seen", {}).get(key)
+        self._start_seen = {**getattr(self, "_start_seen", {}), key: new}
+        if sorted(cur) == new:
+            return False
+        if len(new) < len(cur) and last != new:
+            return False  # 한 번만 적게 읽힘: 다음 프레임에서도 같으면 반영
+        self.set_floor_gifts(key, new)
+        return True
+
     def set_floor_pack(self, floor: int, ref: Optional[PackRef]) -> None:
         """빠진 층의 팩을 직접 적는다 (None 이면 그 층 기록을 지운다). 한 팩은 한 층에만 둘 수 있다."""
         if not 1 <= floor <= MAX_FLOOR:
@@ -331,6 +374,7 @@ class RouteLog:
                     del self.current[f]
             self.current[floor] = ref
             self._votes.pop(ref.id, None)
+        self.infer_unknown()
         self._touch()
 
     def set_blessing(self, floor: int, text: str) -> None:
@@ -375,7 +419,7 @@ class RouteLog:
         except OSError:
             return False
         self.party = names
-        self.party_names = []
+        self.party_names, self.party_manual = [], []
         self.run_blessings = []
         self._touch()
         self._prune_party_files()
@@ -391,11 +435,21 @@ class RouteLog:
         self.run_blessings = lv
         self._touch()
 
-    def set_party_names(self, names) -> None:
-        """인격 이름 12칸을 적는다 (직접 고른 것도 이 길로 들어온다). 이름 글자 수·칸 수만 걸러서 받는다."""
+    def set_party_names(self, names, manual: Optional[int] = None) -> None:
+        """인격 이름 12칸을 적는다. manual=칸 번호면 그 칸을 직접 고른 것으로 표시한다.
+        화면에서 자동으로 읽은 이름(manual=None)은 직접 고른 칸을 덮어쓰지 않는다."""
         names = [str(x).strip()[:60] for x in list(names)[:12]]
         names += [""] * (12 - len(names))
+        if manual is not None and 0 <= manual < 12:
+            if manual not in self.party_manual:
+                self.party_manual = sorted([*self.party_manual, manual])
+        else:
+            cur = list(self.party_names) + [""] * 12
+            for i in self.party_manual:
+                names[i] = cur[i]
         self.party_names = names if any(names) else []
+        if not self.party_names:
+            self.party_manual = []
         self._touch()
 
     def _prune_party_files(self) -> None:
@@ -443,10 +497,10 @@ class RouteLog:
             return {"packs": dict(self.current), "times": dict(self.times),
                     "gifts": {f: list(g) for f, g in self.gifts.items()}, "blessings": dict(self.blessings),
                     "unknown": list(self.unknown), "end": self.ended, "party": list(self.party),
-                    "pnames": list(self.party_names), "bl": list(self.run_blessings)}
+                    "pnames": list(self.party_names), "pm": list(self.party_manual), "bl": list(self.run_blessings)}
         idx = len(self.history) - which
         if not 0 <= idx < len(self.history):
-            return {"packs": {}, "times": {}, "gifts": {}, "blessings": {}, "unknown": [], "end": 0.0, "party": [], "pnames": [], "bl": []}
+            return {"packs": {}, "times": {}, "gifts": {}, "blessings": {}, "unknown": [], "end": 0.0, "party": [], "pnames": [], "pm": [], "bl": []}
         h = self.history[idx]
         det = self._parse_detail(h)
         det["packs"] = self._parse(h["packs"])

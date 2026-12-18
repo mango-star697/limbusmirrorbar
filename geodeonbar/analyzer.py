@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Dict, Optional, Protocol, Set
+from typing import List, Dict, Optional, Protocol, Set
 
 import numpy as np
 from PIL import Image, ImageOps
@@ -33,7 +33,9 @@ class DetectionResult:
     summary: str = ""
     blessings: Optional[list] = None  # 시작 가호 화면이면 가호 10개의 단계 (0 없음 / 1 + / 2 ++)
     hot: bool = False  # 금방 바뀌는 화면(시작 기프트 관측·획득 팝업): 한동안 더 자주 본다
-    gift_source: str = ""  # newly_acquired 의 출처: "acquire"(획득 팝업) / "owned"(보유 목록 한꺼번에) / "observe"(시작 관측)
+    gift_source: str = ""  # 기프트의 출처: "acquire"(획득 팝업) / "owned"(보유 목록 한꺼번에) / "observe"(기프트 관측) / "startpick"(시작 선택)
+    route_gifts: Set[str] = field(default_factory=set)  # 기록에만 적는 기프트 (일반 기프트, 시작 선택). 오버레이 추적에는 안 넣는다
+    icons: dict = field(default_factory=dict)  # 일반 기프트 id -> 화면에서 잘라 낸 그림 (처음 볼 때 한 번 저장)
     # 테마팩 선택 화면이면 (층, [(카드 Rect, 읽은 팩 id 또는 None), ...])
     pack_select: Optional[tuple] = None
 
@@ -101,11 +103,81 @@ class ScreenAnalyzer:
         r, g, b = sub[..., 0], sub[..., 1], sub[..., 2]
         return int(((r > 180) & (g > 90) & (b < 60)).sum()) >= 12
 
+    def _read_gift_panel(self, frame: Image.Image) -> Optional["DetectionResult"]:
+        """기프트 관측 화면과 시작 선택 화면: 제목/머리글로 어느 화면인지 정하고 오른쪽 3칸의 기프트 이름을 읽는다."""
+        from . import giftscreens as GS
+
+        w, h = frame.size
+        hd_o, names_o, icons_o, title_o = GS.OBS.rects(w, h)
+        hd_s, names_s, icons_s, _t = GS.START.rects(w, h)
+
+        def has_head(rect, key) -> bool:
+            t = self._recognize(frame, rect, key)
+            return "선택한" in t and "기프트" in t
+
+        head_obs = has_head(hd_o, "gp_obs_header")
+        head_start = has_head(hd_s, "gp_start_header")
+        if not head_obs and not head_start:
+            return None
+        title_obs = "관측" in self._recognize(frame, title_o, "obs_title", boost=True)
+        if title_obs and head_obs or (head_obs and not head_start):
+            scr, names, icons, source = GS.OBS, names_o, icons_o, "observe"
+        elif head_start and not title_obs:
+            scr, names, icons, source = GS.START, names_s, icons_s, "startpick"
+        else:
+            return None
+        found: List[str] = []
+        pack_ids: Set[str] = set()
+        general_ids: Set[str] = set()
+        icon_imgs: dict = {}
+        for i, (nr, ir) in enumerate(zip(names, icons)):
+            gift = self._read_panel_gift(frame, nr, f"{scr.name}_name{i}")
+            if gift is None or gift.id in found:
+                continue
+            found.append(gift.id)
+            if self.repo.is_general(gift.id):
+                general_ids.add(gift.id)
+                if not self.repo.has_user_icon(gift.id):
+                    icon_imgs[gift.id] = frame.crop(tuple(ir))
+            else:
+                pack_ids.add(gift.id)
+        label = "기프트 관측" if source == "observe" else "시작 선택"
+        if source == "startpick":  # 시작 선택은 오버레이 추적이 아니라 기록에만 적는다
+            return DetectionResult(route_gifts=set(found), icons=icon_imgs, gift_source=source, hot=True,
+                                   summary=f"{label} 기프트 {len(found)}개")
+        return DetectionResult(newly_acquired=pack_ids, route_gifts=general_ids, observed=set(found), icons=icon_imgs,
+                               gift_source=source, hot=True, summary=f"{label} 기프트 {len(found)}개")
+
+    def _read_panel_gift(self, frame: Image.Image, rect: Rect, key: str):
+        """기프트 이름 글자는 색이 칸마다 달라(보라·하늘·빨강·노랑) 한 가지 방식으로 못 읽을 때가 있다.
+        원본 -> 밝기 보정 -> 흑백 확대 -> 흑백 반전 -> 가장 밝은 색 채널 순서로 이름이 맞을 때까지 시도한다."""
+        crop = frame.crop(tuple(rect))
+        gray = ImageOps.autocontrast(crop.convert("L"), cutoff=2)
+        big = gray.resize((max(gray.width * 3, 1), max(gray.height * 3, 1)), Image.Resampling.LANCZOS)
+        arr = np.asarray(crop.convert("RGB")).astype(np.int32)
+        chan = Image.fromarray(np.clip((arr.max(axis=2) - 60) * 2, 0, 255).astype(np.uint8)).resize(big.size, Image.Resampling.LANCZOS)
+        variants = [
+            (key, enhance_for_ocr(crop)),
+            (key + "_gray", big),
+            (key + "_inv", ImageOps.invert(big)),
+            (key + "_chan", chan),
+        ]
+        for name, img in variants:
+            try:
+                text = self.ocr.recognize(img) or ""
+            except Exception:  # noqa: BLE001
+                text = ""
+            self.trace[name] = text
+            gift = self.repo.match_gift_from_ocr(text, general=True)
+            if gift is not None:
+                return gift
+        return None
+
     def _read_acquired_name(self, frame: Image.Image, rect: Rect):
         """기프트 이름 배지는 배경색(초록, 보라 …)이 제각각이라 한 가지 방식으로는 못 읽을 때가 있다.
         원본 -> 밝기 보정 -> 흑백 확대 -> 흑백 반전 순서로 바꿔 가며 이름이 맞을 때까지 시도한다."""
         first = self._recognize(frame, rect, "acquire_name")
-        gift = self.repo.match_gift_from_ocr(first)
+        gift = self.repo.match_gift_from_ocr(first, general=True)
         if gift is not None:
             return gift
         crop = frame.crop(tuple(rect))
@@ -122,7 +194,7 @@ class ScreenAnalyzer:
             except Exception:  # noqa: BLE001
                 text = ""
             self.trace[key] = text
-            gift = self.repo.match_gift_from_ocr(text)
+            gift = self.repo.match_gift_from_ocr(text, general=True)
             if gift is not None:
                 return gift
         return None
@@ -299,6 +371,11 @@ class ScreenAnalyzer:
                 if gift is not None:
                     self.trace["acquire_icon"] = gift.name
             if gift is not None:
+                if self.repo.is_general(gift.id):  # 일반 기프트: 기록에만 적고 그림도 한 번 저장
+                    icons = {}
+                    if not self.repo.has_user_icon(gift.id):
+                        icons[gift.id] = frame.crop(tuple(rois.acquire_icon))
+                    return DetectionResult(route_gifts={gift.id}, icons=icons, gift_source="acquire", hot=True, summary=f"획득 감지: {gift.name}")
                 return DetectionResult(newly_acquired={gift.id}, gift_source="acquire", hot=True, summary=f"획득 감지: {gift.name}")
 
         # 1.5) 시작 가호 화면 ('시지프 별의 가호'): 카드 아래 + / ++ 버튼 색으로 단계를 읽는다
@@ -310,7 +387,12 @@ class ScreenAnalyzer:
             if lv:
                 return DetectionResult(blessings=lv, hot=True, summary="시작 가호 " + BL.label(lv))
 
-        # 2) 시작 기프트 관측 화면
+        # 1.8) 기프트 관측 / 시작 선택 화면 (오른쪽 '선택한 E.G.O 기프트' 3칸)
+        panel = self._read_gift_panel(frame)
+        if panel is not None:
+            return panel
+
+        # 2) 시작 기프트 관측 화면 (예전 위치 기준. 위에서 못 찾았을 때만)
         obs = self._recognize(frame, rois.obs_header, "obs_header")
         if "선택한" in obs and "기프트" in obs:
             found: Set[str] = set()

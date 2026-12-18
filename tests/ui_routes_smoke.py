@@ -23,9 +23,12 @@ for i in range(3):
         app.routes.observe(i + 1, packs[i].pack_id, packs[i].pack_name)
 app._handle(Msg("gifts", "acquire", payload=({gifts[0].id}, 1)))
 app._handle(Msg("gifts", "observe", payload=({gifts[1].id}, 1)))
-app._handle(Msg("gifts", "owned", payload=({gifts[2].id}, 3)))
+app._handle(Msg("gifts", "owned", payload=({repo.general[0].id}, 3)))
 assert app.routes.gifts[1] == [gifts[0].id] and app.routes.gifts[0] == [gifts[1].id]
-assert app.routes.unknown == [gifts[2].id]
+assert app.routes.unknown == [repo.general[0].id]
+# 팩 고유 기프트는 그 팩이 적힌 층으로 알아서 들어간다
+app._handle(Msg("gifts", "owned", payload=({gifts[2].id}, 3)))
+assert gifts[2].id in app.routes.gifts[2] and app.routes.unknown == [repo.general[0].id]
 app.routes.set_run_blessings([2, 0, 1] + [0] * 7)
 assert app.routes.run_blessings[:3] == [2, 0, 1]
 app.root.update(); MW, MH = app.root.winfo_width(), app.root.winfo_height()
@@ -44,6 +47,42 @@ assert w.editing == 1
 w._handle = None
 app._handle(Msg("gifts", "acquire", payload=({gifts[3].id}, 2)))  # 편집 중에도 안 깨짐
 app.root.update()
+
+# ---- 일반 기프트 / 시작 선택 / 기프트 관측 ----
+import tkinter as tk2
+from PIL import Image as _Img
+from geodeonbar.routes import PICK_KEY, START_KEY
+gen = repo.general[:3]
+assert len(gen) == 3 and repo.user_icon_dir is not None
+app._handle(Msg("gifts", "startpick", payload=({g.id for g in gen}, 3)))
+assert app.routes.gifts[PICK_KEY] == sorted(g.id for g in gen), app.routes.gifts
+app._handle(Msg("gifts", "observe", payload=({repo.general[5].id, gifts[0].id}, 3)))
+assert sorted(app.routes.gifts[START_KEY]) == sorted([repo.general[5].id, gifts[0].id])
+assert repo.save_user_icon(gen[0].id, _Img.new("RGB", (80, 80), (200, 30, 30)))
+assert not repo.save_user_icon(gen[0].id, _Img.new("RGB", (80, 80)))  # 이미 있으면 덮어쓰지 않음
+assert repo.has_user_icon(gen[0].id) and repo.load_gift_icon(gen[0]) is not None
+w.editing = None; w.render(); app.root.update()
+w._edit(PICK_KEY); app.root.update()
+assert w.editing == PICK_KEY
+def _find(widget, text):
+    for c in widget.winfo_children():
+        if isinstance(c, tk2.Label) and c.cget("text") == text:
+            return c
+        r = _find(c, text)
+        if r is not None:
+            return r
+assert _find(w.inner, "시작 선택 기프트") is not None and _find(w.inner, "기프트 관측") is not None
+def _find_start(widget, prefix):
+    for c in widget.winfo_children():
+        if isinstance(c, tk2.Label) and str(c.cget("text")).startswith(prefix):
+            return c
+        r = _find_start(c, prefix)
+        if r is not None:
+            return r
+assert _find_start(w.inner, "1 / ") is not None, "일반 기프트 목록은 쪽으로 나뉘어 보여야 함"
+w.editing = None
+app.routes.set_floor_gifts(START_KEY, [gifts[1].id]); app.routes.set_floor_gifts(PICK_KEY, [])  # 뒤 검사를 위해 원래대로
+w.render(); app.root.update()
 
 # ---- 메인 화면과 같은 크기 ----
 assert abs(app.root.winfo_width() - MW) <= 2 and abs(app.root.winfo_height() - MH) <= 2, (app.root.winfo_width(), app.root.winfo_height(), MW, MH)
