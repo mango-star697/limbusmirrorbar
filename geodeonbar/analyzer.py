@@ -29,7 +29,11 @@ class DetectionResult:
     is_dungeon_map: bool = False
     is_shop_or_rest: bool = False
     newly_acquired: Set[str] = field(default_factory=set)
+    observed: Set[str] = field(default_factory=set)  # 시작 기프트 관측 화면에서 읽은 기프트 (덱 메모에 붙일 것)
     summary: str = ""
+    blessings: Optional[list] = None  # 시작 가호 화면이면 가호 10개의 단계 (0 없음 / 1 + / 2 ++)
+    hot: bool = False  # 금방 바뀌는 화면(시작 기프트 관측·획득 팝업): 한동안 더 자주 본다
+    gift_source: str = ""  # newly_acquired 의 출처: "acquire"(획득 팝업) / "owned"(보유 목록 한꺼번에) / "observe"(시작 관측)
     # 테마팩 선택 화면이면 (층, [(카드 Rect, 읽은 팩 id 또는 None), ...])
     pack_select: Optional[tuple] = None
 
@@ -71,6 +75,20 @@ class ScreenAnalyzer:
             self.trace[name + "!error"] = repr(e)
         self.trace[name] = text
         return text
+
+    def read_party_names(self, frame: Image.Image) -> list:
+        """편성 화면의 인격 카드 12장 이름을 읽어 목록(수감자 순서)에서 맞춘다. 못 맞춘 칸은 ''."""
+        from . import identities as ID, identitynames as IN
+
+        out = []
+        for i in range(ID.PARTY_SLOTS):
+            rc = ID.name_rect(i, frame.width, frame.height)
+            name = ""
+            if rc is not None:
+                text = self._recognize(frame, Rect(*rc) if not hasattr(rc, "left") else rc, f"party_name{i}", boost=True)
+                name = IN.match(i, text) or ""
+            out.append(name)
+        return out
 
     @staticmethod
     def _is_owned_tab_active(arr: np.ndarray, rect: Rect) -> bool:
@@ -275,8 +293,22 @@ class ScreenAnalyzer:
         head = self._recognize(frame, rois.acquire_header, "acquire_header")
         if "획득" in head and "기프트" in head:
             gift = self._read_acquired_name(frame, rois.acquire_name)
+            if gift is None:
+                # 이름 글자를 못 읽어도 아이콘 그림이 거의 같으면 그 기프트로 본다 (E.G.O 합성 화면 등)
+                gift = self.repo.match_gift_by_icon(frame.crop(tuple(rois.acquire_icon)))
+                if gift is not None:
+                    self.trace["acquire_icon"] = gift.name
             if gift is not None:
-                return DetectionResult(newly_acquired={gift.id}, summary=f"획득 감지: {gift.name}")
+                return DetectionResult(newly_acquired={gift.id}, gift_source="acquire", hot=True, summary=f"획득 감지: {gift.name}")
+
+        # 1.5) 시작 가호 화면 ('시지프 별의 가호'): 카드 아래 + / ++ 버튼 색으로 단계를 읽는다
+        from . import blessings as BL
+
+        bt = self._recognize(frame, Rect(*BL.title_rect(frame.width, frame.height)), "bless_title", boost=True)
+        if BL.is_title(bt):
+            lv = BL.read_levels(frame)
+            if lv:
+                return DetectionResult(blessings=lv, hot=True, summary="시작 가호 " + BL.label(lv))
 
         # 2) 시작 기프트 관측 화면
         obs = self._recognize(frame, rois.obs_header, "obs_header")
@@ -289,7 +321,7 @@ class ScreenAnalyzer:
                 if gift is not None:
                     found.add(gift.id)
             if found:
-                return DetectionResult(newly_acquired=found, summary=f"시작 관측 기프트 {len(found)}개 등록")
+                return DetectionResult(newly_acquired=found, observed=set(found), gift_source="observe", hot=True, summary=f"시작 관측 기프트 {len(found)}개 등록")
 
         # 3) 보유 E.G.O 기프트 목록 모달
         arr = np.asarray(frame)
@@ -313,6 +345,7 @@ class ScreenAnalyzer:
                 if found:
                     return DetectionResult(
                         newly_acquired=found,
+                        gift_source="owned",
                         is_shop_or_rest=True,
                         summary=f"보유 기프트 {len(found)}개 자동 동기화",
                     )

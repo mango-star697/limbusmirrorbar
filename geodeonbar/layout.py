@@ -31,6 +31,7 @@ class OcrRois:
     floor_label: Rect
     acquire_header: Rect
     acquire_name: Rect
+    acquire_icon: Rect
     obs_header: Rect
     obs_slots: List[Rect]
     gift_list_header: Rect
@@ -47,6 +48,7 @@ class OcrRois:
             ("floor_label", self.floor_label),
             ("acquire_header", self.acquire_header),
             ("acquire_name", self.acquire_name),
+            ("acquire_icon", self.acquire_icon),
             ("obs_header", self.obs_header),
         ]
         out += [(f"obs_slot{i}", r) for i, r in enumerate(self.obs_slots)]
@@ -93,6 +95,8 @@ def compute_ocr_rois(width: int, height: int, safe_left: int = 0, safe_right: in
     acquire_header = rect(cx - ref_w * 0.25, h * 0.14, cx + ref_w * 0.25, h * 0.31)
     # 이름 배지만 (실제 화면에서 가로 -0.242~-0.106, 세로 0.558~0.684). 넓게 잡으면 뒤쪽 상점 글자가 섞인다
     acquire_name = rect(cx - ref_w * 0.25, h * 0.55, cx - ref_w * 0.10, h * 0.695)
+    # 이름 위쪽의 기프트 아이콘 (이름 글자를 못 읽을 때 그림으로 맞춰 본다. E.G.O 합성 화면의 획득 팝업도 같은 자리)
+    acquire_icon = rect(cx - ref_w * 0.2228, h * 0.3277, cx - ref_w * 0.1219, h * 0.5071)
 
     # 3) 시작 기프트 관측 화면 우측 패널 (우측 기준)
     right_anchor = w - safe_right
@@ -130,6 +134,7 @@ def compute_ocr_rois(width: int, height: int, safe_left: int = 0, safe_right: in
         floor_label=floor_label,
         acquire_header=acquire_header,
         acquire_name=acquire_name,
+        acquire_icon=acquire_icon,
         obs_header=obs_header,
         obs_slots=obs_slots,
         gift_list_header=gift_list_header,

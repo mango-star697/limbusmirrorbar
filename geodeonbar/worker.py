@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional, Tuple
 
+import numpy as np
+
 from .analyzer import ScreenAnalyzer
 from .capture import mask_overlay
 from .diagnose import save_diagnostics
@@ -16,6 +18,7 @@ from .ocr import OcrUnavailable
 from .repository import PackRepository
 from .schemadata import POOL
 from .schemaocr import detect_card_count, read_cards
+from .identities import brightness, crop_party
 from .startscreen import (
     EndScreenDetector, EndWatcher, StartScreenDetector, StartWatcher, VictoryMemory, VictoryScreenDetector,
 )
@@ -25,6 +28,23 @@ from .tracker import Action, RunTracker
 log = logging.getLogger("geodeonbar")
 
 Geometry = Tuple[int, int, int, int]  # left, top, width, height (화면 좌표)
+
+# 빨리 닫히는 창(획득 팝업 등)을 놓치지 않게, 쉬는 동안에도 화면을 짧게 훑어서 크게 바뀌면 바로 인식한다.
+FAST_STEP = 0.25  # 훑는 간격 (초)
+HOT_STEP = 0.12  # 금방 바뀌는 화면(관측·획득 팝업) 뒤에는 더 촘촘히 훑는다
+HOT_INTERVAL = 0.45  # 그때의 인식 간격
+HOT_SECONDS = 10.0  # 마지막으로 그런 화면을 본 뒤 이만큼은 촘촘하게 본다
+HOT_LEVEL = 4.0
+CHANGE_LEVEL = 8.0  # 작은 그림(48x27, 0~255) 의 평균 밝기 차이가 이 이상이면 '화면이 바뀌었다'
+
+
+def frame_signature(img) -> np.ndarray:
+    """화면이 바뀌었는지 가볍게 비교하려는 작은 흑백 그림."""
+    return np.asarray(img.convert("L").resize((48, 27)), dtype=np.int16)
+
+
+def signature_distance(a: np.ndarray, b: np.ndarray) -> float:
+    return float(np.abs(a - b).mean())
 
 
 @dataclass
@@ -52,6 +72,12 @@ class Worker(threading.Thread):
         self.grabber_factory = grabber_factory
         self.out_q = out_q
         self.interval = interval
+        self._hot_until = 0.0
+        self._party = None  # 편성 화면이 떠 있는 동안 가장 밝게 잘린 인격 그림 12장
+        self._party_score = 0.0
+        self._party_frame = None  # 위 그림을 잘라 낸 편성 화면 (시작할 때 이름을 읽는 데 쓴다)
+        self._names_for = None
+        self._bless = None  # (단계 10개, 본 시각): 시작할 때 이번 판 시작 가호로 넘긴다
         self.diag_dir = Path(diag_dir) if diag_dir else Path("diagnostics")
         self.cmd_q: "queue.Queue[str]" = queue.Queue()
         self._halt = threading.Event()
@@ -64,6 +90,40 @@ class Worker(threading.Thread):
         self.schema_floor = None  # 고난 카드 읽기: 표의 층 (모르면 None)
         self.schema_n = 3  # 고난 카드 읽기: 지금 층의 카드 수 (UI 가 정함)
         self.auto_stopwatch = True  # 편성 확인 화면이 사라질 때 스톱워치를 자동으로 시작할지 (UI 가 바꿈)
+
+    def _mask(self, frame) -> None:
+        """캡처에 같이 찍힌 오버레이를 가린다 (오버레이 때문에 화면이 바뀐 걸로 보지 않게)."""
+        if frame is not None and self.mask_provider is not None:
+            try:
+                mr = self.mask_provider()
+                if mr:
+                    mask_overlay(frame, mr)
+            except Exception:  # noqa: BLE001
+                log.exception("오버레이 가리기 실패")
+
+    def _rest(self, grabber, last_sig, t0: float):
+        """다음 인식 때까지 쉰다. 쉬는 동안 FAST_STEP 마다 화면을 훑어서 크게 바뀌면 그 프레임을 돌려주고 바로 인식하게 한다."""
+        hot = time.time() < self._hot_until
+        step, level = (HOT_STEP, HOT_LEVEL) if hot else (FAST_STEP, CHANGE_LEVEL)
+        deadline = max(t0 + (min(self.interval, HOT_INTERVAL) if hot else self.interval), time.time() + (0.1 if hot else 0.2))
+        while True:
+            left = deadline - time.time()
+            if left <= 0:
+                return None
+            if self._halt.wait(min(step, left)):
+                return None
+            if last_sig is None:
+                continue
+            try:
+                nf = grabber.grab()
+                if nf is None:
+                    return None  # 게임 창이 사라졌다 → 바로 본 루프에서 처리
+                self._mask(nf)
+                if signature_distance(last_sig, frame_signature(nf.image)) >= level:
+                    return nf
+            except Exception:  # noqa: BLE001
+                log.exception("화면 훑기 실패")
+                return None
 
     # UI 에서 호출
     def command(self, name: str) -> None:
@@ -121,6 +181,16 @@ class Worker(threading.Thread):
             self._sel_shown = False
             self.out_q.put(Msg("pack_select", payload=None))
 
+    def _grab_party(self, img) -> None:
+        try:
+            crops = crop_party(img)
+            sc = brightness(crops)
+            if crops and sc >= self._party_score:
+                self._party, self._party_score = crops, sc
+                self._party_frame = img.copy()
+        except Exception:  # noqa: BLE001
+            log.exception("인격 그림 자르기 실패")
+
     def _watch_screens(self, start_det, start_watch, end_det, end_watch, img, victory_det=None, victory_mem=None,
                        victory_end=None, floor_getter=None) -> None:
         """편성 확인 화면이 사라지면 '시작', 탐사 완료 화면이 나타나면 '끝' 신호를 UI 로 보낸다.
@@ -135,9 +205,21 @@ class Worker(threading.Thread):
             return
         try:
             if start_det.available:
-                for kind, ago in start_watch.feed(start_det.detect(img)):
+                present = start_det.detect(img)
+                if present:
+                    self._grab_party(img)
+                for kind, ago in start_watch.feed(present):
                     if kind == "start":
                         self._end_done_until = 0.0  # 새 판이 시작됐으니 다음 끝 화면은 다시 받는다
+                        if self._party:
+                            self.out_q.put(Msg("party", payload=self._party))
+                            self._names_for = self._party_frame
+                        self._party, self._party_score, self._party_frame = None, 0.0, None
+                        if self._bless and time.time() - self._bless[1] < 1500:  # 25분 안에 본 가호만 이번 판 것으로 본다
+                            self.out_q.put(Msg("blessings", payload=self._bless[0]))
+                        self._bless = None
+                    elif kind == "cancel":
+                        self._party, self._party_score, self._party_frame = None, 0.0, None
                     self.out_q.put(Msg("run_event", kind, payload=ago))
             if victory_det is not None and victory_mem is not None and victory_det.available:
                 v_present = victory_det.detect(img)
@@ -188,6 +270,8 @@ class Worker(threading.Thread):
         victory_end = EndWatcher(time.monotonic)
         geometry: Optional[Geometry] = None
         last_frame = None
+        last_sig = None
+        carry = None  # 쉬는 동안 화면이 바뀐 걸 발견해서 미리 찍어 둔 프레임
 
         while not self._halt.is_set():
             t0 = time.time()
@@ -234,14 +318,11 @@ class Worker(threading.Thread):
                             self._post("info", f"진단 저장: {path.parent}")
 
                 # ---- 캡처 + 인식 ----
-                frame = grabber.grab()
-                if frame is not None and self.mask_provider is not None:
-                    try:
-                        mr = self.mask_provider()
-                        if mr:
-                            mask_overlay(frame, mr)
-                    except Exception:  # noqa: BLE001
-                        log.exception("오버레이 가리기 실패")
+                if carry is not None:
+                    frame, carry = carry, None
+                else:
+                    frame = grabber.grab()
+                    self._mask(frame)
                 if frame is None:
                     last_frame = None
                     self._clear_pack_select()
@@ -256,10 +337,25 @@ class Worker(threading.Thread):
                     self._watch_screens(start_det, start_watch, end_det, end_watch, frame.image, victory_det, victory_mem,
                                        victory_end, lambda: tracker.state.floor)
                     geometry = (frame.left, frame.top, frame.width, frame.height)
+                    if self._names_for is not None:  # 방금 시작한 판의 인격 이름 (편성 화면 카드에서)
+                        nf, self._names_for = self._names_for, None
+                        try:
+                            self.out_q.put(Msg("party_names", payload=analyzer.read_party_names(nf)))
+                        except Exception:  # noqa: BLE001
+                            log.exception("인격 이름 읽기 실패")
                     if self.auto_schema:
                         self._watch_schema(frame.image, tracker.state.floor, analyzer)
                     result = analyzer.analyze_frame(frame.image)
+                    if result.hot:
+                        self._hot_until = time.time() + HOT_SECONDS
+                    if result.blessings:
+                        self._bless = (list(result.blessings), time.time())
+                    if result.observed:
+                        self.out_q.put(Msg("observed", payload=set(result.observed)))
                     action = tracker.step(result)
+                    if result.newly_acquired and result.gift_source:
+                        self.out_q.put(Msg("gifts", result.gift_source,
+                                           payload=(set(result.newly_acquired), tracker.state.floor)))
                     self._post_pack_select(result, tracker, geometry)
                     if action is not None:
                         self._post("overlay", action=action, geometry=geometry)
@@ -271,8 +367,13 @@ class Worker(threading.Thread):
             except Exception as e:  # noqa: BLE001
                 log.exception("루프 오류")
                 self._post("status", f"오류: {e!r}")
-            elapsed = time.time() - t0
-            self._halt.wait(max(0.2, self.interval - elapsed))
+            last_sig = None
+            if last_frame is not None:
+                try:
+                    last_sig = frame_signature(last_frame)
+                except Exception:  # noqa: BLE001
+                    last_sig = None
+            carry = self._rest(grabber, last_sig, t0)
 
         try:
             grabber.close()

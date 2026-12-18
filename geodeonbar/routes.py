@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -20,6 +21,10 @@ from .sharecode import MAX_PACK_NAME, PackList, PackRef
 MAX_HISTORY = 10
 MAX_FLOOR = D.MAX_FLOOR
 STALE_SECONDS = 3 * 3600  # 이보다 오래 전에 마지막으로 적은 이번 판 기록은 예전 판으로 본다
+_GIFT_RE = re.compile(r"gift_[0-9a-f]{8}")
+_PARTY_RE = re.compile(r"party_[0-9]{10,}_[0-9]{2}\.png")
+MAX_BLESSING = 30
+START_KEY = 0  # gifts 의 0번 = 시작할 때 관측한 기프트
 
 
 class RouteLog:
@@ -33,6 +38,16 @@ class RouteLog:
         self.history: List[dict] = []  # {"at": 시각, "packs": [[층, id, 이름], ...]}
         self.updated = 0.0  # 이번 판 기록을 마지막으로 바꾼 시각
         self._stale_check = False  # 파일에서 불러온 기록이 지금 판의 것인지 아직 확인 안 함
+        # ---- 층별 상세 (이번 판) ----
+        self.times: Dict[int, float] = {}  # 층 -> 그 층에 들어온 시각 (판 도중에 켠 첫 층은 모름)
+        self.gifts: Dict[int, List[str]] = {}  # 층 -> 그 층에서 먹은 기프트 id (0 = 시작 관측)
+        self.blessings: Dict[int, str] = {}  # 층 -> 고른 가호 (직접 적음)
+        self.unknown: List[str] = []  # 보유 목록에서 읽었지만 어느 층에서 먹었는지 모르는 기프트
+        self.ended = 0.0  # 탐사 완료 시각
+        self.run_blessings: List[int] = []  # 시작 가호 10개의 단계 (0 없음 / 1 + / 2 ++), 없으면 []
+        self.party_names: List[str] = []  # 인격 이름 12칸 (수감자 순서, 모르면 '')
+        self.party: List[str] = []  # 이번 판 인격 그림 파일 이름 (최대 12, 편성 순서)
+        self._first_seen: Dict[Tuple[str, int], float] = {}
         self.load()
 
     # ---------- 저장 / 불러오기 ----------
@@ -51,28 +66,103 @@ class RouteLog:
             out[fl] = PackRef(pid, name)
         return out
 
+    @staticmethod
+    def _parse_detail(raw) -> dict:
+        """times / gifts / blessings / unknown / end 를 검증해서 읽는다 (파일이 이상해도 앱이 죽지 않게)."""
+        out = {"times": {}, "gifts": {}, "blessings": {}, "unknown": [], "end": 0.0, "party": [], "pnames": [], "bl": []}
+        if not isinstance(raw, dict):
+            return out
+        for k, v in (raw.get("times") or {}).items():
+            try:
+                f, t = int(k), float(v)
+            except (TypeError, ValueError):
+                continue
+            if 1 <= f <= MAX_FLOOR and t > 0:
+                out["times"][f] = t
+        seen = set()
+        for k, v in (raw.get("gifts") or {}).items():
+            try:
+                f = int(k)
+            except (TypeError, ValueError):
+                continue
+            if not 0 <= f <= MAX_FLOOR or not isinstance(v, list):
+                continue
+            ids = []
+            for g in v[:40]:
+                g = str(g)
+                if _GIFT_RE.fullmatch(g) and g not in seen:
+                    seen.add(g)
+                    ids.append(g)
+            if ids:
+                out["gifts"][f] = ids
+        for k, v in (raw.get("blessings") or {}).items():
+            try:
+                f = int(k)
+            except (TypeError, ValueError):
+                continue
+            v = str(v).strip()[:MAX_BLESSING]
+            if 1 <= f <= MAX_FLOOR and v and not any(ord(c) < 0x20 for c in v):
+                out["blessings"][f] = v
+        out["unknown"] = [str(g) for g in (raw.get("unknown") or [])[:200] if _GIFT_RE.fullmatch(str(g)) and str(g) not in seen]
+        bl = raw.get("bl") or []
+        out["bl"] = [min(max(int(v), 0), 2) for v in bl[:10] if isinstance(v, (int, float))] if len(bl) == 10 else []
+        out["pnames"] = [str(x)[:60] for x in (raw.get("pnames") or [])[:12]]
+        out["party"] = [str(x) for x in (raw.get("party") or [])[:12] if _PARTY_RE.fullmatch(str(x))]
+        try:
+            out["end"] = float(raw.get("end", 0) or 0)
+        except (TypeError, ValueError):
+            pass
+        return out
+
+    def _detail_dump(self) -> dict:
+        d = {
+            "times": {str(f): t for f, t in sorted(self.times.items())},
+            "gifts": {str(f): list(g) for f, g in sorted(self.gifts.items()) if g},
+            "blessings": {str(f): b for f, b in sorted(self.blessings.items())},
+            "unknown": list(self.unknown),
+            "end": self.ended,
+            "party": list(self.party),
+            "pnames": list(self.party_names) if any(self.party_names) else [],
+            "bl": list(self.run_blessings),
+        }
+        return {k: v for k, v in d.items() if v}
+
     def load(self) -> None:
         self.current, self.history = {}, []
         self.updated, self._stale_check = 0.0, False
+        self.times, self.gifts, self.blessings, self.unknown, self.ended, self.party = {}, {}, {}, [], 0.0, []
+        self.party_names = []
+        self.run_blessings = []
         try:
             raw = json.loads(self.path.read_text(encoding="utf-8"))
             self.current = self._parse(raw.get("current"))
             self.updated = float(raw.get("t", 0) or 0)
             self._stale_check = bool(self.current)
+            det = self._parse_detail(raw.get("detail"))
+            self.times, self.gifts, self.blessings = det["times"], det["gifts"], det["blessings"]
+            self.unknown, self.ended, self.party = det["unknown"], det["end"], det["party"]
+            self.party_names = det["pnames"]
+            self.run_blessings = det["bl"]
             for h in raw.get("history", [])[-MAX_HISTORY:]:
                 packs = self._parse(h.get("packs"))
                 if packs:
-                    self.history.append({"at": float(h.get("at", 0)), "packs": self._dump(packs)})
+                    entry = {"at": float(h.get("at", 0)), "packs": self._dump(packs)}
+                    entry.update({k: v for k, v in self._parse_detail(h).items() if v})
+                    self.history.append(entry)
         except (OSError, ValueError, AttributeError, TypeError):
             self.current, self.history = {}, []
             self.updated, self._stale_check = 0.0, False
+            self.times, self.gifts, self.blessings, self.unknown, self.ended, self.party = {}, {}, {}, [], 0.0, []
+            self.party_names = []
+            self.run_blessings = []
 
     @staticmethod
     def _dump(route: Dict[int, PackRef]) -> list:
         return [[f, r.id, r.name] for f, r in sorted(route.items())]
 
     def save(self) -> None:
-        data = {"v": 1, "t": self.updated, "current": self._dump(self.current), "history": self.history[-MAX_HISTORY:]}
+        data = {"v": 2, "t": self.updated, "current": self._dump(self.current), "detail": self._detail_dump(),
+                "history": self.history[-MAX_HISTORY:]}
         try:
             tmp = self.path.with_suffix(".tmp")
             tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
@@ -92,6 +182,7 @@ class RouteLog:
         floor = int(floor)
         votes = self._votes.setdefault(pack_id, {})
         votes[floor] = votes.get(floor, 0) + 1
+        self._first_seen.setdefault((pack_id, floor), time.time())
         cur = next((f for f, r in self.current.items() if r.id == pack_id), None)
         best = max(votes, key=lambda f: (votes[f], f == cur))  # 동률이면 이미 적힌 층을 유지
         if votes[best] < self.confirm:
@@ -109,9 +200,11 @@ class RouteLog:
                 if others and (floor < max(others) or (floor == 1 and max(others) > 1)):
                     self.archive()
         changed = False
+        fresh = not self.current  # 이 기록이 이번 판의 첫 층이다
         for f, r in list(self.current.items()):
             if r.id == pack_id and f != floor:
                 del self.current[f]  # 더 많이 읽힌 층으로 옮긴다
+                self.times.pop(f, None)
                 changed = True
         old = self.current.get(floor)
         if old is not None and old.id != pack_id:
@@ -120,6 +213,9 @@ class RouteLog:
         if old is None or old.id != pack_id:
             self.current[floor] = PackRef(pack_id, (name or pack_id)[:MAX_PACK_NAME])
             changed = True
+            # 층에 들어온 시각. 판 도중에 켠 첫 층은 언제 들어왔는지 모르니 적지 않는다
+            if floor not in self.times and not (fresh and floor > 1):
+                self.times[floor] = self._first_seen.get((pack_id, floor), time.time())
         if changed:
             self.updated = time.time()
             self.save()
@@ -141,17 +237,220 @@ class RouteLog:
         """지금 판을 지난 판 목록으로 넘기고 비운다."""
         if not self.current:
             return False
-        self.history.append({"at": time.time(), "packs": self._dump(self.current)})
+        entry = {"at": time.time(), "packs": self._dump(self.current)}
+        detail = self._detail_dump()
+        if "end" not in detail and self.times:
+            detail["end"] = self.updated or time.time()  # 끝 신호가 없었으면 마지막으로 기록한 시각을 끝으로 본다
+        entry.update(detail)
+        self.history.append(entry)
         self.history = self.history[-MAX_HISTORY:]
-        self.current = {}
-        self._votes = {}
+        self._reset_current()
         self.save()
+        self._prune_party_files()
         return True
 
+    def _reset_current(self) -> None:
+        self.current, self._votes, self._first_seen = {}, {}, {}
+        self.times, self.gifts, self.blessings, self.unknown, self.ended, self.party = {}, {}, {}, [], 0.0, []
+        self.party_names = []
+        self.run_blessings = []
+
     def clear_current(self) -> None:
-        self.current = {}
-        self._votes = {}
+        self._reset_current()
         self.save()
+        self._prune_party_files()
+
+    # ---------- 층별 상세: 먹은 기프트 / 걸린 시간 / 가호 (이번 판) ----------
+    def _assigned(self) -> set:
+        return {g for ids in self.gifts.values() for g in ids}
+
+    def _touch(self) -> None:
+        self.updated = time.time()
+        self.save()
+
+    def add_gifts(self, floor: Optional[int], ids, start: bool = False) -> bool:
+        """화면에서 읽은 기프트를 그 층에 적는다 (이미 어느 층에든 적힌 기프트는 건너뜀). start=True 면 '시작 관측'."""
+        key = START_KEY if start else (int(floor) if floor is not None and 1 <= int(floor) <= MAX_FLOOR else None)
+        done = self._assigned()
+        changed = False
+        for g in sorted(ids):
+            if not _GIFT_RE.fullmatch(str(g)) or g in done:
+                continue
+            if key is None:
+                if g not in self.unknown:
+                    self.unknown.append(g)
+                    changed = True
+                continue
+            self.gifts.setdefault(key, []).append(g)
+            done.add(g)
+            if g in self.unknown:
+                self.unknown.remove(g)
+            changed = True
+        if changed:
+            self._touch()
+        return changed
+
+    def note_owned(self, ids) -> bool:
+        """보유 기프트 목록에서 읽은 것. 어느 층에서 먹었는지 모르는 것은 '층 미상'에 둔다."""
+        done = self._assigned()
+        changed = False
+        for g in sorted(ids):
+            if _GIFT_RE.fullmatch(str(g)) and g not in done and g not in self.unknown:
+                self.unknown.append(g)
+                changed = True
+        if changed:
+            self._touch()
+        return changed
+
+    def set_floor_gifts(self, floor: int, ids) -> None:
+        """직접 고친 기프트 목록으로 그 층을 통째로 바꾼다 (다른 층/층 미상에 있던 같은 기프트는 옮겨 온다)."""
+        if not 0 <= floor <= MAX_FLOOR:
+            return
+        ids = [g for i, g in enumerate(ids) if _GIFT_RE.fullmatch(str(g)) and g not in list(ids)[:i]][:40]
+        for f in list(self.gifts):
+            if f != floor:
+                self.gifts[f] = [g for g in self.gifts[f] if g not in ids]
+                if not self.gifts[f]:
+                    del self.gifts[f]
+        self.unknown = [g for g in self.unknown if g not in ids]
+        if ids:
+            self.gifts[floor] = list(ids)
+        else:
+            self.gifts.pop(floor, None)
+        self._touch()
+
+    def set_floor_pack(self, floor: int, ref: Optional[PackRef]) -> None:
+        """빠진 층의 팩을 직접 적는다 (None 이면 그 층 기록을 지운다). 한 팩은 한 층에만 둘 수 있다."""
+        if not 1 <= floor <= MAX_FLOOR:
+            return
+        if ref is None:
+            self.current.pop(floor, None)
+        else:
+            for f, r in list(self.current.items()):
+                if r.id == ref.id and f != floor:
+                    del self.current[f]
+            self.current[floor] = ref
+            self._votes.pop(ref.id, None)
+        self._touch()
+
+    def set_blessing(self, floor: int, text: str) -> None:
+        text = (text or "").strip()[:MAX_BLESSING]
+        if not 1 <= floor <= MAX_FLOOR:
+            return
+        if text:
+            self.blessings[floor] = text
+        else:
+            self.blessings.pop(floor, None)
+        self._touch()
+
+    def set_floor_seconds(self, floor: int, seconds: Optional[float]) -> None:
+        """그 층에 걸린 시간을 직접 고친다. 다음 층 들어온 시각(또는 끝 시각)에서 거꾸로 맞춘다."""
+        if seconds is None or seconds <= 0 or not 1 <= floor <= MAX_FLOOR:
+            self.times.pop(floor, None)
+        else:
+            nxt = self._next_time(floor, self.times, self.ended)
+            if nxt is None:
+                return  # 기준이 되는 다음 시각이 없다 (진행 중인 마지막 층)
+            self.times[floor] = nxt - float(seconds)
+        self._touch()
+
+    @property
+    def party_dir(self) -> Path:
+        return self.path.parent / "identities"
+
+    def save_party(self, images) -> bool:
+        """편성 화면에서 잘라 낸 인격 그림을 새 판의 것으로 저장한다. 앞 판이 아직 안 넘어갔으면 먼저 지난 판으로 넘긴다."""
+        if not images:
+            return False
+        if self.current:
+            self.archive()
+        stamp = time.time_ns() // 1_000_000
+        names = []
+        try:
+            self.party_dir.mkdir(parents=True, exist_ok=True)
+            for i, im in enumerate(images[:12]):
+                name = f"party_{stamp}_{i:02d}.png"
+                im.save(self.party_dir / name)
+                names.append(name)
+        except OSError:
+            return False
+        self.party = names
+        self.party_names = []
+        self.run_blessings = []
+        self._touch()
+        self._prune_party_files()
+        return True
+
+    def set_run_blessings(self, levels, new_run: bool = False) -> None:
+        """시작 가호 10개의 단계를 적는다. new_run 이면 앞 판이 아직 안 넘어갔을 때 먼저 지난 판으로 넘긴다."""
+        lv = [min(max(int(v), 0), 2) for v in list(levels)[:10]]
+        if len(lv) != 10:
+            return
+        if new_run and self.current:
+            self.archive()
+        self.run_blessings = lv
+        self._touch()
+
+    def set_party_names(self, names) -> None:
+        """인격 이름 12칸을 적는다 (직접 고른 것도 이 길로 들어온다). 이름 글자 수·칸 수만 걸러서 받는다."""
+        names = [str(x).strip()[:60] for x in list(names)[:12]]
+        names += [""] * (12 - len(names))
+        self.party_names = names if any(names) else []
+        self._touch()
+
+    def _prune_party_files(self) -> None:
+        keep = set(self.party)
+        for h in self.history:
+            keep.update(h.get("party", []))
+        try:
+            for f in self.party_dir.glob("party_*.png"):
+                if f.name not in keep:
+                    f.unlink()
+        except OSError:
+            pass
+
+    def mark_end(self, t: Optional[float] = None) -> None:
+        """탐사 완료 화면이 나오면 그 시각을 이번 판의 끝으로 적는다."""
+        if self.current and not self.ended:
+            self.ended = t or time.time()
+            self._touch()
+
+    @staticmethod
+    def _next_time(floor: int, times: Dict[int, float], ended: float) -> Optional[float]:
+        later = [t for f, t in times.items() if f > floor]
+        if later:
+            return min(later)
+        return ended or None
+
+    def floor_seconds(self, which: int = 0) -> Dict[int, Optional[float]]:
+        """층마다 걸린 시간(초). 모르면 None. 이번 판의 마지막 층은 아직 끝나지 않았으면 지금까지의 시간."""
+        d = self.detail(which)
+        out: Dict[int, Optional[float]] = {}
+        for f in sorted(d["packs"]):
+            start = d["times"].get(f)
+            if start is None:
+                out[f] = None
+                continue
+            nxt = self._next_time(f, d["times"], d["end"])
+            if nxt is None and which == 0:
+                nxt = time.time()  # 진행 중
+            out[f] = max(nxt - start, 0.0) if nxt is not None else None
+        return out
+
+    def detail(self, which: int = 0) -> dict:
+        """which 0 = 이번 판, 1.. = 지난 판. {'packs','times','gifts','blessings','unknown','end'} (모두 읽기용 사본)"""
+        if which == 0:
+            return {"packs": dict(self.current), "times": dict(self.times),
+                    "gifts": {f: list(g) for f, g in self.gifts.items()}, "blessings": dict(self.blessings),
+                    "unknown": list(self.unknown), "end": self.ended, "party": list(self.party),
+                    "pnames": list(self.party_names), "bl": list(self.run_blessings)}
+        idx = len(self.history) - which
+        if not 0 <= idx < len(self.history):
+            return {"packs": {}, "times": {}, "gifts": {}, "blessings": {}, "unknown": [], "end": 0.0, "party": [], "pnames": [], "bl": []}
+        h = self.history[idx]
+        det = self._parse_detail(h)
+        det["packs"] = self._parse(h["packs"])
+        return det
 
     # ---------- 보여주기 / 덱으로 ----------
     def route(self, which: int = 0) -> Dict[int, PackRef]:

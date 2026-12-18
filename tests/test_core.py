@@ -568,3 +568,95 @@ class ProgressPanelTest(unittest.TestCase):
     def test_unknown_pack_keeps_floor(self):
         r = self._analyze("탐사 현황   시지프의 거울 9층", "없는이름 [NORMAL]")
         self.assertEqual((r.floor, r.pack_id, r.is_dungeon_map), (9, None, True))
+
+
+class AcquireIconFallbackTest(unittest.TestCase):
+    """E.G.O 합성 화면의 획득 팝업: 이름 글자를 못 읽어도 아이콘 그림으로 기프트를 찾는다."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.repo = PackRepository(ROOT / "LimbusOverlay")
+        cls.frame = Image.open(ROOT / "tests" / "fixtures" / "fusion_acquire.jpg").convert("RGB")
+
+    def test_icon_rescues_unreadable_name(self):
+        class Ocr:
+            def recognize(self, img):
+                return "E.G.O 기프트를 획득했습니다." if img.height > 100 else ""  # 이름 배지는 읽지 못함
+
+        r = ScreenAnalyzer(self.repo, Ocr()).analyze_frame(self.frame)
+        names = {g.name for p in self.repo.packs for g in p.gifts if g.id in r.newly_acquired}
+        self.assertEqual(names, {"뜨거운 육즙 다리살"})
+
+    def test_icon_not_used_without_acquire_header(self):
+        class Ocr:
+            def recognize(self, img):
+                return ""
+
+        r = ScreenAnalyzer(self.repo, Ocr()).analyze_frame(self.frame)
+        self.assertFalse(r.newly_acquired)
+
+
+class FastWatchTest(unittest.TestCase):
+    """빨리 닫히는 창을 놓치지 않으려는 화면 변화 감지."""
+
+    def test_popup_change_is_detected_but_noise_is_not(self):
+        from geodeonbar.worker import CHANGE_LEVEL, frame_signature, signature_distance
+
+        base = Image.new("RGB", (1600, 900), (28, 24, 20))
+        same = base.copy()
+        noisy = base.copy()
+        noisy.paste((40, 34, 28), (100, 100, 160, 140))  # 작은 움직임
+        popup = base.copy()
+        popup.paste((8, 6, 5), (0, 0, 1600, 900))  # 화면 전체가 어두워지고
+        popup.paste((200, 170, 90), (480, 200, 1120, 700))  # 팝업 창이 뜬다
+        sig = frame_signature(base)
+        self.assertLess(signature_distance(sig, frame_signature(same)), 0.5)
+        self.assertLess(signature_distance(sig, frame_signature(noisy)), CHANGE_LEVEL)
+        self.assertGreaterEqual(signature_distance(sig, frame_signature(popup)), CHANGE_LEVEL)
+
+
+class BlessingScreenTest(unittest.TestCase):
+    """시작 가호 화면: + / ++ 버튼 색으로 10개 가호의 단계를 읽는다."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.repo = PackRepository(ROOT / "LimbusOverlay")
+        cls.frames = [Image.open(ROOT / "tests" / "fixtures" / f"bless_{k}.jpg").convert("RGB") for k in range(3)]
+
+    def test_levels(self):
+        from geodeonbar import blessings as BL
+
+        for k, img in enumerate(self.frames):
+            self.assertEqual(BL.read_levels(img), [k] * 10)
+            small = img.resize((1280, 700))
+            self.assertEqual(BL.read_levels(small), [k] * 10)
+        mixed = self.frames[1].copy()
+        mixed.paste(self.frames[2].crop((0, 0, 700, 802)), (0, 0))  # 왼쪽 두 줄만 ++ 화면으로 바꿔 섞는다
+        lv = BL.read_levels(mixed)
+        self.assertEqual(lv[0], 2)
+        self.assertEqual(lv[4], 1)
+        self.assertEqual(BL.label([0, 1, 2] + [0] * 7), "쌓여가는 별무리+ · 성간여행++")
+        self.assertEqual(BL.label([0] * 10), "고른 가호 없음")
+
+    def test_analyzer_branch(self):
+        from geodeonbar import blessings as BL
+
+        class Ocr:
+            def recognize(self, img):
+                return "시지프 별의 가호" if img.width > 200 and img.height < 200 else ""
+
+        r = ScreenAnalyzer(self.repo, Ocr()).analyze_frame(self.frames[2])
+        self.assertEqual(r.blessings, [2] * 10)
+        self.assertTrue(r.hot)
+
+        class Blank:
+            def recognize(self, img):
+                return ""
+
+        self.assertIsNone(ScreenAnalyzer(self.repo, Blank()).analyze_frame(self.frames[2]).blessings)
+
+    def test_title_words(self):
+        from geodeonbar import blessings as BL
+
+        self.assertTrue(BL.is_title("시지프 멸의 가호"))
+        self.assertFalse(BL.is_title("E.G.O 기프트를 획득했습니다."))

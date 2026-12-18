@@ -33,7 +33,7 @@ def setup_style(root: tk.Tk) -> ttk.Style:
     )
     s.configure("TFrame", background=BG)
     s.configure("TCombobox", fieldbackground=PANEL2, background=PANEL2, foreground=TEXT, arrowcolor=GOLD,
-                bordercolor=TAN, lightcolor=PANEL2, darkcolor=PANEL2, selectbackground=PANEL2, selectforeground=TEXT)
+                bordercolor=EDGE, lightcolor=PANEL2, darkcolor=PANEL2, selectbackground=PANEL2, selectforeground=TEXT)
     s.map("TCombobox", fieldbackground=[("readonly", PANEL2)], foreground=[("readonly", TEXT)],
           selectbackground=[("readonly", PANEL2)], selectforeground=[("readonly", TEXT)])
     root.option_add("*TCombobox*Listbox.background", PANEL)
@@ -77,11 +77,11 @@ class LimButton(tk.Button):
             bg=PANEL2, fg=GOLD if accent else TEXT,
             activebackground=GOLD, activeforeground="#101010",
             relief="flat", bd=0, highlightthickness=1,
-            highlightbackground=GOLD if accent else TAN, highlightcolor=GOLD,
-            cursor="hand2", padx=8, pady=6,
+            highlightbackground=GOLD if accent else EDGE, highlightcolor=GOLD,
+            cursor="hand2", padx=10, pady=7,
         )
         self.bind("<Enter>", lambda _e: self.configure(bg=HOVER, highlightbackground=GOLD))
-        self.bind("<Leave>", lambda _e: self.configure(bg=PANEL2, highlightbackground=GOLD if self._accent else TAN))
+        self.bind("<Leave>", lambda _e: self.configure(bg=PANEL2, highlightbackground=GOLD if self._accent else EDGE))
 
 
 def _icon_image(name: str, size: int, color: str):

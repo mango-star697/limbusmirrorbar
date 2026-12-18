@@ -46,6 +46,7 @@ class PackRef:
 class PackList:
     name: str
     packs: List[PackRef] = field(default_factory=list)
+    observed: List[str] = field(default_factory=list)  # 덱 메모에만 붙는 관측한 E.G.O 기프트 id (공유 코드에는 아직 안 실림)
 
 
 # ---------------------------------------------------------------- 검증
@@ -86,7 +87,10 @@ def encode(pl: PackList) -> str:
 
 # ---------------------------------------------------------------- 디코딩
 COMPACT_PREFIX = "GDB2"  # 짧은 코드. 팩을 고정 번호표(packregistry)의 번호로 적는다
-LEGACY_COMPACT_PREFIX = "GDS"  # 0.1.35~0.1.39 가 만든 코드. 형식이 같아서 계속 읽는다
+LEGACY_COMPACT_PREFIX = "GDS"  # 0.1.35~0.1.39 가 만든 코드. 구조는 GDB2 와 같고 검사 1바이트만 CRC32 하위 1바이트다
+# 안드로이드판이 GDB2 를 읽게 되기 전까지는 짧은 코드를 GDS 로 만든다 (옛 안드로이드판도 읽는다). 읽게 되면 False 로 되돌린다.
+EMIT_LEGACY_GDS = True
+GDS_MAX_INDEX = 127  # GDS 는 팩 번호를 1바이트로만 적는다
 COMPACT_TARGET = 50  # 공유 코드가 이 글자 수 안쪽이면 좋다 (넘으면 이름을 빼서라도 줄여 본다)
 DEFAULT_COMPACT_NAME = "가져온 덱"
 
@@ -109,10 +113,16 @@ def _put_index(out: bytearray, n: int) -> None:
         out.append(n >> 7)
 
 
-def encode_compact(pl: PackList, repo=None) -> Optional[str]:
-    """GDB2: "GDB2:" + base64url( [이름 바이트 수][이름 utf-8][팩 번호...][CRC-8 1바이트] )  (패딩 없음)
+def _check_byte(legacy: bool, data: bytes) -> int:
+    return (zlib.crc32(data) & 0xFF) if legacy else _crc8(data)
+
+
+def encode_compact(pl: PackList, repo=None, legacy: Optional[bool] = None) -> Optional[str]:
+    """짧은 코드: "<접두사>:" + base64url( [이름 바이트 수][이름 utf-8][팩 번호...][검사 1바이트] )  (패딩 없음)
 
     번호는 packregistry 의 위치. 0~127 은 1바이트, 128~16383 은 2바이트(LEB128: 하위 7비트|0x80, 그다음 상위).
+    접두사/검사: GDS = CRC32 하위 1바이트 (번호가 모두 127 이하일 때만), GDB2 = CRC-8.
+    legacy=None 이면 EMIT_LEGACY_GDS 를 따르되 GDS 로 적을 수 없으면 GDB2 로 만든다.
     번호표에 없는 팩이 있으면 None (GDB1 로 대신 만든다).
     """
     pl = validate(pl)
@@ -122,14 +132,16 @@ def encode_compact(pl: PackList, repo=None) -> Optional[str]:
         if ref.id not in order:
             return None
         nums.append(order[ref.id])
+    use_gds = (EMIT_LEGACY_GDS if legacy is None else legacy) and max(nums) <= GDS_MAX_INDEX
+    prefix = LEGACY_COMPACT_PREFIX if use_gds else COMPACT_PREFIX
 
     def build(name: str) -> str:
         nb = name.encode("utf-8")
         body = bytearray([len(nb)]) + nb
         for n in nums:
             _put_index(body, n)
-        body.append(_crc8(bytes(body)))
-        return f"{COMPACT_PREFIX}:" + base64.urlsafe_b64encode(bytes(body)).decode("ascii").rstrip("=")
+        body.append(_check_byte(use_gds, bytes(body)))
+        return f"{prefix}:" + base64.urlsafe_b64encode(bytes(body)).decode("ascii").rstrip("=")
 
     code = build(pl.name)
     if len(code) > COMPACT_TARGET and pl.name != DEFAULT_COMPACT_NAME:
@@ -139,7 +151,7 @@ def encode_compact(pl: PackList, repo=None) -> Optional[str]:
     return code
 
 
-def _decode_compact(body: str, repo) -> PackList:
+def _decode_compact(body: str, repo, legacy: bool = False) -> PackList:
     registry = repo.registry if repo is not None else packregistry.BUILTIN
     if not _B64URL_RE.fullmatch(body):
         raise ShareCodeError("CORRUPTED", "코드에 올바르지 않은 문자가 있습니다.")
@@ -150,7 +162,7 @@ def _decode_compact(body: str, repo) -> PackList:
     if len(data) < 3:
         raise ShareCodeError("CORRUPTED", "코드가 너무 짧습니다.")
     main, check = data[:-1], data[-1]
-    if _crc8(main) != check:
+    if _check_byte(legacy, main) != check:
         raise ShareCodeError("CORRUPTED", "코드가 깨졌거나 일부가 빠졌습니다.")
     nlen = main[0]
     if 1 + nlen > len(main):
@@ -180,16 +192,102 @@ def _decode_compact(body: str, repo) -> PackList:
     return validate(PackList(name.strip() or DEFAULT_COMPACT_NAME, packs))
 
 
+# ---------------------------------------------------------------- GDB3 (안드로이드판) — 읽기만 지원
+def _crc16_ccitt_false(data: bytes) -> int:
+    """CRC-16/CCITT-FALSE: 다항식 0x1021, 초깃값 0xFFFF, 반전 없음. '123456789' -> 0x29B1"""
+    c = 0xFFFF
+    for b in data:
+        c ^= b << 8
+        for _ in range(8):
+            c = ((c << 1) ^ 0x1021) & 0xFFFF if c & 0x8000 else (c << 1) & 0xFFFF
+    return c
+
+
+def _get_uleb(data: bytes, i: int) -> Tuple[int, int]:
+    n, shift = 0, 0
+    while True:
+        if i >= len(data) or shift > 28:
+            raise ShareCodeError("CORRUPTED", "코드가 깨졌습니다.")
+        b = data[i]
+        i += 1
+        n |= (b & 0x7F) << shift
+        if not b & 0x80:
+            return n, i
+        shift += 7
+
+
+def _decode_gdb3(body: str, repo) -> PackList:
+    """GDB3: [플래그][이름 길이][이름][팩 개수][팩 항목 x P][관측][스킬] + CRC-16.
+    덱 메모에는 이름과 팩 목록만 쓰므로 층/목표 기프트/관측/스킬은 길이만큼 건너뛴다. 명세: 안드로이드판 GDB3 제안서"""
+    registry = repo.registry if repo is not None else packregistry.BUILTIN
+    if not _B64URL_RE.fullmatch(body):
+        raise ShareCodeError("CORRUPTED", "코드에 올바르지 않은 문자가 있습니다.")
+    try:
+        data = base64.urlsafe_b64decode(body + "=" * (-len(body) % 4))
+    except ValueError as e:
+        raise ShareCodeError("CORRUPTED", "코드를 해석하지 못했습니다.") from e
+    if len(data) < 6:
+        raise ShareCodeError("CORRUPTED", "코드가 너무 짧습니다.")
+    main, crc = data[:-2], int.from_bytes(data[-2:], "big")
+    if _crc16_ccitt_false(main) != crc:
+        raise ShareCodeError("CORRUPTED", "코드가 깨졌거나 일부가 빠졌습니다.")
+    flags = main[0]
+    if flags & 0xF0 or (flags & 0x03) == 3:
+        raise ShareCodeError("UNSUPPORTED_VERSION", "더 새로운 버전의 코드예요. 앱을 업데이트해 주세요.")
+    i = 1
+    nlen = main[i]
+    i += 1
+    if nlen > 90 or i + nlen >= len(main):
+        raise ShareCodeError("CORRUPTED", "코드가 깨졌습니다.")
+    try:
+        name = main[i:i + nlen].decode("utf-8")
+    except UnicodeDecodeError as e:
+        raise ShareCodeError("CORRUPTED", "코드가 깨졌습니다.") from e
+    i += nlen
+    count = main[i]
+    i += 1
+    if not 1 <= count <= MAX_PACKS:
+        raise ShareCodeError("CORRUPTED", "코드가 깨졌습니다.")
+    packs: List[PackRef] = []
+    for _ in range(count):
+        num, i = _get_uleb(main, i)
+        if i >= len(main):
+            raise ShareCodeError("CORRUPTED", "코드가 깨졌습니다.")
+        targets = main[i] >> 4
+        i += 1 + 2 * targets  # 층/목표 기프트는 건너뜀
+        if i > len(main):
+            raise ShareCodeError("CORRUPTED", "코드가 깨졌습니다.")
+        if num >= len(registry):
+            raise ShareCodeError("UNSUPPORTED_VERSION", "내 앱보다 새로운 팩이 들어 있는 코드예요. 앱을 업데이트해 주세요.")
+        pid = registry[num]
+        pk = repo.get_pack_by_id(pid) if repo is not None else None
+        packs.append(PackRef(pid, pk.pack_name if pk else ""))
+    if flags & 0x04:  # 관측 기프트
+        if i >= len(main):
+            raise ShareCodeError("CORRUPTED", "코드가 깨졌습니다.")
+        k = main[i]
+        i += 1
+        for _ in range(k):
+            _, i = _get_uleb(main, i)
+    if flags & 0x08:  # 스킬 개수 8바이트
+        i += 8
+    if i != len(main):
+        raise ShareCodeError("CORRUPTED", "코드가 깨졌습니다.")
+    return validate(PackList(name.strip() or DEFAULT_COMPACT_NAME, packs))
+
+
 def decode(raw: str, repo=None) -> PackList:
     code = "".join(raw.translate(_INVISIBLE).split())  # 공백/줄바꿈/보이지 않는 문자 제거 (메신저가 줄바꿈 넣는 경우)
     if len(code) > MAX_CODE_CHARS:
         raise ShareCodeError("TOO_LARGE", "코드가 너무 깁니다.")
-    cm = re.fullmatch(r"(?i)(?:GDS|GDB2):(.*)", code, flags=re.S)
+    cm = re.fullmatch(r"(?i)(GDS|GDB2):(.*)", code, flags=re.S)
     if cm:
-        return _decode_compact(cm.group(1), repo)
+        return _decode_compact(cm.group(2), repo, legacy=cm.group(1).upper() == "GDS")
     m = re.fullmatch(r"(?i)GDB(\d{1,3}):(.*)", code, flags=re.S)
     if not m:
         raise ShareCodeError("NOT_A_CODE", "거던바 공유 코드가 아닙니다.")
+    if m.group(1) == "3":
+        return _decode_gdb3(m.group(2), repo)
     if m.group(1) != "1":
         raise ShareCodeError("UNSUPPORTED_VERSION", "더 새로운 버전의 코드예요. 앱을 업데이트해 주세요.")
     body = m.group(2)

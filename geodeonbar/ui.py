@@ -6,6 +6,7 @@ import re
 import sys
 from pathlib import Path
 import threading
+import time
 import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import messagebox, ttk
@@ -20,11 +21,12 @@ from .deckui import DeckWindow
 from .overlay_render import KEY, icon_size_for_height, render_overlay, render_reco_marks
 from .repository import PackRepository
 from .settings import Settings
-from .routes import RouteLog
+from .routes import RouteLog, START_KEY
+from .routeui import RouteView
 from .schemaui import SchemaView
 from .stopwatch import RunLog, StopwatchPanel
 from .tracker import Action
-from .theme import BG, GOLD, MUTED, PANEL, PANEL2, TAN, TEXT, LimButton, Header, card, setup_style
+from .theme import BG, EDGE, GOLD, MUTED, PANEL, PANEL2, TAN, TEXT, LimButton, Header, card, section, setup_style
 from .widgets import OverlayMinimap, Segmented, SliderRow, TabBar, fit_wrap
 from .winutil import make_click_through
 from .worker import Msg, Worker
@@ -247,36 +249,41 @@ class App:
 
     def _build_deck_tab(self, t) -> None:
         self.deck_count_var = tk.StringVar(value="")
-        ttk.Label(t, text="이번 판에서 고른 팩이 층마다 자동으로 기록돼요.", style="Muted.TLabel", justify="left").grid(row=0, column=0, sticky="w")
+        t.columnconfigure(0, weight=1)
+        section(t, "이번 판 기록", row=0, columnspan=1, pady=(0, 6))
+        ttk.Label(t, text="고른 팩과 먹은 기프트가 층마다 자동으로 쌓여요.", style="Muted.TLabel", justify="left").grid(row=1, column=0, sticky="w")
         self.route_var = tk.StringVar()
         self.route_combo = ttk.Combobox(t, textvariable=self.route_var, state="readonly")
-        self.route_combo.grid(row=1, column=0, sticky="ew", pady=(8, 0))
+        self.route_combo.grid(row=2, column=0, sticky="ew", pady=(8, 0))
         self.route_combo.bind("<<ComboboxSelected>>", lambda _e: self._render_route())
-        lf = tk.Frame(t, bg=PANEL, highlightthickness=1, highlightbackground=TAN)
-        lf.grid(row=2, column=0, sticky="ew", pady=(6, 0))
+        lf = tk.Frame(t, bg=PANEL, highlightthickness=1, highlightbackground=EDGE)
+        lf.grid(row=3, column=0, sticky="ew", pady=(6, 0))
         lf.columnconfigure(0, weight=1)
         self.route_list = tk.Listbox(lf, height=6, bg=PANEL, fg=TEXT, bd=0, highlightthickness=0, activestyle="none",
                                      selectbackground=PANEL, selectforeground=TEXT, exportselection=False)
-        self.route_list.grid(row=0, column=0, sticky="ew", padx=6, pady=4)
+        self.route_list.grid(row=0, column=0, sticky="ew", padx=8, pady=6)
         sb = ttk.Scrollbar(lf, orient="vertical", command=self.route_list.yview)
         sb.grid(row=0, column=1, sticky="ns")
         self.route_list.configure(yscrollcommand=sb.set)
+        b4 = LimButton(t, "층별 상세 · 기프트 · 시간 · 고치기", self.open_routes, accent=True)
+        b4.grid(row=4, column=0, sticky="ew", pady=(8, 0))
         rb = ttk.Frame(t)
-        rb.grid(row=3, column=0, sticky="ew", pady=(8, 0))
+        rb.grid(row=5, column=0, sticky="ew", pady=(6, 0))
         rb.columnconfigure(0, weight=1, uniform="rb")
         rb.columnconfigure(1, weight=1, uniform="rb")
-        b = LimButton(rb, "덱 메모로 저장", self._route_to_deck, accent=True)
+        b = LimButton(rb, "덱 메모로 저장", self._route_to_deck)
         b.grid(row=0, column=0, sticky="ew", padx=(0, 4))
         b2 = LimButton(rb, "이번 판 기록 지우기", self._route_clear)
         b2.grid(row=0, column=1, sticky="ew", padx=(4, 0))
-        self._buttons.extend([b, b2])
+        self._buttons.extend([b, b2, b4])
         self.route_msg = tk.StringVar(value="")
         lb = ttk.Label(t, textvariable=self.route_msg, style="Muted.TLabel", justify="left")
-        lb.grid(row=4, column=0, sticky="w", pady=(6, 0))
+        lb.grid(row=6, column=0, sticky="w", pady=(6, 0))
         self._wrap_labels.append(lb)
-        ttk.Label(t, textvariable=self.deck_count_var).grid(row=5, column=0, sticky="w", pady=(6, 0))
+        section(t, "저장한 덱", row=7, columnspan=1, pady=(14, 4))
+        ttk.Label(t, textvariable=self.deck_count_var).grid(row=8, column=0, sticky="w")
         b3 = LimButton(t, "덱 메모 · 공유 코드 열기", self.open_decks, accent=True)
-        b3.grid(row=6, column=0, sticky="ew", pady=(8, 0))
+        b3.grid(row=9, column=0, sticky="ew", pady=(8, 0))
         self._buttons.append(b3)
         self._refresh_routes()
 
@@ -309,6 +316,24 @@ class App:
             r = route.get(f)
             self.route_list.insert("end", f"{f:>2}층   {r.name}" if r else f"{f:>2}층   -")
 
+    def open_routes(self) -> None:
+        if getattr(self, "_route_win", None) is not None and self._route_win.alive():
+            return
+        self._route_win = RouteView(self.root, self._controls, self.repo, self.routes, float(self.settings.ui_scale),
+                                    on_close=self._routes_closed, on_save_deck=self._route_view_save,
+                                    which=max(self.route_combo.current(), 0))
+
+    def _routes_closed(self) -> None:
+        self._route_win = None
+        self._refresh_routes()
+
+    def _route_view_save(self, which: int) -> None:
+        self.route_combo.current(min(which, len(self.routes.labels()) - 1))
+        self._route_to_deck()
+        win = getattr(self, "_route_win", None)
+        if win is not None and win.alive():
+            win.msg.set(self.route_msg.get())
+
     def _route_to_deck(self) -> None:
         which = max(self.route_combo.current(), 0)
         route = self.routes.route(which)
@@ -320,6 +345,7 @@ class App:
         if not pl.packs:
             self.route_msg.set("1층 기록이 없어서 덱으로 만들 수 없어요\n(판 도중에 켜면 그 전 층은 기록되지 않아요)")
             return
+        pl.observed = [g for g in self.routes.detail(which)["gifts"].get(START_KEY, [])][:3]  # 시작 관측 기프트도 같이
         try:
             self.decks.add_list(pl)
         except Exception as e:  # noqa: BLE001
@@ -804,6 +830,39 @@ class App:
                 pack = self.repo.get_pack_by_id(pid) if pid else None
                 if pack is not None and self.routes.observe(fl, pid, pack.pack_name):
                     self._refresh_routes()
+        elif msg.kind == "observed":
+            self._on_observed(msg.payload)
+        elif msg.kind == "party":
+            if self.routes.save_party(msg.payload):
+                self.info_var.set("편성 화면에서 인격 그림 12장을 저장했어요")
+                self._refresh_routes()
+                win = getattr(self, "_route_win", None)
+                if win is not None and win.alive():
+                    win.refresh()
+        elif msg.kind == "blessings":
+            self.routes.set_run_blessings(msg.payload, new_run=True)
+            win = getattr(self, "_route_win", None)
+            if win is not None and win.alive():
+                win.refresh()
+        elif msg.kind == "party_names":
+            if self.routes.party:
+                self.routes.set_party_names(msg.payload)
+                win = getattr(self, "_route_win", None)
+                if win is not None and win.alive():
+                    win.refresh()
+        elif msg.kind == "gifts":
+            ids, fl = msg.payload
+            if msg.text == "acquire":
+                ok = self.routes.add_gifts(fl, ids)
+            elif msg.text == "observe":
+                ok = self.routes.add_gifts(None, ids, start=True)
+            else:
+                ok = self.routes.note_owned(ids)
+            if ok:
+                self._refresh_routes()
+                win = getattr(self, "_route_win", None)
+                if win is not None and win.alive():
+                    win.refresh()
         elif msg.kind == "pack_select":
             self._on_pack_select(msg.payload, msg.geometry)
         elif msg.kind == "run_event":
@@ -811,6 +870,7 @@ class App:
                 if self.stopwatch.auto_start(float(msg.payload or 0)):
                     self.info_var.set("편성 확인 화면이 닫혀서 스톱워치를 자동으로 시작했어요")
             elif msg.text == "end":
+                self.routes.mark_end(time.time() - float(msg.payload or 0))
                 stopped = self.stopwatch.auto_stop(float(msg.payload or 0))
                 if stopped:
                     self.info_var.set("탐사 완료 화면이 나와서 스톱워치를 자동으로 멈췄어요")
@@ -850,6 +910,17 @@ class App:
             if not self._fatal_shown:
                 self._fatal_shown = True
                 messagebox.showerror("거던바 PC", msg.text)
+
+    def _on_observed(self, gift_ids) -> None:
+        """시작 기프트 관측 화면에서 읽은 기프트를 지금 고른 덱에 붙인다."""
+        if not self.decks.decks:
+            return
+        idx = self.decks.selected
+        if self.decks.set_observed(idx, gift_ids):
+            n = len(self.decks.decks[idx].observed)
+            self.info_var.set(f"관측 기프트 {n}개를 '{self.decks.decks[idx].name}' 덱에 저장했어요")
+            if self._deck_win is not None and self._deck_win.alive():
+                self._deck_win.refresh()
 
     def _poll(self) -> None:
         try:

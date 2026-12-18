@@ -31,6 +31,8 @@ from .sharecode import (
 )
 
 MAX_DECKS = 15
+MAX_OBSERVED = 3  # 관측 화면에서 고르는 기프트 수
+_GIFT_ID_RE = __import__("re").compile(r"gift_[0-9a-f]{8}")
 ORDERED = 4  # 1~4층 (순서 중요)
 MID_END = 10  # 5~10층까지는 앞 10개
 MAX_FLOOR = 15  # 덱에 담을 수 있는 팩 수 (거울 던전 15층)
@@ -151,7 +153,7 @@ def normalize_refs(repo, pl: PackList) -> PackList:
             continue
         seen.add(new.id)
         out.append(new)
-    return PackList(pl.name, out)
+    return PackList(pl.name, out, list(pl.observed))
 
 
 class DeckStore:
@@ -185,7 +187,8 @@ class DeckStore:
                         continue
                     seen.add(pid)
                     refs.append(PackRef(pid, title))
-                self.decks.append(PackList(name, refs))
+                obs = [str(g) for g in d.get("o", [])[:MAX_OBSERVED] if _GIFT_ID_RE.fullmatch(str(g))]
+                self.decks.append(PackList(name, refs, obs))
             except AttributeError:
                 continue
         try:
@@ -204,7 +207,10 @@ class DeckStore:
             "v": 1,
             "selected": self.selected,
             "reco": self.reco,
-            "decks": [{"n": d.name, "p": [{"i": r.id, "t": r.name} for r in d.packs]} for d in self.decks],
+            "decks": [
+                {"n": d.name, "p": [{"i": r.id, "t": r.name} for r in d.packs], **({"o": list(d.observed)} if d.observed else {})}
+                for d in self.decks
+            ],
         }
         tmp = self.path.with_suffix(".tmp")
         try:
@@ -231,7 +237,7 @@ class DeckStore:
     def add_list(self, pl: PackList) -> int:
         """이미 만들어진 팩 리스트(예: 팩 기록)를 새 덱으로 저장한다."""
         self._check_room()
-        self.decks.append(PackList(pl.name[:MAX_LIST_NAME] or f"새 덱 {len(self.decks) + 1}", list(pl.packs[:MAX_PACKS])))
+        self.decks.append(PackList(pl.name[:MAX_LIST_NAME] or f"새 덱 {len(self.decks) + 1}", list(pl.packs[:MAX_PACKS]), list(pl.observed[:MAX_OBSERVED])))
         self.selected = len(self.decks) - 1
         self.save()
         return self.selected
@@ -239,7 +245,7 @@ class DeckStore:
     def duplicate(self, idx: int) -> int:
         self._check_room()
         src = self.decks[idx]
-        self.decks.insert(idx + 1, PackList((src.name + " 복사")[:MAX_LIST_NAME], list(src.packs)))
+        self.decks.insert(idx + 1, PackList((src.name + " 복사")[:MAX_LIST_NAME], list(src.packs), list(src.observed)))
         if self.reco is not None and self.reco > idx:
             self.reco += 1
         self.selected = idx + 1
@@ -260,6 +266,21 @@ class DeckStore:
         if name and not _has_control(name):
             self.decks[idx].name = name
             self.save()
+
+    # ---------- 관측한 E.G.O 기프트 ----------
+    def set_observed(self, idx: int, gift_ids) -> bool:
+        """덱에 관측한 기프트(최대 3개)를 붙인다. 바뀌었으면 True."""
+        ids = []
+        for g in gift_ids:
+            if _GIFT_ID_RE.fullmatch(str(g)) and g not in ids:
+                ids.append(str(g))
+        ids = sorted(ids)[:MAX_OBSERVED]
+        pl = self.decks[idx]
+        if sorted(pl.observed) == ids:
+            return False
+        pl.observed = ids
+        self.save()
+        return True
 
     # ---------- 오버레이 추천 ----------
     def set_reco(self, idx: Optional[int]) -> None:
@@ -285,7 +306,7 @@ class DeckStore:
         if not pl.packs:
             raise DeckError("팩을 1개 이상 고른 뒤에 코드를 만들 수 있어요")
         if repo is not None:
-            short = encode_compact(pl, repo)  # 짧은 코드(GDB2). 데이터에 없는 팩이 끼어 있으면 예전 형식으로
+            short = encode_compact(pl, repo)  # 짧은 코드(GDS 또는 GDB2). 데이터에 없는 팩이 끼어 있으면 예전 형식으로
             if short is not None:
                 return short
         return encode(pl)

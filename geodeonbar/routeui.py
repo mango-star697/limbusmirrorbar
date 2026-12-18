@@ -52,6 +52,7 @@ class RouteView:
             for g in p.gifts:
                 self.gifts.setdefault(g.id, g)
         self.editing: Optional[int] = None
+        self._bless_edit = False
 
         parent.update_idletasks()
         w0, h0 = parent.winfo_width(), parent.winfo_height()  # 메인 창 크기를 그대로 쓴다 (화면이 쪼그라들지 않게)
@@ -176,6 +177,7 @@ class RouteView:
             self.msg.set("아직 기록이 없어요. 게임을 켜 두면 층마다 쌓여요." if editable else "비어 있는 기록이에요")
         else:
             self.msg.set("층 줄을 눌러서 고칠 수 있어요" if editable else "지난 판 기록은 보기만 할 수 있어요")
+        self._bless_row(d.get("bl") or [])
         self._party_row(d.get("party") or [], d.get("pnames") or [])
         # 시작 관측
         if gifts.get(START_KEY):
@@ -192,6 +194,48 @@ class RouteView:
         if d["end"] and (self.which == 0 or d["end"]):
             tk.Label(self.inner, text="탐사 완료 " + time.strftime("%m/%d %H:%M", time.localtime(d["end"])), bg=BG, fg=MUTED,
                      anchor="w").pack(fill="x", pady=(8, 0))
+
+    def _bless_row(self, levels: List[int]) -> None:
+        """시작 가호 (판 시작 전 '시지프 별의 가호' 화면에서 읽은 것). 이번 판은 눌러서 고칠 수 있다."""
+        from . import blessings as BL
+
+        if not levels and self.which != 0:
+            return
+        editable = self.which == 0
+        box = tk.Frame(self.inner, bg=PANEL, highlightthickness=1, highlightbackground=GOLD if self._bless_edit else EDGE,
+                       cursor="hand2" if editable else "")
+        box.pack(fill="x", pady=(0, 6))
+        head = "시작 가호" + (" (눌러서 고치기)" if editable else "")
+        h = tk.Label(box, text=head, bg=PANEL, fg=GOLD, anchor="w")
+        h.pack(fill="x", padx=8, pady=(6, 0))
+        body = tk.Label(box, text=BL.label(levels) if levels else "아직 읽은 가호가 없어요", bg=PANEL,
+                        fg=TEXT if levels else MUTED, anchor="w", justify="left", wraplength=420)
+        body.pack(fill="x", padx=8, pady=(0, 6))
+        if editable:
+            for w in (box, h, body):
+                w.bind("<Button-1>", lambda _e: self._toggle_bless())
+        if editable and self._bless_edit:
+            ed = tk.Frame(box, bg=PANEL)
+            ed.pack(fill="x", padx=8, pady=(0, 8))
+            vars_ = []
+            cur = list(levels) + [0] * 10
+            for i, nm in enumerate(BL.NAMES):
+                v = tk.StringVar(value=["-", "+", "++"][min(max(int(cur[i]), 0), 2)])
+                vars_.append(v)
+                tk.Label(ed, text=nm, bg=PANEL, fg=TEXT, anchor="w").grid(row=i // 2, column=(i % 2) * 2, sticky="w", padx=(0, 6), pady=1)
+                ttk.Combobox(ed, textvariable=v, values=["-", "+", "++"], width=3, state="readonly").grid(
+                    row=i // 2, column=(i % 2) * 2 + 1, padx=(0, 14), pady=1)
+
+            def save() -> None:
+                self.routes.set_run_blessings([["-", "+", "++"].index(v.get()) for v in vars_])
+                self._bless_edit = False
+                self.render()
+
+            LimButton(ed, "저장", save, accent=True).grid(row=6, column=0, columnspan=4, sticky="ew", pady=(8, 0))
+
+    def _toggle_bless(self) -> None:
+        self._bless_edit = not self._bless_edit
+        self.render()
 
     def _party_row(self, names: List[str], pnames: Optional[List[str]] = None) -> None:
         """편성 화면에서 잘라 둔 인격 그림과 이름 (두 줄, 6칸씩). 이번 판은 그림을 눌러서 이름을 직접 고를 수 있다."""

@@ -320,16 +320,22 @@ class DeckWindow:
         self.late_btn = LimButton(right, "11층 이후 팩 고르기", self._pick_late)
         self.late_btn.grid(row=9, column=0, sticky="ew", pady=(6, 0))
 
-        section(right, "공유 코드", row=10, columnspan=1)
+        section(right, "관측한 E.G.O 기프트", row=10, columnspan=1)
+        self.obs_var = tk.StringVar()
+        fit_wrap(ttk.Label(right, textvariable=self.obs_var, justify="left")).grid(row=11, column=0, sticky="ew")
+        self.obs_btn = LimButton(right, "관측 기프트 비우기", self._clear_observed)
+        self.obs_btn.grid(row=12, column=0, sticky="ew", pady=(6, 0))
+
+        section(right, "공유 코드", row=13, columnspan=1)
         cf = ttk.Frame(right)
-        cf.grid(row=11, column=0, sticky="ew")
+        cf.grid(row=14, column=0, sticky="ew")
         cf.columnconfigure(0, weight=1, uniform="c")
         cf.columnconfigure(1, weight=1, uniform="c")
         LimButton(cf, "코드 복사", self._copy, accent=True).grid(row=0, column=0, sticky="ew", padx=(0, 3))
         LimButton(cf, "코드 붙여넣기", self._paste, accent=True).grid(row=0, column=1, sticky="ew", padx=(3, 0))
 
         self.reco_btn = LimButton(right, "", self._toggle_reco)
-        self.reco_btn.grid(row=12, column=0, sticky="ew", pady=(8, 0))
+        self.reco_btn.grid(row=15, column=0, sticky="ew", pady=(8, 0))
 
         self.msg_var = tk.StringVar()
         self.msg_label = fit_wrap(ttk.Label(root, textvariable=self.msg_var, style="Muted.TLabel", justify="left"))
@@ -453,7 +459,23 @@ class DeckWindow:
             state="normal" if ok2 else "disabled", fg=TEXT if ok2 else MUTED,
             text=f"11층 이후 팩 고르기 ({len(late)}/{D.LATE_SLOTS})" if ok2 else "11층 이후 팩 고르기 (5~10층을 먼저 채우세요)",
         )
+        obs = [self._gift_name(g) for g in (d.observed if d else [])]
+        self.obs_var.set(", ".join(obs) if obs else ("관측 화면에서 고르면 자동으로 여기에 붙어요" if editing else ""))
+        self.obs_btn.configure(state="normal" if obs else "disabled", fg=TEXT if obs else MUTED)
         self.win.update_idletasks()
+
+    def _gift_name(self, gift_id: str) -> str:
+        for p in self.repo.packs:
+            for g in p.gifts:
+                if g.id == gift_id:
+                    return g.name
+        return "알 수 없는 기프트"
+
+    def _clear_observed(self) -> None:
+        if self.idx is not None:
+            self.store.set_observed(self.idx, [])
+            self.refresh()
+            self.say("관측 기프트를 비웠어요")
 
     # ---------- 덱 목록 동작 ----------
     def _commit_name(self) -> None:
