@@ -613,7 +613,7 @@ class SynthWindow:
             return
         r = self.shown[sel[0]]
         t.insert("end", f"{ROMAN.get(r['grade'], '')} {r['name']}\n", "title")
-        meta = [x for x in (r["keyword"], f"{r['grade']}등급" if r["grade"] else "") if x]  # 키워드와 등급만
+        meta = [x for x in (r["keyword"], f"{r['grade']}등급" if r["grade"] else "", r["limit"]) if x]  # 키워드 · 등급 · 한정 팩(팩 전용 에깊이 들어가는 조합)
         if meta:
             t.insert("end", "  ·  ".join(meta) + "\n", "meta")
         t.insert("end", "조합식\n", "head")
