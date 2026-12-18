@@ -28,5 +28,13 @@ def test_badge_bottom_right_only_for_keyword_general_gifts():
 def test_badge_for_keyword_only():
     base = Image.new("RGBA", (40, 40), (10, 10, 10, 255))
     assert K.badge_for(base, None) is base
-    assert K.badge_for(base, "참격") is base  # 7키워드가 아니면 그림이 없어서 그대로
+    assert K.badge_for(base, "참격") is not base  # 공격 유형도 붙는다
+    assert K.badge_for(base, "범용") is base  # 그림이 없는 분류는 그대로
     assert K.badge_for(base, "화상") is not base
+
+
+def test_attack_type_gifts_get_badge():
+    from geodeonbar.giftgroups import KEYWORD_GIFTS
+    for kw in ("참격", "관통", "타격"):
+        n = KEYWORD_GIFTS[kw][0]
+        assert K.keyword_of(n) == kw
