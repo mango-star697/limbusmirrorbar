@@ -1,0 +1,710 @@
+{
+  "name": "Geodeonbar Gift Search — Glass Overlay",
+  "scope": "E.G.O 기프트 검색·상세 조회 창 전용. 기존 Sepia Neutral 메인 창에는 적용하지 않음.",
+  "colors": {
+    "window": "#17212B",
+    "window_compat": "#202C38",
+    "panel": "#131B24",
+    "panel_compat": "#263542",
+    "input": "#101922",
+    "input_compat": "#17232F",
+    "control": "#253443",
+    "text": "#EEF3F8",
+    "muted": "#A9BBCD",
+    "heading": "#A6C8E4",
+    "title": "#F4DBAB",
+    "selected": "#507699",
+    "selected_compat": "#3D5871",
+    "accent": "#9BC2E2",
+    "edge": "#8098AF",
+    "track": "#465463"
+  },
+  "font": {
+    "body": "Malgun Gothic / Pretendard",
+    "body_weight": "regular",
+    "title_weight": "semibold",
+    "heading_color": "#A6C8E4",
+    "title_color": "#F4DBAB"
+  },
+  "render_modes": {
+    "per_pixel": {
+      "use": "*_rgba PNG, only when existing window compositor supports true per-pixel backdrop transparency",
+      "rule": "Do not also multiply global alpha again. Do not add compositor features or change transparency semantics without user approval."
+    },
+    "window_alpha": {
+      "use": "*_compat PNG, default recommendation for plain Tkinter existing global window alpha",
+      "rule": "Keep current opacity slider range, state, callbacks and persistence. Global alpha is applied exactly once. The entire window, including text, may fade in this mode; PNG alone does not provide real backdrop blur."
+    }
+  },
+  "nine_slice_order": [
+    "left",
+    "top",
+    "right",
+    "bottom"
+  ],
+  "assets": {
+    "glass_window_rgba": {
+      "size_dip": [
+        180,
+        120
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_window_rgba.png",
+        "2": "assets/png/2x/glass_window_rgba.png",
+        "3": "assets/png/3x/glass_window_rgba.png"
+      },
+      "usage": "컴포지터가 실배경 투과를 지원하는 경우 외곽 패널",
+      "render_mode": "per_pixel",
+      "nine_slice_dip": [
+        16,
+        16,
+        16,
+        16
+      ]
+    },
+    "glass_window_compat": {
+      "size_dip": [
+        180,
+        120
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_window_compat.png",
+        "2": "assets/png/2x/glass_window_compat.png",
+        "3": "assets/png/3x/glass_window_compat.png"
+      },
+      "usage": "Tkinter 기존 창 전체 알파를 사용하는 경우 외곽 패널",
+      "render_mode": "window_alpha",
+      "nine_slice_dip": [
+        16,
+        16,
+        16,
+        16
+      ]
+    },
+    "glass_panel_rgba": {
+      "size_dip": [
+        160,
+        120
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_panel_rgba.png",
+        "2": "assets/png/2x/glass_panel_rgba.png",
+        "3": "assets/png/3x/glass_panel_rgba.png"
+      },
+      "usage": "반투명 내부 정보 패널",
+      "render_mode": "per_pixel",
+      "nine_slice_dip": [
+        13,
+        13,
+        13,
+        13
+      ]
+    },
+    "glass_panel_compat": {
+      "size_dip": [
+        160,
+        120
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_panel_compat.png",
+        "2": "assets/png/2x/glass_panel_compat.png",
+        "3": "assets/png/3x/glass_panel_compat.png"
+      },
+      "usage": "Tkinter 창 알파용 내부 패널",
+      "render_mode": "window_alpha",
+      "nine_slice_dip": [
+        13,
+        13,
+        13,
+        13
+      ]
+    },
+    "glass_toolbar_rgba": {
+      "size_dip": [
+        180,
+        48
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_toolbar_rgba.png",
+        "2": "assets/png/2x/glass_toolbar_rgba.png",
+        "3": "assets/png/3x/glass_toolbar_rgba.png"
+      },
+      "usage": "유리 툴바 영역 (선택 사항)",
+      "render_mode": "per_pixel",
+      "nine_slice_dip": [
+        11,
+        11,
+        11,
+        11
+      ]
+    },
+    "glass_toolbar_compat": {
+      "size_dip": [
+        180,
+        48
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_toolbar_compat.png",
+        "2": "assets/png/2x/glass_toolbar_compat.png",
+        "3": "assets/png/3x/glass_toolbar_compat.png"
+      },
+      "usage": "Tkinter 창 알파용 툴바 영역 (선택 사항)",
+      "render_mode": "window_alpha",
+      "nine_slice_dip": [
+        11,
+        11,
+        11,
+        11
+      ]
+    },
+    "glass_input_normal_rgba": {
+      "size_dip": [
+        160,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_input_normal_rgba.png",
+        "2": "assets/png/2x/glass_input_normal_rgba.png",
+        "3": "assets/png/3x/glass_input_normal_rgba.png"
+      },
+      "usage": "찾기 입력창과 분류 드롭다운",
+      "render_mode": "per_pixel",
+      "nine_slice_dip": [
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    "glass_input_focus_rgba": {
+      "size_dip": [
+        160,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_input_focus_rgba.png",
+        "2": "assets/png/2x/glass_input_focus_rgba.png",
+        "3": "assets/png/3x/glass_input_focus_rgba.png"
+      },
+      "usage": "찾기 입력창과 분류 드롭다운",
+      "render_mode": "per_pixel",
+      "nine_slice_dip": [
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    "glass_input_disabled_rgba": {
+      "size_dip": [
+        160,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_input_disabled_rgba.png",
+        "2": "assets/png/2x/glass_input_disabled_rgba.png",
+        "3": "assets/png/3x/glass_input_disabled_rgba.png"
+      },
+      "usage": "찾기 입력창과 분류 드롭다운",
+      "render_mode": "per_pixel",
+      "nine_slice_dip": [
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    "glass_button_normal_rgba": {
+      "size_dip": [
+        130,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_button_normal_rgba.png",
+        "2": "assets/png/2x/glass_button_normal_rgba.png",
+        "3": "assets/png/3x/glass_button_normal_rgba.png"
+      },
+      "usage": "보조 버튼 / 필터 컨트롤",
+      "render_mode": "per_pixel",
+      "nine_slice_dip": [
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    "glass_button_hover_rgba": {
+      "size_dip": [
+        130,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_button_hover_rgba.png",
+        "2": "assets/png/2x/glass_button_hover_rgba.png",
+        "3": "assets/png/3x/glass_button_hover_rgba.png"
+      },
+      "usage": "보조 버튼 / 필터 컨트롤",
+      "render_mode": "per_pixel",
+      "nine_slice_dip": [
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    "glass_button_pressed_rgba": {
+      "size_dip": [
+        130,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_button_pressed_rgba.png",
+        "2": "assets/png/2x/glass_button_pressed_rgba.png",
+        "3": "assets/png/3x/glass_button_pressed_rgba.png"
+      },
+      "usage": "보조 버튼 / 필터 컨트롤",
+      "render_mode": "per_pixel",
+      "nine_slice_dip": [
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    "glass_button_disabled_rgba": {
+      "size_dip": [
+        130,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_button_disabled_rgba.png",
+        "2": "assets/png/2x/glass_button_disabled_rgba.png",
+        "3": "assets/png/3x/glass_button_disabled_rgba.png"
+      },
+      "usage": "보조 버튼 / 필터 컨트롤",
+      "render_mode": "per_pixel",
+      "nine_slice_dip": [
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    "glass_list_selected_rgba": {
+      "size_dip": [
+        150,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_list_selected_rgba.png",
+        "2": "assets/png/2x/glass_list_selected_rgba.png",
+        "3": "assets/png/3x/glass_list_selected_rgba.png"
+      },
+      "usage": "검색 결과 선택 또는 호버",
+      "render_mode": "per_pixel",
+      "nine_slice_dip": [
+        8,
+        8,
+        8,
+        8
+      ]
+    },
+    "glass_list_hover_rgba": {
+      "size_dip": [
+        150,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_list_hover_rgba.png",
+        "2": "assets/png/2x/glass_list_hover_rgba.png",
+        "3": "assets/png/3x/glass_list_hover_rgba.png"
+      },
+      "usage": "검색 결과 선택 또는 호버",
+      "render_mode": "per_pixel",
+      "nine_slice_dip": [
+        8,
+        8,
+        8,
+        8
+      ]
+    },
+    "glass_input_normal_compat": {
+      "size_dip": [
+        160,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_input_normal_compat.png",
+        "2": "assets/png/2x/glass_input_normal_compat.png",
+        "3": "assets/png/3x/glass_input_normal_compat.png"
+      },
+      "usage": "찾기 입력창과 분류 드롭다운",
+      "render_mode": "window_alpha",
+      "nine_slice_dip": [
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    "glass_input_focus_compat": {
+      "size_dip": [
+        160,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_input_focus_compat.png",
+        "2": "assets/png/2x/glass_input_focus_compat.png",
+        "3": "assets/png/3x/glass_input_focus_compat.png"
+      },
+      "usage": "찾기 입력창과 분류 드롭다운",
+      "render_mode": "window_alpha",
+      "nine_slice_dip": [
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    "glass_input_disabled_compat": {
+      "size_dip": [
+        160,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_input_disabled_compat.png",
+        "2": "assets/png/2x/glass_input_disabled_compat.png",
+        "3": "assets/png/3x/glass_input_disabled_compat.png"
+      },
+      "usage": "찾기 입력창과 분류 드롭다운",
+      "render_mode": "window_alpha",
+      "nine_slice_dip": [
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    "glass_button_normal_compat": {
+      "size_dip": [
+        130,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_button_normal_compat.png",
+        "2": "assets/png/2x/glass_button_normal_compat.png",
+        "3": "assets/png/3x/glass_button_normal_compat.png"
+      },
+      "usage": "보조 버튼 / 필터 컨트롤",
+      "render_mode": "window_alpha",
+      "nine_slice_dip": [
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    "glass_button_hover_compat": {
+      "size_dip": [
+        130,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_button_hover_compat.png",
+        "2": "assets/png/2x/glass_button_hover_compat.png",
+        "3": "assets/png/3x/glass_button_hover_compat.png"
+      },
+      "usage": "보조 버튼 / 필터 컨트롤",
+      "render_mode": "window_alpha",
+      "nine_slice_dip": [
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    "glass_button_pressed_compat": {
+      "size_dip": [
+        130,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_button_pressed_compat.png",
+        "2": "assets/png/2x/glass_button_pressed_compat.png",
+        "3": "assets/png/3x/glass_button_pressed_compat.png"
+      },
+      "usage": "보조 버튼 / 필터 컨트롤",
+      "render_mode": "window_alpha",
+      "nine_slice_dip": [
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    "glass_button_disabled_compat": {
+      "size_dip": [
+        130,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_button_disabled_compat.png",
+        "2": "assets/png/2x/glass_button_disabled_compat.png",
+        "3": "assets/png/3x/glass_button_disabled_compat.png"
+      },
+      "usage": "보조 버튼 / 필터 컨트롤",
+      "render_mode": "window_alpha",
+      "nine_slice_dip": [
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    "glass_list_selected_compat": {
+      "size_dip": [
+        150,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_list_selected_compat.png",
+        "2": "assets/png/2x/glass_list_selected_compat.png",
+        "3": "assets/png/3x/glass_list_selected_compat.png"
+      },
+      "usage": "검색 결과 선택 또는 호버",
+      "render_mode": "window_alpha",
+      "nine_slice_dip": [
+        8,
+        8,
+        8,
+        8
+      ]
+    },
+    "glass_list_hover_compat": {
+      "size_dip": [
+        150,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_list_hover_compat.png",
+        "2": "assets/png/2x/glass_list_hover_compat.png",
+        "3": "assets/png/3x/glass_list_hover_compat.png"
+      },
+      "usage": "검색 결과 선택 또는 호버",
+      "render_mode": "window_alpha",
+      "nine_slice_dip": [
+        8,
+        8,
+        8,
+        8
+      ]
+    },
+    "glass_slider_track": {
+      "size_dip": [
+        100,
+        4
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_slider_track.png",
+        "2": "assets/png/2x/glass_slider_track.png",
+        "3": "assets/png/3x/glass_slider_track.png"
+      },
+      "usage": "투명도 슬라이더 전체 트랙",
+      "render_mode": "both",
+      "nine_slice_dip": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "stretch_axis": "horizontal"
+    },
+    "glass_slider_fill": {
+      "size_dip": [
+        100,
+        4
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_slider_fill.png",
+        "2": "assets/png/2x/glass_slider_fill.png",
+        "3": "assets/png/3x/glass_slider_fill.png"
+      },
+      "usage": "투명도 슬라이더 활성 트랙",
+      "render_mode": "both",
+      "nine_slice_dip": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "stretch_axis": "horizontal"
+    },
+    "glass_slider_thumb_normal": {
+      "size_dip": [
+        16,
+        16
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_slider_thumb_normal.png",
+        "2": "assets/png/2x/glass_slider_thumb_normal.png",
+        "3": "assets/png/3x/glass_slider_thumb_normal.png"
+      },
+      "usage": "투명도 조절 슬라이더 손잡이",
+      "render_mode": "both"
+    },
+    "glass_slider_thumb_hover": {
+      "size_dip": [
+        16,
+        16
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_slider_thumb_hover.png",
+        "2": "assets/png/2x/glass_slider_thumb_hover.png",
+        "3": "assets/png/3x/glass_slider_thumb_hover.png"
+      },
+      "usage": "투명도 조절 슬라이더 손잡이",
+      "render_mode": "both"
+    },
+    "glass_slider_thumb_pressed": {
+      "size_dip": [
+        16,
+        16
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_slider_thumb_pressed.png",
+        "2": "assets/png/2x/glass_slider_thumb_pressed.png",
+        "3": "assets/png/3x/glass_slider_thumb_pressed.png"
+      },
+      "usage": "투명도 조절 슬라이더 손잡이",
+      "render_mode": "both"
+    },
+    "glass_scrollbar_thumb": {
+      "size_dip": [
+        8,
+        48
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_scrollbar_thumb.png",
+        "2": "assets/png/2x/glass_scrollbar_thumb.png",
+        "3": "assets/png/3x/glass_scrollbar_thumb.png"
+      },
+      "usage": "스크롤바",
+      "render_mode": "both",
+      "nine_slice_dip": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "stretch_axis": "vertical"
+    },
+    "glass_scrollbar_thumb_hover": {
+      "size_dip": [
+        8,
+        48
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_scrollbar_thumb_hover.png",
+        "2": "assets/png/2x/glass_scrollbar_thumb_hover.png",
+        "3": "assets/png/3x/glass_scrollbar_thumb_hover.png"
+      },
+      "usage": "호버 스크롤바",
+      "render_mode": "both",
+      "nine_slice_dip": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "stretch_axis": "vertical"
+    },
+    "glass_checkbox_unchecked": {
+      "size_dip": [
+        18,
+        18
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_checkbox_unchecked.png",
+        "2": "assets/png/2x/glass_checkbox_unchecked.png",
+        "3": "assets/png/3x/glass_checkbox_unchecked.png"
+      },
+      "usage": "항상 위 체크박스",
+      "render_mode": "both"
+    },
+    "glass_checkbox_checked": {
+      "size_dip": [
+        18,
+        18
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_checkbox_checked.png",
+        "2": "assets/png/2x/glass_checkbox_checked.png",
+        "3": "assets/png/3x/glass_checkbox_checked.png"
+      },
+      "usage": "항상 위 체크박스",
+      "render_mode": "both"
+    },
+    "glass_divider": {
+      "size_dip": [
+        80,
+        1
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_divider.png",
+        "2": "assets/png/2x/glass_divider.png",
+        "3": "assets/png/3x/glass_divider.png"
+      },
+      "usage": "얇은 구분선",
+      "render_mode": "both",
+      "stretch_axis": "horizontal"
+    },
+    "glass_icon_search": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_icon_search.png",
+        "2": "assets/png/2x/glass_icon_search.png",
+        "3": "assets/png/3x/glass_icon_search.png"
+      },
+      "usage": "검색창 도구 아이콘",
+      "render_mode": "both"
+    },
+    "glass_icon_chevron_down": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_icon_chevron_down.png",
+        "2": "assets/png/2x/glass_icon_chevron_down.png",
+        "3": "assets/png/3x/glass_icon_chevron_down.png"
+      },
+      "usage": "검색창 도구 아이콘",
+      "render_mode": "both"
+    },
+    "glass_icon_close": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/glass_icon_close.png",
+        "2": "assets/png/2x/glass_icon_close.png",
+        "3": "assets/png/3x/glass_icon_close.png"
+      },
+      "usage": "검색창 도구 아이콘",
+      "render_mode": "both"
+    }
+  },
+  "constraints": [
+    "시각 전용 에셋. 기존 UI의 이벤트·데이터·상태 유지",
+    "클릭 투과, 화면 캡처, OCR, 설정, 항상 위, 실제 창 투명도 구현은 변경 금지",
+    "검색·필터·상세 데이터는 기존 텍스트와 UI 위젯으로 구현",
+    "정적 PNG 배경에 게임 화면을 구워 넣지 않음",
+    "main/theme.py 등 공통 세피아 테마에 일괄 덮어쓰기 금지",
+    "픽셀과 글꼴이 선명해야 하며 과한 블러, 글로우, 광택 금지",
+    "파일 이름 규칙: glass_<component>_<state>_<render_mode>.png; mode가 없으면 두 방식 공용"
+  ]
+}
