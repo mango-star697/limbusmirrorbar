@@ -15,7 +15,7 @@ class Dummy:
 d = pathlib.Path(tempfile.mkdtemp())
 app = ui.App(PackRepository(ROOT / "LimbusOverlay"), Settings(path=d / "settings.json"), lambda: Dummy(), lambda: Dummy(), d)
 app.root.update()
-fr = app._tab_frames
+fr = app._tab_scrolls  # 탭마다 스크롤 칸으로 감싸져 있어서 칸의 보임 여부로 확인한다
 assert fr["overlay"].winfo_ismapped() and not fr["deck"].winfo_ismapped() and not fr["tools"].winfo_ismapped()
 for k in ("deck", "tools", "overlay"):
     app.tabs.select(k); app.root.update()

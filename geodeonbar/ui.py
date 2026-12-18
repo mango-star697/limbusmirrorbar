@@ -15,6 +15,7 @@ from typing import Callable, Optional
 from PIL import ImageTk
 
 from . import giftcatalog, __version__, updater
+from . import screenfit
 from .paths import app_dir
 from .decks import DeckStore
 from .deckui import DeckWindow
@@ -26,7 +27,7 @@ from .routeui import RouteView
 from .schemaui import SchemaView
 from .stopwatch import RunLog, StopwatchPanel
 from .tracker import Action
-from .theme import BG, EDGE, GOLD, LINE, MUTED, PANEL, PANEL2, TAN, TEXT, Check, Header, IconTextButton, LimButton, apply_titlebar, card, section, setup_style
+from .theme import BG, EDGE, GOLD, LINE, MUTED, PANEL, PANEL2, TAN, TEXT, Check, Header, IconTextButton, LimButton, VScroll, apply_titlebar, card, section, setup_style
 from .widgets import OverlayMinimap, Segmented, SliderRow, TabBar, fit_wrap
 from .winutil import make_click_through
 from .worker import Msg, Worker
@@ -107,7 +108,9 @@ class App:
 
         self.root = tk.Tk()
         self.root.title(f"거던바 PC {__version__}")
-        self.root.resizable(False, False)
+        self.root.resizable(False, True)  # 세로로는 늘이고 줄일 수 있다 (작은 화면에서는 안쪽이 스크롤된다)
+        self.root.rowconfigure(0, weight=1)
+        self.root.columnconfigure(0, weight=1)
         try:
             from .appicon import ICON_PNG_B64
 
@@ -116,6 +119,8 @@ class App:
         except Exception:  # noqa: BLE001  아이콘 실패는 무시
             pass
         self.root.protocol("WM_DELETE_WINDOW", self.close)
+        if not getattr(settings, "ui_scale_user", False):
+            settings.ui_scale = screenfit.default_scale(self.root, settings.ui_scale)  # 직접 고른 적이 없으면 화면이 작을 때 글자 배율을 낮춘다
         setup_style(self.root)
         apply_titlebar(self.root)
         self.overlay = OverlayWindow(self.root, settings.alpha)
@@ -150,6 +155,7 @@ class App:
         self._wrap_labels = []
         self._buttons = []
         f.columnconfigure(0, weight=1)
+        f.rowconfigure(3, weight=1)  # 탭 내용 칸만 늘고 줄어서, 아래 버튼 줄은 항상 보인다
 
         self._title_font = tkfont.Font(family="Malgun Gothic", weight="bold")
         self._small_font = tkfont.Font(family="Malgun Gothic")
@@ -198,16 +204,23 @@ class App:
         body = ttk.Frame(f)
         body.grid(row=3, column=0, sticky="nsew", pady=(10, 0))
         body.columnconfigure(0, weight=1)
+        body.rowconfigure(0, weight=1)
+        self._body = body
         self._tab_frames = {}
+        self._tab_scrolls = {}
         for key in ("overlay", "deck", "schema", "tools"):
-            fr = ttk.Frame(body)
+            sf = VScroll(body, BG, self._max_body_height)
+            fr = sf.inner
             fr.columnconfigure(0, weight=1)
             self._tab_frames[key] = fr
+            self._tab_scrolls[key] = sf
         self._build_overlay_tab(self._tab_frames["overlay"])
         self._build_deck_tab(self._tab_frames["deck"])
         self._build_schema_tab(self._tab_frames["schema"])
         self._build_tools_tab(self._tab_frames["tools"])
-        self._tab_frames["overlay"].grid(row=0, column=0, sticky="nsew")
+        self._tab_scrolls["overlay"].grid(row=0, column=0, sticky="nsew")
+        # 위쪽 줄(상태 글 · 스톱워치) 높이가 바뀌면 탭 내용 칸이 커질 수 있는 높이도 다시 잰다
+        f.bind("<Configure>", lambda _e: self.root.after_idle(self._resync_tabs), add="+")
 
         # 아래 두 버튼
         bar = ttk.Frame(f)
@@ -423,8 +436,21 @@ class App:
         self.ui_row = SliderRow(t, "글자 크기", self.ui_var, 0.9, 2.6, lambda v: f"{v:.1f}x", on_release=self._on_ui_scale)
         self.ui_row.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(12, 0))
 
+    def _resync_tabs(self) -> None:
+        for sf in self._tab_scrolls.values():
+            sf.sync()
+
+    def _max_body_height(self) -> int:
+        """탭 내용 칸이 커질 수 있는 가장 큰 높이: 화면 쓸 수 있는 높이에서, 칸 밖의 다른 줄(제목 · 상태 · 탭 · 아래 버튼)을 뺀 값."""
+        try:
+            _aw, ah = screenfit.work_area(self.root)
+            others = self._controls.winfo_reqheight() - self._body.winfo_reqheight()
+            return max(120, ah - screenfit.TITLE_MARGIN - others - 8)
+        except tk.TclError:
+            return 10 ** 6
+
     def _on_tab(self, key: str) -> None:
-        for k, fr in self._tab_frames.items():
+        for k, fr in self._tab_scrolls.items():
             if k == key:
                 fr.grid(row=0, column=0, sticky="nsew")
             else:
@@ -432,7 +458,15 @@ class App:
         if key == "deck":
             self._refresh_deck_count()
         self.root.update_idletasks()
+        self._autosize()
+
+    def _autosize(self) -> None:
+        """내용에 맞게 창 크기를 다시 잡되, 화면 작업 영역보다 커지지 않게 한다 (넘치는 만큼은 탭 내용 칸이 줄어들며 스크롤된다)."""
         self.root.geometry("")
+        self.root.update_idletasks()
+        limit = screenfit.work_area(self.root)[1] - screenfit.TITLE_MARGIN
+        if self.root.winfo_reqheight() > limit:
+            self.root.geometry(f"{self.root.winfo_reqwidth()}x{limit}")
 
     def _refresh_deck_count(self) -> None:
         try:
@@ -478,7 +512,7 @@ class App:
             self._txt_h = 0  # 글자 크기가 바뀌면 필요한 높이를 처음부터 다시 잰다
             self._txt_box.configure(height=1)
             self._reserve_status_height()
-        self.root.geometry("")  # 내용에 맞게 창 크기 다시 계산
+        self._autosize()  # 내용에 맞게 창 크기 다시 계산 (화면보다 크면 줄인다)
 
     def _reserve_status_height(self) -> None:
         """상태 글(위)과 안내 글(아래) 높이의 합이 지금까지 가장 컸던 값만큼 칸을 확보한다. 줄어들지는 않는다."""
@@ -721,6 +755,7 @@ class App:
 
     def _on_ui_scale(self, _e=None) -> None:
         self.settings.ui_scale = float(self.ui_var.get())
+        self.settings.ui_scale_user = True
         self.settings.save()
         self._apply_ui_scale()
 

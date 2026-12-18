@@ -12,6 +12,7 @@ class Settings:
     alpha: float = 0.85
     icon_scale: float = 1.0
     ui_scale: float = 1.4  # 설정 창 글자 크기 배율
+    ui_scale_user: bool = False  # 사용자가 글자 크기를 직접 골랐는가 (아니면 화면 높이에 맞춰 처음 배율을 정한다)
     overlay_side: str = "left"  # 오버레이가 붙는 쪽 (left/right)
     overlay_y: float = 0.25  # 게임 화면 높이 기준 세로 위치 (0~0.85)
     hide_when_inactive: bool = True  # 게임이 맨 앞이 아니면 오버레이 숨김
@@ -46,6 +47,7 @@ class Settings:
         s.alpha = min(max(float(s.alpha), 0.25), 0.95)
         s.icon_scale = min(max(float(s.icon_scale), 0.5), 3.0)
         s.ui_scale = min(max(float(s.ui_scale), 0.9), 2.6)
+        s.ui_scale_user = bool(s.ui_scale_user)
         s.overlay_side = s.overlay_side if s.overlay_side in ("left", "right") else "left"
         s.overlay_y = min(max(float(s.overlay_y), 0.0), 0.85)
         s.synth_alpha = min(max(float(s.synth_alpha), 0.9), 1.0)

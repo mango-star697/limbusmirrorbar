@@ -10,6 +10,7 @@ from tkinter import ttk
 from typing import Callable, List, Optional
 
 from . import schema as S
+from . import screenfit
 from .theme import BG, EDGE, FONT, GOLD, MUTED, PANEL, PANEL2, TAN, TEXT, LimButton
 from .widgets import Segmented, fit_wrap
 
@@ -127,7 +128,11 @@ class SchemaView:
         m = re.match(r"(\d+)x(\d+)\+(-?\d+)\+(-?\d+)", w.geometry())
         if m:
             gw, gh, gx, gy = (int(v) for v in m.groups())
-            limit = w.winfo_screenheight() - 60
+            _cw, ch = screenfit.clamp_size(w, gw, gh)
+            if gh > ch:  # 화면보다 크면 높이를 줄인다 (안쪽 목록은 스크롤된다)
+                gh = ch
+                w.geometry(f"{gw}x{gh}")
+            limit = screenfit.work_area(w)[1] - 8
             if gy + gh > limit:
                 w.geometry(f"+{gx}+{max(0, limit - gh)}")
 

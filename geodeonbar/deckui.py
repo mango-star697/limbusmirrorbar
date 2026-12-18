@@ -11,6 +11,7 @@ from . import decks as D, keywordicons
 from .decks import DeckError, DeckStore
 from .sharecode import PackList, PackRef, ShareCodeError
 from .widgets import fit_wrap
+from . import screenfit
 from .theme import BG, EDGE, GOLD, HOVER, MUTED, PANEL, PANEL2, RED, TAN, TEXT, LimButton, section
 
 
@@ -371,7 +372,11 @@ class DeckWindow:
         m = re.match(r"(\d+)x(\d+)\+(-?\d+)\+(-?\d+)", w.geometry())
         if m:
             gw, gh, gx, gy = (int(v) for v in m.groups())
-            limit = w.winfo_screenheight() - 60
+            _cw, ch = screenfit.clamp_size(w, gw, gh)
+            if gh > ch:  # 화면보다 크면 높이를 줄인다 (안쪽 목록은 스크롤된다)
+                gh = ch
+                w.geometry(f"{gw}x{gh}")
+            limit = screenfit.work_area(w)[1] - 8
             if gy + gh > limit:
                 w.geometry(f"+{gx}+{max(0, limit - gh)}")
 

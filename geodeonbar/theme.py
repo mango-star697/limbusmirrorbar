@@ -227,6 +227,68 @@ class LimButton(tk.Button):
         self._render()
 
 
+class VScroll(tk.Frame):
+    """세로 스크롤이 되는 칸. 내용은 .inner 에 넣는다.
+
+    * 내용이 칸보다 짧으면 예전처럼 내용 크기 그대로 (스크롤 막대 없음)
+    * 내용이 max_height() 보다 길어지면 그 높이까지만 커지고, 넘치는 부분은 마우스 휠 / 오른쪽 막대로 본다
+    * 스크롤 막대는 오른쪽 가장자리에 겹쳐서 보여 줘서, 막대가 생겨도 창 너비가 변하지 않는다."""
+
+    SB = 12
+
+    def __init__(self, master, bg: str, max_height=None):
+        super().__init__(master, bg=bg, highlightthickness=0, bd=0)
+        self.max_height = max_height
+        self.cv = tk.Canvas(self, bg=bg, highlightthickness=0, bd=0, width=1, height=1)
+        self.cv.pack(fill="both", expand=True)
+        self.inner = ttk.Frame(self.cv)
+        self._win = self.cv.create_window(0, 0, window=self.inner, anchor="nw")
+        self.sb = ttk.Scrollbar(self, orient="vertical", command=self.cv.yview)
+        self.cv.configure(yscrollcommand=self.sb.set)
+        self._scrollable = False
+        self._last = (0, 0, 0)
+        self.inner.bind("<Configure>", lambda _e: self.after_idle(self.sync))
+        self.cv.bind("<Configure>", lambda _e: self.after_idle(self.sync))
+        self.bind_all("<MouseWheel>", self._wheel, add="+")
+
+    def sync(self) -> None:
+        try:
+            ih, iw = self.inner.winfo_reqheight(), self.inner.winfo_reqwidth()
+            cap = self.max_height() if self.max_height else 10 ** 6
+            want = max(1, min(ih, cap))
+            if int(self.cv.winfo_reqheight()) != want:
+                self.cv.configure(height=want)
+            if int(self.cv.winfo_reqwidth()) != iw:
+                self.cv.configure(width=iw)
+            ch, cw = self.cv.winfo_height(), self.cv.winfo_width()
+            scrollable = ih > ch + 1 and ch > 1
+            width = max(10, cw - (self.SB if scrollable else 0))
+            if (ih, width, scrollable) != self._last:
+                self._last = (ih, width, scrollable)
+                self.cv.itemconfigure(self._win, width=width)
+                self.cv.configure(scrollregion=(0, 0, width, ih))
+            if scrollable != self._scrollable:
+                self._scrollable = scrollable
+                if scrollable:
+                    self.sb.place(relx=1.0, rely=0, relheight=1.0, anchor="ne", width=self.SB)
+                else:
+                    self.sb.place_forget()
+                    self.cv.yview_moveto(0)
+        except tk.TclError:
+            pass
+
+    def _wheel(self, e) -> None:
+        if not self._scrollable:
+            return
+        w = e.widget
+        try:
+            if not str(w).startswith(str(self)) or w.winfo_class() in ("Listbox", "Text", "TCombobox", "Treeview", "Canvas") and w is not self.cv:
+                return
+        except (tk.TclError, AttributeError):
+            return
+        self.cv.yview_scroll(-1 if e.delta > 0 else 1, "units")
+
+
 class IconTextButton(tk.Canvas):
     """아이콘 + 글자 버튼 (제목 줄의 '기프트 도감'). 면은 LimButton 과 같은 에셋, 아이콘은 에셋 그림을 비율 그대로 줄여 쓴다.
     아이콘 16~18 · 글자와 간격 6 · 9-slice 없음 (GPT 에셋 가이드). 마우스를 올리면 밝아지고, 누르면 눌린 면."""

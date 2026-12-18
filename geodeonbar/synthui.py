@@ -18,6 +18,7 @@ from .synthdata import SYNTH
 from . import egoicons, keywordicons
 from .giftcatalog import used_in
 from .synthfind import ALL, keywords, recipe_tokens, search
+from . import screenfit
 from .theme import FONT, apply_titlebar
 
 ALPHA_MIN = 0.90  # 창 전체 투명도는 글자까지 옅어지므로 90% 아래로는 내리지 않는다
@@ -256,8 +257,9 @@ class SynthWindow:
         win.title("기프트 도감")
         apply_titlebar(win)
         win.configure(bg=WINDOW)
-        win.geometry(f"{round(880 * s)}x{round(620 * s)}")
-        win.minsize(round(620 * s), round(380 * s))
+        gw, gh = screenfit.clamp_size(win, round(880 * s), round(620 * s))
+        win.geometry(f"{gw}x{gh}")
+        win.minsize(min(round(620 * s), gw), min(round(380 * s), gh))
         win.protocol("WM_DELETE_WINDOW", self.close)
         win.columnconfigure(0, weight=1)
         win.rowconfigure(0, weight=1)
