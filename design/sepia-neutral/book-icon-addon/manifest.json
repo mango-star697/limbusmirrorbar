@@ -1,0 +1,53 @@
+{
+  "name": "Geodeonbar — Sepia Neutral / Book icon add-on",
+  "base_pack": "Sepia Neutral",
+  "scale": 2,
+  "colors": {
+    "gold": "#B8A172",
+    "ivory": "#E6E1D7"
+  },
+  "assets": {
+    "icon_book_gold": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "pixel_size_2x": [
+        48,
+        48
+      ],
+      "files": {
+        "2": "2x/icon_book_gold.png"
+      },
+      "install_path": "assets/ui/2x/icon_book_gold.png",
+      "usage": "기프트 도감 헤더 버튼용 열린 책 라인 아이콘",
+      "color": "#B8A172",
+      "nine_slice_dip": null,
+      "render": "aspect-fit"
+    },
+    "icon_book_ivory": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "pixel_size_2x": [
+        48,
+        48
+      ],
+      "files": {
+        "2": "2x/icon_book_ivory.png"
+      },
+      "install_path": "assets/ui/2x/icon_book_ivory.png",
+      "usage": "기프트 도감 헤더 버튼용 열린 책 라인 아이콘",
+      "color": "#E6E1D7",
+      "nine_slice_dip": null,
+      "render": "aspect-fit"
+    }
+  },
+  "notes": [
+    "독립 PNG 아이콘입니다. 9-slice를 적용하지 않고 원래 종횡비 그대로 축소합니다.",
+    "기존 에셋 및 색상 유지. 기본 보조 버튼은 gold 권장, 필요 시 ivory 사용.",
+    "버튼 내부 표시 크기는 16–18 DIP, 텍스트와 간격 6 DIP 권장. 실제 버튼 높이와 너비는 기존 레이아웃에 맞추되 클릭 영역은 유지.",
+    "기존 기능/설정/창 렌더링 변경 금지."
+  ]
+}
