@@ -220,6 +220,42 @@ class IdentityImagesTest(unittest.TestCase):
             for name in [IN.BASE, *IN.NAMES[s]]:
                 im = II.load(slot, name)
                 self.assertIsNotNone(im, (s, name))
-                if name != IN.BASE:
-                    self.assertEqual(im.size, (106, 78))
+                self.assertEqual(im.height, 96)  # 편성 화면에서 자르는 그림과 같은 높이·비율
+                self.assertTrue(76 <= im.width <= 80, im.size)
         self.assertIsNone(II.load(0, "없는 이름"))
+
+
+class GiftGroupTest(unittest.TestCase):
+    def test_groups(self):
+        from pathlib import Path
+        from geodeonbar import giftgroups as GG
+        from geodeonbar.repository import PackRepository, normalize
+        self.assertEqual(GG.groups_of("워프특급 살인사건 BokGak"), "ACDE")
+        self.assertEqual(GG.groups_of("속하지 못하는"), "AB")
+        self.assertEqual(GG.groups_of("4호선 - 제 3 구간"), "I")
+        self.assertEqual(GG.groups_of("끝나지 않는 행렬"), "GIJ")
+        self.assertEqual(GG.groups_of("마음이 어긋나는"), "AFH")
+        self.assertIsNone(GG.groups_of("LCB 정기검진"))  # 키워드 기프트 팩은 그룹 표기가 없다
+        self.assertEqual(GG.keywords_of("심야청소 BokGak"), ["파열"])
+        repo = PackRepository(Path(__file__).resolve().parent.parent / "LimbusOverlay")
+        have = {normalize(g.name) for g in repo.general}
+        for letter, names in GG.GROUPS.items():  # 그룹 목록의 이름이 전부 일반 기프트 데이터에 있어야 한다
+            for n in names:
+                self.assertIn(normalize(n), have, (letter, n))
+        ab = {g.name for g in repo.group_gifts("속하지 못하는")}
+        self.assertIn("도착증", ab)
+        self.assertNotIn("특별 계약", ab)  # 그룹 D 는 AB 팩에 안 나온다
+        lcb = {g.name for g in repo.group_gifts("LCB 정기검진 BokGak")}
+        self.assertIn("융해된 파라핀", lcb)  # 화상 키워드
+        self.assertIn("부서진 리볼버", lcb)  # 파열 키워드
+        self.assertNotIn("극독성 외피", lcb)  # 진동은 안 나온다
+        night = {g.name for g in repo.group_gifts("심야청소")}
+        self.assertIn("부서진 리볼버", night)
+        self.assertNotIn("융해된 파라핀", night)
+        for pack in ("속하지 못하는", "LCB 정기검진", "베어낼 것", "1호선"):  # 확률로 뜨는 기프트는 모든 팩에
+            self.assertIn("신검합일", {g.name for g in repo.group_gifts(pack)})
+        slash = {g.name for g in repo.group_gifts("베어낼 것")}
+        self.assertTrue({"결의", "수술용 메스", "도착증"} <= slash)  # 참격 + 범용
+        self.assertNotIn("동티", slash)  # 타격 기프트
+        self.assertIn("동티", {g.name for g in repo.group_gifts("바스라질 것")})
+        self.assertEqual(len(repo.group_gifts("화왕지절")), len(repo.general))  # 모르는 팩은 전부

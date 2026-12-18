@@ -207,7 +207,7 @@ class RouteView:
         packs, gifts = d["packs"], d["gifts"]
         last = max([*packs.keys(), *(f for f in gifts if f > 0), 10])
         last = min(last, MAX_FLOOR)
-        if not packs and not gifts and not d["unknown"]:
+        if not packs and not gifts:
             self.msg.set("아직 기록이 없어요. 게임을 켜 두면 층마다 쌓여요." if editable else "비어 있는 기록이에요")
         else:
             self.msg.set("층 줄을 눌러서 고칠 수 있어요" if editable else "지난 판 기록은 보기만 할 수 있어요")
@@ -220,13 +220,6 @@ class RouteView:
             self._row(0, "관측", None, None, None, gifts.get(START_KEY, []), False, editable)
         for f in range(1, last + 1):
             self._row(f, f"{f}층", packs.get(f), secs.get(f), d["blessings"].get(f), gifts.get(f, []), f in packs, editable)
-        if d["unknown"]:
-            box = tk.Frame(self.inner, bg=PANEL, highlightthickness=1, highlightbackground=EDGE)
-            box.pack(fill="x", pady=(8, 0))
-            tk.Label(box, text="어느 층에서 먹었는지 모르는 기프트", bg=PANEL, fg=MUTED, anchor="w").pack(fill="x", padx=8, pady=(6, 2))
-            strip = tk.Frame(box, bg=PANEL)
-            strip.pack(fill="x", padx=8, pady=(0, 6))
-            self._strip(strip, d["unknown"], PANEL)
         if d["end"] and (self.which == 0 or d["end"]):
             tk.Label(self.inner, text="탐사 완료 " + time.strftime("%m/%d %H:%M", time.localtime(d["end"])), bg=BG, fg=MUTED,
                      anchor="w").pack(fill="x", pady=(8, 0))
@@ -454,9 +447,9 @@ class RouteView:
         strip = tk.Frame(box, bg=BG)
         strip.grid(row=row, column=0, columnspan=2, sticky="w", padx=8)
         row += 1
-        unk_frame = tk.Frame(box, bg=BG)
         search_var = tk.StringVar()
         GEN = "일반 기프트"
+        GRP = "이 층 팩의 일반 기프트"
         src_names = sorted({p.pack_name for p in self.repo.packs})
         src_var = tk.StringVar(value="이 층의 팩" if floor > 0 else GEN)
         pick_grid = tk.Frame(box, bg=BG)
@@ -465,14 +458,6 @@ class RouteView:
             for w in strip.winfo_children():
                 w.destroy()
             self._strip(strip, draft, BG, on_click=remove)
-            for w in unk_frame.winfo_children():
-                w.destroy()
-            unk = [g for g in r.unknown if g not in draft]
-            if unk:
-                tk.Label(unk_frame, text="층 미상 기프트 (눌러서 이 층에 넣기)", bg=BG, fg=MUTED).pack(anchor="w")
-                u = tk.Frame(unk_frame, bg=BG)
-                u.pack(anchor="w")
-                self._strip(u, unk, BG, on_click=add)
             show()
 
         def remove(gid: str) -> None:
@@ -509,7 +494,9 @@ class RouteView:
             q = "".join(search_var.get().split()).lower()
             mode = src_var.get()
             if mode == GEN:
-                pool = list(self.repo.general)
+                pool = [g for g in self.repo.general if not g.name.endswith("+")]  # 강화(+, ++) 판은 이름으로 찾을 때만
+            elif mode == GRP:  # 팩마다 나오는 일반 기프트가 정해져 있다
+                pool = self.repo.group_gifts(pack_var.get().strip()) if pack_var.get().strip() else []
             elif floor > 0 and mode == "이 층의 팩":  # 팩마다 나오는 기프트가 정해져 있으니 이 층에 고른 팩의 기프트
                 pool = gifts_of(pack_var.get().strip())
             else:
@@ -524,7 +511,7 @@ class RouteView:
             page["n"] = min(page["n"], pages - 1)
             items = items[page["n"] * PAGE:(page["n"] + 1) * PAGE]
             if not items:
-                if floor > 0 and mode == "이 층의 팩" and not q and not pool:
+                if floor > 0 and mode in ("이 층의 팩", GRP) and not q and not pool:
                     msg = "위에서 이 층의 팩을 먼저 고르면 그 팩의 기프트가 나와요"
                 else:
                     msg = "찾은 기프트가 없어요" if q else "고를 수 있는 기프트가 없어요"
@@ -551,12 +538,10 @@ class RouteView:
                 for w in (cell, nm, *( [im] if ph is not None else [] )):
                     w.bind("<Button-1>", lambda _e, gid=g.id: add(gid))
 
-        unk_frame.grid(row=row, column=0, columnspan=2, sticky="w", padx=8, pady=(4, 0))
-        row += 1
         tk.Label(box, text="기프트 고르기 (그림을 누르면 넣어요)", bg=BG, fg=MUTED).grid(row=row, column=0, columnspan=2, sticky="w", padx=8, pady=(6, 0))
         row += 1
         tk.Label(box, text="보기", bg=BG, fg=MUTED).grid(row=row, column=0, sticky="w", padx=8, pady=(4, 0))
-        src_values = (["이 층의 팩", GEN] if floor > 0 else [GEN, *src_names])
+        src_values = (["이 층의 팩", GRP, GEN] if floor > 0 else [GEN, *src_names])
         src_cb = ttk.Combobox(box, textvariable=src_var, values=src_values, state="readonly")
         src_cb.grid(row=row, column=1, sticky="ew", padx=8, pady=(4, 0))
         src_cb.bind("<<ComboboxSelected>>", lambda _e: (search_var.set(""), page.__setitem__("n", 0), show()))

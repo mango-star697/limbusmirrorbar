@@ -134,10 +134,10 @@ class PackRepository:
             for p in self.packs
             for g in p.gifts
         ]
-        from .generalgifts import GENERAL
+        from .generalgifts import EXTRA, GENERAL
 
         taken = {c for _g, cs in self._gift_cands for c in cs}
-        self.general = [Gift(general_id(i), n) for i, n in GENERAL if normalize(n) not in taken]
+        self.general = [Gift(general_id(i), n) for i, n in [*GENERAL, *EXTRA] if normalize(n) not in taken]
         self._general_cands = [(g, [normalize(g.name)]) for g in self.general if normalize(g.name)]
 
     def get_pack_by_id(self, pack_id: Optional[str]) -> Optional[Pack]:
@@ -262,6 +262,23 @@ class PackRepository:
             if best is not None:
                 return best
         return None
+
+    def group_gifts(self, pack_name: str) -> List[Gift]:
+        """그 팩에서 나오는 일반 기프트 (그룹 + 키워드 기프트). 아무것도 모르는 팩이면 일반 기프트 전부."""
+        from .generalgifts import RANDOM
+        from .giftgroups import GROUPS, KEYWORD_GIFTS, groups_of, keywords_of
+
+        gs, ks = groups_of(pack_name), keywords_of(pack_name)
+        if not gs and not ks:
+            return list(self.general)
+        by_name = {normalize(g.name): g for g in self.general}
+        names = [n for letter in (gs or "") for n in GROUPS[letter]] + [n for k in ks for n in KEYWORD_GIFTS[k]] + RANDOM  # RANDOM 은 어느 팩에서나 확률로 나옴
+        out: List[Gift] = []
+        for n in names:
+            g = by_name.get(normalize(n))
+            if g is not None and g not in out:
+                out.append(g)
+        return out
 
     def gift_packs(self, gid: str) -> set:
         """이 기프트가 나오는 팩의 id 와 이름 (팩 고유 기프트가 아니면 빈 집합)."""
