@@ -156,7 +156,7 @@ class App:
         self._floor_font = tkfont.Font(family="Malgun Gothic", weight="bold")
         self.header = Header(f, "거던바 PC", f"v{__version__}")
         self.header.grid(row=0, column=0, sticky="ew")
-        self.header.set_button(LimButton(self.header, "합성 기프트 효과", self.open_synth))  # 눈에 잘 띄게 제목 줄에 둔다
+        self.header.set_button(LimButton(self.header, "기프트 도감", self.open_synth))  # 눈에 잘 띄게 제목 줄에 둔다
 
         # 상태 카드: 큰 층 글자 + 상태 + 보조 줄, 아래에 스톱워치
         st = card(f)
