@@ -18,6 +18,7 @@ from .stopwatch_assets import asset_path
 
 _STRIP = " \t\r\n·•.,:;：'\"!?()[]-"
 _index: Optional[Dict[str, str]] = None
+_tiers: Dict[str, str] = {}
 _cache: Dict[str, Optional[Image.Image]] = {}
 _lock = threading.Lock()
 
@@ -45,9 +46,16 @@ def _load_index() -> Dict[str, str]:
                     with z:
                         raw = json.loads(z.read("index.json").decode("utf-8"))
                     _index = {_key(k): v for k, v in raw.get("names", {}).items()}
+                    _tiers.update({_key(k): v for k, v in raw.get("tiers", {}).items()})
                 except (KeyError, OSError, ValueError, zipfile.BadZipFile):
                     _index = {}
         return _index
+
+
+def tier_of(name: str) -> str:
+    """위키 기준 등급 ('I'~'V', 'EX'). 모르면 ''."""
+    _load_index()
+    return _tiers.get(_key(name.rstrip("+")), "")
 
 
 def has(name: str) -> bool:

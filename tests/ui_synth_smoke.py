@@ -108,6 +108,20 @@ assert not none.txt.image_names() and "부치지 못한 편지(해진 우산 + �
 w5.close()
 none.close()
 print("synth icons ok")
+# 전체 목록(일반 · 특수팩 · EX 까지): '부' 를 찾으면 EX 기프트 부가 맨 위, 설명 없는 기프트는 재료로 쓰이는 곳을 보여 준다
+from geodeonbar import giftcatalog
+from geodeonbar.repository import PackRepository
+cat = giftcatalog.from_repo(PackRepository(Path(__file__).resolve().parent.parent / "LimbusOverlay"))
+w6 = SynthWindow(root, 1.0, rows=cat)
+w6.q.set("부"); w6.refresh(); root.update()
+assert w6.shown[0]["name"] == "부" and w6.lb.get(0).startswith("EX 부")
+assert "EX" in w6.txt.get("1.0", "end") and "합성 재료로 쓰이는 곳" in w6.txt.get("1.0", "end")
+w6.q.set("생강꽃 가지"); w6.refresh(); root.update()
+assert "생강꽃, 안경 그리고 전해진 편지" in w6.txt.get("1.0", "end")
+w6.q.set(""); w6.kw.set("특수팩"); w6.refresh(); root.update()
+assert w6.shown and all(r["kind"] == "특수팩" for r in w6.shown)
+w6.close()
+print("synth catalog ok")
 w.close()
 assert not w.alive()
 print("ok")

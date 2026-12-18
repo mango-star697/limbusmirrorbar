@@ -23,7 +23,8 @@ from PIL import Image
 
 
 def pack(src: Path, out: Path) -> None:
-    names = json.loads((src / "index.json").read_text(encoding="utf-8"))["names"]
+    meta = json.loads((src / "index.json").read_text(encoding="utf-8"))
+    names, tiers = meta["names"], meta.get("tiers", {})  # tiers: 한글 이름 -> 등급(I~V, EX)
     by_hash: dict = {}
     mapping: dict = {}
     for name, rel in sorted(names.items()):
@@ -39,7 +40,7 @@ def pack(src: Path, out: Path) -> None:
         mapping[name] = by_hash[h][0]
     out.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as z:
-        z.writestr("index.json", json.dumps({"names": mapping}, ensure_ascii=False, sort_keys=True))
+        z.writestr("index.json", json.dumps({"names": mapping, "tiers": tiers}, ensure_ascii=False, sort_keys=True))
         for fname, data in by_hash.values():
             z.writestr(fname, data)
     print(f"이름 {len(mapping)}개 / 그림 {len(by_hash)}장 -> {out} ({out.stat().st_size // 1024} KB)")

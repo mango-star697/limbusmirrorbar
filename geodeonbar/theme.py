@@ -442,7 +442,8 @@ class GlassCard(tk.Canvas):
 
     def _inner_changed(self, _e=None) -> None:
         h = self.inner.winfo_reqheight() + 2 * self.PAD
-        if int(self.cget("height")) != h:
+        if getattr(self, "_want_h", None) != h:  # cget("height") 는 '7c' 같은 글자로 올 수 있어 int() 로 못 읽는다
+            self._want_h = h
             self.configure(height=h)
 
     def _on_configure(self, e) -> None:

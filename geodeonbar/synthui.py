@@ -16,6 +16,7 @@ from . import dwmglass
 from . import skinpng as SP
 from .synthdata import SYNTH
 from . import egoicons, keywordicons
+from .giftcatalog import used_in
 from .synthfind import ALL, keywords, recipe_tokens, search
 from .theme import FONT, apply_titlebar
 
@@ -240,11 +241,12 @@ class SynthWindow:
     def __init__(self, parent: tk.Misc, scale: float = 1.0, on_close: Optional[Callable[[], None]] = None,
                  alpha: float = 0.93, topmost: bool = True, on_prefs: Optional[Callable[[float, bool], None]] = None,
                  glass: bool = False, glass_level: float = 0.25, on_glass: Optional[Callable[[bool, float], None]] = None,
-                 icon_of: Optional[Callable[[str], Optional[Image.Image]]] = None):
+                 icon_of: Optional[Callable[[str], Optional[Image.Image]]] = None,
+                 rows: Optional[List[dict]] = None):
         self.on_close, self.on_prefs, self.on_glass = on_close, on_prefs, on_glass
         self.icon_of = icon_of or egoicons.load  # 기프트 이름 -> 그림 (없으면 None)
         self._icons: Dict[Tuple[str, int], Optional[ImageTk.PhotoImage]] = {}
-        self.rows = SYNTH
+        self.rows = rows if rows is not None else SYNTH  # 합성 기프트만, 또는 일반 · 특수팩 · EX 까지 들어 있는 전체 목록
         self.shown: List[dict] = []
         s = max(0.8, float(scale))
         self.s = s
@@ -478,7 +480,7 @@ class SynthWindow:
             self._close_popup()
             return
         x1, y1, x2, y2 = self._drop
-        opts = [ALL] + keywords()
+        opts = [ALL] + keywords(self.rows)
         rh = round(34 * self.s)
         pw, ph = round(x2 - x1), rh * len(opts) + 12
         pop = tk.Toplevel(self.win)
@@ -591,12 +593,19 @@ class SynthWindow:
         self.shown = search(self.rows, self.q.get(), self.kw.get())
         self.lb.delete(0, "end")
         for r in self.shown:
-            self.lb.insert("end", f"{ROMAN.get(r['grade'], '')} {r['name']}" + (f" · {r['keyword']}" if r["keyword"] else ""))
+            self.lb.insert("end", self._label(r))
         self.count.set(f"{len(self.shown)}개")
         self.cv.itemconfigure("count", text=self.count.get())
         if self.shown:
             self.lb.selection_set(0)
         self.show()
+
+    @staticmethod
+    def _label(r: dict) -> str:
+        """목록 한 줄: '등급 이름 · 키워드' (EX 는 등급 대신 EX, 특수팩은 키워드가 없으면 속한 팩)."""
+        tier = "EX" if r.get("kind") == "EX" else ROMAN.get(r["grade"], "")
+        tail = r["keyword"] or (r.get("pack") or "") if r.get("kind") == "특수팩" else r["keyword"]
+        return f"{tier} {r['name']}".strip() + (f" · {tail}" if tail else "")
 
     def _icon(self, name: str, px: int, keyword: Optional[str] = None) -> Optional[ImageTk.PhotoImage]:
         """상세 글 안에 넣을 작은 그림 (원본 파일은 그대로, 보여 줄 때만 줄인다). 키워드 기프트는 우측 하단에 키워드 표시. 없으면 None."""
@@ -632,15 +641,30 @@ class SynthWindow:
         t.configure(state="normal")
         t.delete("1.0", "end")
         if not sel or sel[0] >= len(self.shown):
-            t.insert("end", "맞는 합성 기프트가 없어요", "meta")
+            t.insert("end", "맞는 기프트가 없어요", "meta")
             t.configure(state="disabled")
             return
         r = self.shown[sel[0]]
         self._put_icon(r["name"], round(44 * self.s), r["keyword"])
-        t.insert("end", f"{ROMAN.get(r['grade'], '')} {r['name']}\n", "title")
-        meta = [x for x in (r["keyword"], f"{r['grade']}등급" if r["grade"] else "", r["limit"]) if x]  # 키워드 · 등급 · 한정 팩(팩 전용 에깊이 들어가는 조합)
+        kind = r.get("kind", "합성")
+        tier = "EX" if kind == "EX" else ROMAN.get(r["grade"], "")
+        t.insert("end", f"{tier} {r['name']}\n".lstrip(), "title")
+        grade = "" if kind == "EX" else (f"{r['grade']}등급" if r["grade"] else "")  # EX 는 분류 이름이 곧 등급
+        meta = [x for x in (kind if kind != "합성" else "", r["keyword"], grade, r.get("pack", ""), r["limit"]) if x]  # 분류 · 키워드 · 등급 · 속한 팩 · 한정 팩
         if meta:
             t.insert("end", "  ·  ".join(meta) + "\n", "meta")
+        if kind != "합성":  # 효과·조합식이 없는 기프트: 이 기프트가 재료로 들어가는 합성 기프트를 알려 준다
+            users = used_in(r["name"], self.rows)
+            t.insert("end", "합성 재료로 쓰이는 곳\n", "head")
+            if users:
+                for u in users:
+                    self._put_icon(u["name"], round(26 * self.s), u["keyword"])
+                    t.insert("end", f"{ROMAN.get(u['grade'], '')} {u['name']}\n")
+            else:
+                t.insert("end", "없어요\n")
+            t.configure(state="disabled")
+            t.yview_moveto(0)
+            return
         t.insert("end", "조합식\n", "head")
         if r["recipe"]:
             kw_of = {x["name"]: x["keyword"] for x in self.rows}

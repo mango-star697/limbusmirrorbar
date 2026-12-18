@@ -14,7 +14,7 @@ from typing import Callable, Optional
 
 from PIL import ImageTk
 
-from . import __version__, updater
+from . import giftcatalog, __version__, updater
 from .paths import app_dir
 from .decks import DeckStore
 from .deckui import DeckWindow
@@ -365,6 +365,13 @@ class App:
         self.route_msg.set(f"덱 메모에 '{pl.name}' 덱으로 저장했어요 ({len(pl.packs)}개)" + (f"\n{note}" if note else ""))
 
     def _route_clear(self) -> None:
+        # 저장하려다 잘못 눌러도 기록이 바로 사라지지 않게 한 번 묻는다
+        if not messagebox.askyesno(
+            "이번 판 기록 삭제",
+            "이번 판 기록을 삭제할까요?\n\n기록한 테마팩, 획득 기프트, 편성 및 탐사 시간이 함께 삭제됩니다.\n(되돌릴 수 없어요)",
+            icon="warning", default="no",
+        ):
+            return
         self.routes.clear_current()
         self._refresh_routes(keep=False)
         self.route_msg.set("이번 판 기록을 지웠어요")
@@ -379,7 +386,7 @@ class App:
         t.columnconfigure(1, weight=1, uniform="tb")
         t.columnconfigure(0, weight=1, uniform="tb")
         btns = [
-            ("JSON 다시 로드", lambda: self.worker.command("reload"), False),
+            ("데이터 다시 불러오기", lambda: self.worker.command("reload"), False),
             ("데이터 업데이트", self._sync, False),
             ("현재 화면 진단 저장", lambda: self.worker.command("diagnose"), False),
             ("개선된 거던바 받기", self._update_check, True),
@@ -582,7 +589,7 @@ class App:
         self._synth_win = SynthWindow(self.root, float(self.settings.ui_scale), alpha=self.settings.synth_alpha,
                                       topmost=self.settings.synth_topmost, on_prefs=prefs,
                                       glass=self.settings.synth_glass, glass_level=self.settings.synth_glass_level,
-                                      on_glass=glass_prefs, icon_of=self._synth_icon)
+                                      on_glass=glass_prefs, icon_of=self._synth_icon, rows=giftcatalog.from_repo(self.repo))
 
     def _synth_icon(self, name: str):
         """기프트 도감에 보일 그림: 위키 원본(assets/ego_icons) -> 없으면 팩 기프트 그림 (이름이 같은 것)."""
