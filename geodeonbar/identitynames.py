@@ -61,6 +61,15 @@ def options(slot: int) -> List[str]:
     return [BASE, *NAMES[SINNERS[slot]]]
 
 
+def sorted_options(slot: int) -> List[str]:
+    """고르는 메뉴용: 기본 인격은 맨 앞에 두고 나머지는 가나다순 (한글로 시작하는 이름 먼저, 영문·숫자로 시작하는 이름은 그 뒤)."""
+    opts = options(slot)
+    if not opts:
+        return []
+    rest = sorted(opts[1:], key=lambda n: (not ("가" <= n[:1] <= "힣"), n))
+    return [opts[0], *rest]
+
+
 def match(slot: int, text: str, cutoff: float = 0.55) -> Optional[str]:
     """OCR 로 읽은 글자를 그 수감자의 인격 이름 중 가장 가까운 것에 맞춘다 (자신 없으면 None)."""
     t = normalize(text or "")

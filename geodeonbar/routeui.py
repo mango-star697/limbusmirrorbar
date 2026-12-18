@@ -345,7 +345,7 @@ class RouteView:
         from . import identitynames as IN
 
         m = tk.Menu(self.view, tearoff=0, bg=PANEL, fg=TEXT, activebackground=GOLD, activeforeground="#101010")
-        for o in IN.options(slot):
+        for o in IN.sorted_options(slot):  # 가나다순
             m.add_command(label=o, command=lambda o=o: self._set_identity(slot, o))
         try:
             m.tk_popup(event.x_root, event.y_root)
