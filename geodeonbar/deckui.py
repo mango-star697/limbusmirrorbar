@@ -7,7 +7,7 @@ from typing import Callable, Dict, List, Optional
 
 from PIL import Image, ImageTk
 
-from . import decks as D
+from . import decks as D, keywordicons
 from .decks import DeckError, DeckStore
 from .sharecode import PackList, PackRef, ShareCodeError
 from .widgets import fit_wrap
@@ -44,6 +44,7 @@ class IconCache:
             if img is not None:
                 im = img.convert("RGBA")
                 im.thumbnail((self.size, self.size))
+                im = keywordicons.with_badge(im, gift.id, gift.name)  # 키워드 기프트면 우측 하단(게임과 같은 자리)에 키워드 표시
                 photo = ImageTk.PhotoImage(im)
         except Exception:  # noqa: BLE001
             photo = None

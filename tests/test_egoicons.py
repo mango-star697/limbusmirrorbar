@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent / "assets" / "ego_icons"
 
 def test_index_files_exist_and_original_untouched():
     names = json.loads((ROOT / "index.json").read_text(encoding="utf-8"))["names"]
-    assert len(names) == 434
+    assert len(names) == 440
     for rel in names.values():
         assert (ROOT / rel).is_file(), rel
     assert egoicons.load("지옥나비의 꿈").size == (256, 256)  # 원본 크기 그대로
