@@ -1,23 +1,40 @@
-"""설정 창 테마: 림버스 컴퍼니 느낌 (검은 바탕 + 탄/골드 선 + 붉은 포인트).
+"""프로그램 테마: 미니멀 데스크톱 (어두운 웜그레이 + 채도 낮은 샴페인 골드 포인트).
 
-로고나 게임 이미지는 쓰지 않고 색, 선, 각진 모양만으로 분위기를 낸다.
+광택 · 그림자 · 발광 없이 단색 면과 1px 얇은 선만 쓰고, 모서리는 6~10px 로 통일한다.
 """
 from __future__ import annotations
 
 import tkinter as tk
 from tkinter import ttk
+from typing import Optional
 
-BG = "#0d0d10"
-PANEL = "#17171c"
-PANEL2 = "#201f26"
-HOVER = "#2c2a22"
-EDGE = "#3b3428"
-TAN = "#806f50"
-GOLD = "#e2b13c"
-RED = "#ff3b30"
-TEXT = "#e6ddd0"
-MUTED = "#9a907f"
+BG = "#141312"  # bg
+PANEL = "#1b1917"  # panel
+PANEL2 = "#24211e"  # surface
+BTN = "#24211e"
+HOVER = "#2c2823"  # hover
+EDGE = "#38342f"  # edge
+LINE = "#38342f"  # divider.png 와 같은 색
+TAN = "#706349"  # edge_active
+GOLD = "#b8a172"  # accent
+GOLD_HI = "#c8b385"  # accent_hover
+SELECT = "#3b3428"  # selection
+TRACK = "#49453f"
+IVORY = "#e6e1d7"
+DARK = "#171410"  # text_dark
+RED = "#c9715b"
+TEXT = "#e6e1d7"
+MUTED = "#969085"
 FONT = "Malgun Gothic"
+
+_IMGS: list = []  # ttk 요소 그림이 지워지지 않게 붙잡아 둔다
+
+
+def _bg_of(master) -> str:
+    try:
+        return str(master.cget("bg"))
+    except (tk.TclError, AttributeError):
+        return BG
 
 
 def setup_style(root: tk.Tk) -> ttk.Style:
@@ -32,30 +49,25 @@ def setup_style(root: tk.Tk) -> ttk.Style:
         lightcolor=BG, darkcolor=BG, focuscolor=BG, troughcolor=PANEL2,
     )
     s.configure("TFrame", background=BG)
-    s.configure("TCombobox", fieldbackground=PANEL2, background=PANEL2, foreground=TEXT, arrowcolor=GOLD,
-                bordercolor=EDGE, lightcolor=PANEL2, darkcolor=PANEL2, selectbackground=PANEL2, selectforeground=TEXT)
-    s.map("TCombobox", fieldbackground=[("readonly", PANEL2)], foreground=[("readonly", TEXT)],
-          selectbackground=[("readonly", PANEL2)], selectforeground=[("readonly", TEXT)])
+    s.configure("TCombobox", fieldbackground=BTN, background=BTN, foreground=TEXT, arrowcolor=GOLD,
+                bordercolor=EDGE, lightcolor=BTN, darkcolor=BTN, selectbackground=BTN, selectforeground=TEXT, padding=4)
+    s.map("TCombobox", fieldbackground=[("readonly", BTN)], foreground=[("readonly", TEXT)],
+          selectbackground=[("readonly", BTN)], selectforeground=[("readonly", TEXT)],
+          bordercolor=[("focus", TAN), ("active", TAN)])
     root.option_add("*TCombobox*Listbox.background", PANEL)
     root.option_add("*TCombobox*Listbox.foreground", TEXT)
-    root.option_add("*TCombobox*Listbox.selectBackground", GOLD)
-    root.option_add("*TCombobox*Listbox.selectForeground", "#101010")
+    root.option_add("*TCombobox*Listbox.selectBackground", SELECT)
+    root.option_add("*TCombobox*Listbox.selectForeground", TEXT)
     s.configure("TLabel", background=BG, foreground=TEXT)
     s.configure("Muted.TLabel", background=BG, foreground=MUTED)
     s.configure("Section.TLabel", background=BG, foreground=GOLD)
     s.configure("Card.TLabel", background=PANEL, foreground=TEXT)
     s.configure("CardMuted.TLabel", background=PANEL, foreground=MUTED)
-    s.configure("Horizontal.TScale", background=TAN, troughcolor=PANEL2, bordercolor=EDGE, lightcolor=TAN, darkcolor=TAN)
-    s.map("Horizontal.TScale", background=[("active", GOLD), ("pressed", GOLD)])
-    s.configure(
-        "Vertical.TScrollbar", background=TAN, troughcolor=PANEL2, bordercolor=EDGE, arrowcolor=TEXT,
-        lightcolor=TAN, darkcolor=TAN,
-    )
-    s.map("Vertical.TScrollbar", background=[("active", GOLD)])
+    _brass_elements(s)
     for name in ("TRadiobutton", "TCheckbutton"):
         s.configure(
-            name, background=BG, foreground=TEXT, indicatorbackground=PANEL2, indicatorforeground=BG,
-            indicatorcolor=PANEL2, bordercolor=TAN, indicatormargin=(2, 2, 8, 2),
+            name, background=BG, foreground=TEXT, indicatorbackground=BTN, indicatorforeground=BG,
+            indicatorcolor=BTN, bordercolor=TAN, indicatormargin=(2, 2, 8, 2),
         )
         s.map(
             name,
@@ -67,44 +79,152 @@ def setup_style(root: tk.Tk) -> ttk.Style:
     return s
 
 
+def _brass_elements(s: ttk.Style) -> None:
+    """슬라이더와 스크롤바를 얇은 미니멀 모양으로 바꾼다 (ttk 요소). 실패하면 색만 바꾼 기본 모양으로 둔다."""
+    from PIL import ImageTk
+
+    from . import glassskin as GS
+
+    s.configure("Horizontal.TScale", background=BG, troughcolor=BG, bordercolor=BG, lightcolor=BG, darkcolor=BG)
+    s.configure("Vertical.TScrollbar", background=EDGE, troughcolor=PANEL, bordercolor=PANEL, arrowcolor=TEXT, lightcolor=EDGE, darkcolor=EDGE)
+    try:
+        trough = ImageTk.PhotoImage(GS.trough_skin(48, 16))
+        knob, knob_hot = ImageTk.PhotoImage(GS.knob_skin(16, False)), ImageTk.PhotoImage(GS.knob_skin(16, True))
+        _IMGS.extend([trough, knob, knob_hot])
+        s.element_create("Brass.Scale.trough", "image", trough, border=(8, 0, 8, 0), sticky="ew")
+        s.element_create("Brass.Scale.slider", "image", knob, ("active", knob_hot), ("pressed", knob_hot))
+        s.layout("Horizontal.TScale", [("Brass.Scale.trough", {"sticky": "nswe", "children": [("Brass.Scale.slider", {"side": "left", "sticky": ""})]})])
+        vt = ImageTk.PhotoImage(GS.vtrough_skin(8, 30))
+        th, th_hot = ImageTk.PhotoImage(GS.thumb_skin(8, 40, False)), ImageTk.PhotoImage(GS.thumb_skin(8, 40, True))
+        _IMGS.extend([vt, th, th_hot])
+        s.element_create("Brass.Vscroll.trough", "image", vt, border=(0, 6, 0, 6), sticky="ns")
+        s.element_create("Brass.Vscroll.thumb", "image", th, ("active", th_hot), ("pressed", th_hot), border=(0, 8, 0, 8), sticky="ns")
+        s.layout("Vertical.TScrollbar", [("Brass.Vscroll.trough", {"sticky": "ns", "children": [("Brass.Vscroll.thumb", {"expand": "1", "sticky": "nswe"})]})])
+    except (tk.TclError, ImportError, ValueError):
+        s.map("Horizontal.TScale", background=[("active", TAN), ("pressed", TAN)])
+        s.map("Vertical.TScrollbar", background=[("active", GOLD)])
+
+
 class LimButton(tk.Button):
-    """각진 평평한 버튼. 마우스를 올리면 골드 테두리."""
+    """어두운 갈색 유리 버튼 (모서리 7px · 1px 황동 테두리 · 위쪽 반사광).
+    마우스를 올리면 면과 테두리가 밝아지고, 누르면 안쪽 그림자가 생긴다.
+    accent=True 는 황금 글자 + 밝은 테두리, primary=True 는 황금 그라데이션 + 짙은 갈색 글자(새 판 시작 같은 주요 버튼).
+    tk.Button 이라서 text / state / command / invoke 는 그대로 쓰고, 면 그림은 크기에 맞춰 알아서 다시 그린다."""
 
-    def __init__(self, master, text: str, command, accent: bool = False):
-        self._accent = accent
+    R = 8
+
+    def __init__(self, master, text: str, command, accent: bool = False, primary: bool = False):
+        self._accent, self._primary = accent, primary
+        self._padx, self._pady = 10, 7
+        self._hover = self._press = False
+        self._icon = None  # (이름, 크기, 색)
+        self._photo = None
+        self._size = (0, 0)
+        bg = _bg_of(master)
+        fg = DARK if primary else (GOLD if accent else TEXT)
         super().__init__(
-            master, text=text, command=command,
-            bg=PANEL2, fg=GOLD if accent else TEXT,
-            activebackground=GOLD, activeforeground="#101010",
-            relief="flat", bd=0, highlightthickness=1,
-            highlightbackground=GOLD if accent else EDGE, highlightcolor=GOLD,
-            cursor="hand2", padx=10, pady=7,
+            master, text=text, command=command, bg=bg, fg=fg, activebackground=bg, activeforeground=fg,
+            disabledforeground=MUTED, relief="flat", bd=0, highlightthickness=0, cursor="hand2",
+            compound="center", padx=0, pady=0, takefocus=1,
         )
-        self.bind("<Enter>", lambda _e: self.configure(bg=HOVER, highlightbackground=GOLD))
-        self.bind("<Leave>", lambda _e: self.configure(bg=PANEL2, highlightbackground=GOLD if self._accent else EDGE))
+        self._mine = True
+        self.bind("<Enter>", lambda _e: self._set_hover(True), add="+")
+        self.bind("<Leave>", lambda _e: self._set_hover(False), add="+")
+        self.bind("<ButtonPress-1>", lambda _e: self._set_press(True), add="+")
+        self.bind("<ButtonRelease-1>", lambda _e: self._set_press(False), add="+")
+        self.bind("<Configure>", self._on_configure, add="+")
+        self.bind("<space>", lambda _e: self.invoke(), add="+")
+        self.bind("<Return>", lambda _e: self.invoke(), add="+")
+        self._fit()
 
+    # ---- 옵션 가로채기: 안쪽 여백은 직접 계산하고, 바뀌면 면 그림을 다시 만든다 ----
+    def configure(self, cnf=None, **kw):
+        if isinstance(cnf, dict):
+            kw = {**cnf, **kw}
+            cnf = None
+        if cnf is not None or not getattr(self, "_mine", False) or not kw:
+            return super().configure(cnf, **kw)
+        refit = False
+        if "padx" in kw:
+            self._padx = int(kw.pop("padx"))
+            refit = True
+        if "pady" in kw:
+            self._pady = int(kw.pop("pady"))
+            refit = True
+        if "highlightbackground" in kw or "activebackground" in kw or "bd" in kw or "relief" in kw:
+            for k in ("highlightbackground", "activebackground", "bd", "relief"):
+                kw.pop(k, None)  # 면 그림이 정하므로 무시
+        if "bg" in kw or "background" in kw:
+            kw.pop("bg", None)
+            kw.pop("background", None)
+        if "fg" in kw or "foreground" in kw:
+            fg = kw.get("fg", kw.get("foreground"))
+            kw["activeforeground"] = fg
+        res = super().configure(**kw) if kw else None
+        if refit or any(k in kw for k in ("text", "font")):
+            self._fit()
+        elif "state" in kw:
+            self._render()
+        return res
 
-def _icon_image(name: str, size: int, color: str):
-    """▶ ⏸ ■ ↺ 모양을 그림으로 그린다 (글꼴에 이 기호가 없는 PC 에서도 똑같이 보이게)."""
-    from PIL import Image, ImageDraw, ImageTk
+    config = configure
 
-    k = 8  # 크게 그려서 줄이면 모서리가 매끈하다
-    S = size * k
-    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    c = color
-    if name == "play":
-        d.polygon([(S * 0.22, S * 0.12), (S * 0.22, S * 0.88), (S * 0.86, S * 0.5)], fill=c)
-    elif name == "pause":
-        d.rectangle([S * 0.18, S * 0.14, S * 0.40, S * 0.86], fill=c)
-        d.rectangle([S * 0.60, S * 0.14, S * 0.82, S * 0.86], fill=c)
-    elif name == "stop":
-        d.rectangle([S * 0.17, S * 0.17, S * 0.83, S * 0.83], fill=c)
-    else:  # reset: 둥근 화살표 (시계 반대 방향)
-        w = max(2, round(S * 0.14))
-        d.arc([S * 0.14, S * 0.14, S * 0.86, S * 0.86], start=-60, end=250, fill=c, width=w)
-        d.polygon([(S * 0.05, S * 0.36), (S * 0.45, S * 0.34), (S * 0.22, S * 0.66)], fill=c)
-    return ImageTk.PhotoImage(im.resize((size, size), Image.LANCZOS))
+    def __setitem__(self, key, value):
+        self.configure(**{key: value})
+
+    # ---- 크기 · 그림 ----
+    def _content(self):
+        if self._icon:
+            return self._icon[1], self._icon[1]
+        import tkinter.font as tkfont
+
+        try:
+            f = tkfont.Font(font=str(self.cget("font")))
+        except tk.TclError:
+            f = tkfont.nametofont("TkDefaultFont")
+        lines = str(self.cget("text")).split("\n") or [""]
+        return max(f.measure(x) for x in lines), f.metrics("linespace") * len(lines)
+
+    def _fit(self) -> None:
+        cw, ch = self._content()
+        w, h = cw + 2 * self._padx + 2, ch + 2 * self._pady + 2
+        tk.Button.configure(self, width=w, height=h)  # 그림이 있을 때는 픽셀 단위
+        self._size = (w, h)
+        self._render()
+
+    def _variant(self) -> str:
+        return "primary" if self._primary else ("accent" if self._accent else "normal")
+
+    def _state_key(self) -> str:
+        if str(self.cget("state")) == "disabled":
+            return "disabled"
+        if self._press:
+            return "pressed"
+        return "hover" if self._hover else "idle"
+
+    def _render(self) -> None:
+        from PIL import ImageTk
+
+        from . import glassskin as GS
+
+        w, h = self._size
+        self._photo = ImageTk.PhotoImage(GS.button_skin(w, h, self._variant(), self._state_key(), self.R, self._icon))
+        tk.Button.configure(self, image=self._photo)
+
+    def _on_configure(self, e) -> None:
+        if e.width > 8 and e.height > 8 and (e.width, e.height) != self._size:
+            self._size = (e.width, e.height)  # 칸이 늘어나면 면을 그 크기로 다시 그린다
+            self._render()
+
+    def _set_hover(self, on: bool) -> None:
+        self._hover = on
+        if not on:
+            self._press = False
+        self._render()
+
+    def _set_press(self, on: bool) -> None:
+        self._press = on
+        self._render()
 
 
 class IconButton(LimButton):
@@ -112,8 +232,7 @@ class IconButton(LimButton):
 
     def __init__(self, master, icon: str, command, tip: str, accent: bool = False):
         super().__init__(master, "", command, accent=accent)
-        self.icon, self.tip, self._size = icon, tip, 14
-        self._photo = None
+        self.icon, self.tip, self._isize = icon, tip, 20
         self._tipwin = None
         self.set_icon(icon)
         self.bind("<Enter>", self._enter, add="+")
@@ -124,11 +243,11 @@ class IconButton(LimButton):
         self.icon = icon
         if tip:
             self.tip = tip
-        self._photo = _icon_image(icon, self._size, GOLD if self._accent else TEXT)
-        self.configure(image=self._photo, text="")
+        self._icon = (icon, self._isize, GOLD if self._accent else TEXT)
+        self._fit()
 
     def set_size(self, size: int) -> None:
-        self._size = max(10, int(size))
+        self._isize = max(10, int(size))
         self.set_icon(self.icon)
 
     def _enter(self, _e) -> None:
@@ -141,7 +260,7 @@ class IconButton(LimButton):
         except tk.TclError:
             pass
         tk.Label(w, text=self.tip, bg=PANEL2, fg=TEXT, bd=0, highlightthickness=1,
-                 highlightbackground=GOLD, padx=6, pady=2).pack()
+                 highlightbackground=TAN, padx=6, pady=2).pack()
         w.update_idletasks()
         x = self.winfo_rootx() + self.winfo_width() // 2 - w.winfo_width() // 2
         w.wm_geometry(f"+{max(0, x)}+{self.winfo_rooty() + self.winfo_height() + 4}")
@@ -157,8 +276,37 @@ class IconButton(LimButton):
         super().destroy()
 
 
+class Check(tk.Checkbutton):
+    """황동 유리 체크박스 (tk.Checkbutton 과 같은 옵션). 체크하면 황금색 칸 + 짙은 갈색 ✓."""
+
+    def __init__(self, master, **kw):
+        import tkinter.font as tkfont
+
+        from PIL import ImageTk
+
+        from . import glassskin as GS
+
+        bg = kw.get("bg", _bg_of(master))
+        try:
+            size = max(18, round(tkfont.nametofont("TkDefaultFont").metrics("linespace") * 1.0))
+        except tk.TclError:
+            size = 16
+        self._imgs = {(c, h): ImageTk.PhotoImage(GS.check_skin(size, c, h, bg)) for c in (False, True) for h in (False, True)}
+        kw.update(bg=bg, selectcolor=bg, activebackground=bg, indicatoron=False, image=self._imgs[(False, False)],
+                  selectimage=self._imgs[(True, False)], compound="left", relief="flat", overrelief="flat", offrelief="flat",
+                  bd=0, highlightthickness=0, borderwidth=0)
+        kw.setdefault("anchor", "w")
+        kw.setdefault("cursor", "hand2")
+        super().__init__(master, **kw)
+        self.bind("<Enter>", lambda _e: self._hot(True), add="+")
+        self.bind("<Leave>", lambda _e: self._hot(False), add="+")
+
+    def _hot(self, on: bool) -> None:
+        tk.Checkbutton.configure(self, image=self._imgs[(False, on)], selectimage=self._imgs[(True, on)])
+
+
 class Header(tk.Canvas):
-    """제목 줄: 붉은/골드 사선 블록 + 제목 + 버전 + 아래 골드 선과 해칭."""
+    """제목 줄: 에셋 로고 + 제목 + 버전 (아래 막대 없음)."""
 
     def __init__(self, master, title: str, version: str):
         super().__init__(master, bg=BG, highlightthickness=0, bd=0)
@@ -170,7 +318,7 @@ class Header(tk.Canvas):
 
     def refresh(self, title_font, small_font, min_width: int) -> None:
         self.title_font, self.small_font, self.min_width = title_font, small_font, min_width
-        h = int(title_font.metrics("linespace") * 1.45) + 8
+        h = int(title_font.metrics("linespace") * 1.3) + 4
         self.configure(height=h, width=min_width)
         self.redraw()
 
@@ -180,36 +328,92 @@ class Header(tk.Canvas):
         self.delete("all")
         w = max(self.winfo_width(), self.min_width)
         h = int(self["height"])
-        top, bot = 6, h - 8
-        # 사선 블록 (붉은색 + 골드)
-        self.create_polygon(10, top, 22, top, 14, bot, 2, bot, fill=RED, outline="")
-        self.create_polygon(27, top, 33, top, 25, bot, 19, bot, fill=GOLD, outline="")
-        self.create_text(44, (top + bot) / 2, text=self.title_text, anchor="w", fill=TEXT, font=self.title_font)
-        self.create_text(w - 4, (top + bot) / 2, text=self.version_text, anchor="e", fill=MUTED, font=self.small_font)
-        # 아래 선: 골드 실선 + 오른쪽 사선 해칭
-        y = h - 3
-        self.create_line(0, y, w, y, fill=TAN)
-        self.create_line(0, y, 90, y, fill=GOLD, width=2)
-        x = w - 70
-        while x < w - 6:
-            self.create_line(x, y + 2, x + 8, y - 5, fill=TAN)
-            x += 7
+        mid = h / 2
+        from PIL import ImageTk
+
+        from . import skinpng as SP
+
+        mw, mh = SP.dip_size("header_mark")
+        k = max(0.6, (h - 14) / mh)
+        self._mark = ImageTk.PhotoImage(SP.fit("header_mark", round(mw * k), round(mh * k)))  # 에셋 로고 (축소)
+        self.create_image(8, mid, image=self._mark, anchor="w")
+        self.create_text(8 + round(mw * k) + 10, mid, text=self.title_text, anchor="w", fill=TEXT, font=self.title_font)
+        self.create_text(w - 4, mid, text=self.version_text, anchor="e", fill=MUTED, font=self.small_font)
 
 
 def section(parent, text: str, row: int, columnspan: int = 2, pady=(12, 4)) -> None:
     """◆ 제목 + 가는 선."""
     f = ttk.Frame(parent)
     f.grid(row=row, column=0, columnspan=columnspan, sticky="ew", pady=pady)
-    ttk.Label(f, text="◆ " + text, style="Section.TLabel").pack(side="left")
-    line = tk.Frame(f, bg=EDGE, height=1)
+    ttk.Label(f, text=text, style="Section.TLabel").pack(side="left")
+    line = tk.Frame(f, bg=LINE, height=1)
     line.pack(side="left", fill="x", expand=True, padx=(8, 0), pady=(2, 0))
 
 
-def card(parent) -> tk.Frame:
-    """상태 표시용 테두리 있는 카드 (왼쪽에 골드 막대)."""
-    outer = tk.Frame(parent, bg=PANEL, highlightthickness=1, highlightbackground=EDGE, bd=0)
-    tk.Frame(outer, bg=GOLD, width=3).pack(side="left", fill="y")
-    inner = tk.Frame(outer, bg=PANEL)
-    inner.pack(side="left", fill="both", expand=True, padx=10, pady=8)
-    outer.inner = inner  # type: ignore[attr-defined]
-    return outer
+class GlassCard(tk.Canvas):
+    """스모크 글라스 패널 (모서리 11px · 1px 황동 테두리 · 위쪽 반사광 · 안쪽 그림자). 내용은 .inner 에 넣는다."""
+
+    R = 10
+    PAD = 10
+
+    def __init__(self, master, bg: Optional[str] = None, fill: str = PANEL):
+        self._fill = fill
+        super().__init__(master, bg=bg or _bg_of(master), highlightthickness=0, bd=0)
+        self._photo = None
+        self._size = (0, 0)
+        self.inner = tk.Frame(self, bg=fill)
+        self._win = self.create_window(self.PAD, self.PAD, window=self.inner, anchor="nw")
+        self.inner.bind("<Configure>", self._inner_changed)
+        self.bind("<Configure>", self._on_configure)
+
+    def _inner_changed(self, _e=None) -> None:
+        h = self.inner.winfo_reqheight() + 2 * self.PAD
+        if int(self.cget("height")) != h:
+            self.configure(height=h)
+
+    def _on_configure(self, e) -> None:
+        self.itemconfigure(self._win, width=max(10, e.width - 2 * self.PAD))
+        if (e.width, e.height) != self._size and e.width > 20 and e.height > 20:
+            self._size = (e.width, e.height)
+            self._paint()
+
+    def _paint(self) -> None:
+        from PIL import ImageTk
+
+        from . import glassskin as GS
+
+        w, h = self._size
+        self._photo = ImageTk.PhotoImage(GS.panel_skin(w, h, self._fill, str(self.cget("bg")), self.R, self.PAD))
+        self.delete("skin")
+        self.create_image(0, 0, anchor="nw", image=self._photo, tags="skin")
+        self.tag_lower("skin")
+
+
+def card(parent) -> GlassCard:
+    """상태 표시용 유리 카드. 내용은 card.inner 에 넣는다."""
+    return GlassCard(parent)
+
+
+def apply_titlebar(window) -> None:
+    """Windows 11 이상에서만 제목 줄을 어두운 갈색 + 황동 글자로 칠한다 (안 되는 PC 에서는 그대로 둔다)."""
+    import sys
+
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        if sys.getwindowsversion().build < 22000:  # DWMWA_CAPTION_COLOR 는 Windows 11 부터
+            return
+        window.update_idletasks()
+        user32 = ctypes.windll.user32
+        hwnd = user32.GetParent(window.winfo_id()) or window.winfo_id()
+
+        def bgr(h: str) -> "ctypes.c_int":
+            return ctypes.c_int(int(h[5:7], 16) << 16 | int(h[3:5], 16) << 8 | int(h[1:3], 16))
+
+        dwm = ctypes.windll.dwmapi
+        for attr, val in ((20, ctypes.c_int(1)), (35, bgr(BG)), (36, bgr(TEXT)), (34, bgr(EDGE))):
+            dwm.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(val), ctypes.sizeof(val))
+    except Exception:  # noqa: BLE001  제목 줄 색은 꾸밈일 뿐이라 실패해도 무시
+        pass

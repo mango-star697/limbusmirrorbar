@@ -13,8 +13,8 @@ from . import schema as S
 from .theme import BG, EDGE, FONT, GOLD, MUTED, PANEL, PANEL2, TAN, TEXT, LimButton
 from .widgets import Segmented, fit_wrap
 
-RED = "#ff6a4d"
-SECOND = "#c9a14a"
+RED = "#c9715b"
+SECOND = "#b8a172"
 
 
 def _fmt(v: float) -> str:

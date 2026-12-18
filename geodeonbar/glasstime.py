@@ -5,24 +5,39 @@ import tkinter as tk
 import tkinter.font as tkfont
 from typing import Dict, List, Optional
 
-from PIL import Image, ImageTk
+from PIL import Image, ImageFilter, ImageOps, ImageTk
 
 from .stopwatch_assets import asset_path
-from .theme import GOLD, PANEL
+from .theme import GOLD, IVORY, PANEL
 
 CHARS = "0123456789:."
 SLOTS = 11  # H:MM:SS.mmm
+USE_SHEET = False
+MONO = "Consolas"  # Windows 기본 고정폭 글꼴
 COLON_ADV = 0.42  # ':' '.' 칸 너비 (숫자 칸 대비)
+
+
+def champagne(sheet: Image.Image) -> Image.Image:
+    """유리 숫자 그림을 따뜻한 아이보리 · 샴페인 골드로 칠하고 아주 은은한 번짐을 더한다 (모양과 칸 너비는 그대로)."""
+    a = sheet.getchannel("A")
+    lum = ImageOps.autocontrast(sheet.convert("L"), cutoff=1)
+    col = ImageOps.colorize(lum, black=(96, 70, 32), mid=(218, 178, 94), white=(250, 242, 216), midpoint=135).convert("RGBA")
+    col.putalpha(a)
+    glow = Image.new("RGBA", col.size, (232, 190, 105, 0))
+    glow.putalpha(a.filter(ImageFilter.GaussianBlur(2.4)).point(lambda v: int(v * 0.42)))  # 번짐은 약하게
+    return Image.alpha_composite(glow, col)
 
 
 class GlassTime(tk.Canvas):
     def __init__(self, master, text: str = "0:00:00.000"):
         super().__init__(master, bg=PANEL, highlightthickness=0, bd=0)
+        # 미니멀 디자인: 외곽선이나 광택 없는 고정폭 숫자 글꼴을 쓴다 (유리 숫자 그림은 USE_SHEET 로 다시 켤 수 있다)
         self._sheet: Optional[Image.Image] = None
-        try:
-            self._sheet = Image.open(asset_path("glass_time.png")).convert("RGBA")
-        except (OSError, ValueError):
-            self._sheet = None
+        if USE_SHEET:
+            try:
+                self._sheet = champagne(Image.open(asset_path("glass_time.png")).convert("RGBA"))
+            except (OSError, ValueError):
+                self._sheet = None
         self._cells: Dict[str, ImageTk.PhotoImage] = {}
         self._items: List[int] = []
         self._advs: List[float] = []
@@ -43,10 +58,10 @@ class GlassTime(tk.Canvas):
         self.delete("all")
         self._items = []
         if self._sheet is None:
-            self._font = tkfont.Font(family="Consolas", size=max(10, round(17 * scale)), weight="bold")
+            self._font = tkfont.Font(family=MONO, size=max(12, round(21 * scale)), weight="normal")
             w = self._font.measure("0:00:00.000") + 16
             self.configure(width=w, height=h)
-            self._txt_item = self.create_text(8, h // 2, text=self._text, fill=GOLD, font=self._font, anchor="w")
+            self._txt_item = self.create_text(8, h // 2, text=self._text, fill=IVORY, font=self._font, anchor="w")
             return
         n = len(CHARS)
         cw = self._sheet.width // n

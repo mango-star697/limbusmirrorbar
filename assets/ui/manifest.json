@@ -1,0 +1,804 @@
+{
+  "name": "Geodeonbar — Sepia Neutral",
+  "colors": {
+    "bg": "#141312",
+    "panel": "#1B1917",
+    "surface": "#24211E",
+    "hover": "#2C2823",
+    "pressed": "#211E1A",
+    "edge": "#38342F",
+    "edge_active": "#706349",
+    "muted": "#969085",
+    "accent": "#B8A172",
+    "accent_hover": "#C8B385",
+    "accent_pressed": "#A28A5C",
+    "text": "#E6E1D7",
+    "text_dark": "#171410",
+    "selection": "#3B3428",
+    "disabled": "#282522",
+    "disabled_text": "#716D65",
+    "track": "#49453F"
+  },
+  "radius_dip": {
+    "panel": 10,
+    "button": 8,
+    "input": 7
+  },
+  "font": {
+    "korean": "Malgun Gothic",
+    "timer": "Consolas",
+    "title_weight": "normal or semibold",
+    "body_weight": "normal",
+    "timer_outline": false
+  },
+  "assets": {
+    "panel": {
+      "size_dip": [
+        180,
+        120
+      ],
+      "files": {
+        "1": "assets/png/1x/panel.png",
+        "2": "assets/png/2x/panel.png",
+        "3": "assets/png/3x/panel.png"
+      },
+      "usage": "상태 카드, 정보 패널",
+      "nine_slice_dip": [
+        12,
+        12,
+        12,
+        12
+      ]
+    },
+    "preview_surface": {
+      "size_dip": [
+        180,
+        120
+      ],
+      "files": {
+        "1": "assets/png/1x/preview_surface.png",
+        "2": "assets/png/2x/preview_surface.png",
+        "3": "assets/png/3x/preview_surface.png"
+      },
+      "usage": "오버레이 미리보기 배경",
+      "nine_slice_dip": [
+        10,
+        10,
+        10,
+        10
+      ]
+    },
+    "input_default": {
+      "size_dip": [
+        160,
+        36
+      ],
+      "files": {
+        "1": "assets/png/1x/input_default.png",
+        "2": "assets/png/2x/input_default.png",
+        "3": "assets/png/3x/input_default.png"
+      },
+      "usage": "검색창, 입력 필드",
+      "nine_slice_dip": [
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    "input_focus": {
+      "size_dip": [
+        160,
+        36
+      ],
+      "files": {
+        "1": "assets/png/1x/input_focus.png",
+        "2": "assets/png/2x/input_focus.png",
+        "3": "assets/png/3x/input_focus.png"
+      },
+      "usage": "포커스 입력 필드",
+      "nine_slice_dip": [
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    "button_normal": {
+      "size_dip": [
+        150,
+        42
+      ],
+      "files": {
+        "1": "assets/png/1x/button_normal.png",
+        "2": "assets/png/2x/button_normal.png",
+        "3": "assets/png/3x/button_normal.png"
+      },
+      "usage": "일반 버튼",
+      "nine_slice_dip": [
+        10,
+        10,
+        10,
+        10
+      ]
+    },
+    "button_hover": {
+      "size_dip": [
+        150,
+        42
+      ],
+      "files": {
+        "1": "assets/png/1x/button_hover.png",
+        "2": "assets/png/2x/button_hover.png",
+        "3": "assets/png/3x/button_hover.png"
+      },
+      "usage": "일반 버튼",
+      "nine_slice_dip": [
+        10,
+        10,
+        10,
+        10
+      ]
+    },
+    "button_pressed": {
+      "size_dip": [
+        150,
+        42
+      ],
+      "files": {
+        "1": "assets/png/1x/button_pressed.png",
+        "2": "assets/png/2x/button_pressed.png",
+        "3": "assets/png/3x/button_pressed.png"
+      },
+      "usage": "일반 버튼",
+      "nine_slice_dip": [
+        10,
+        10,
+        10,
+        10
+      ]
+    },
+    "button_disabled": {
+      "size_dip": [
+        150,
+        42
+      ],
+      "files": {
+        "1": "assets/png/1x/button_disabled.png",
+        "2": "assets/png/2x/button_disabled.png",
+        "3": "assets/png/3x/button_disabled.png"
+      },
+      "usage": "일반 버튼",
+      "nine_slice_dip": [
+        10,
+        10,
+        10,
+        10
+      ]
+    },
+    "primary_normal": {
+      "size_dip": [
+        150,
+        42
+      ],
+      "files": {
+        "1": "assets/png/1x/primary_normal.png",
+        "2": "assets/png/2x/primary_normal.png",
+        "3": "assets/png/3x/primary_normal.png"
+      },
+      "usage": "주요 버튼",
+      "nine_slice_dip": [
+        10,
+        10,
+        10,
+        10
+      ]
+    },
+    "primary_hover": {
+      "size_dip": [
+        150,
+        42
+      ],
+      "files": {
+        "1": "assets/png/1x/primary_hover.png",
+        "2": "assets/png/2x/primary_hover.png",
+        "3": "assets/png/3x/primary_hover.png"
+      },
+      "usage": "주요 버튼",
+      "nine_slice_dip": [
+        10,
+        10,
+        10,
+        10
+      ]
+    },
+    "primary_pressed": {
+      "size_dip": [
+        150,
+        42
+      ],
+      "files": {
+        "1": "assets/png/1x/primary_pressed.png",
+        "2": "assets/png/2x/primary_pressed.png",
+        "3": "assets/png/3x/primary_pressed.png"
+      },
+      "usage": "주요 버튼",
+      "nine_slice_dip": [
+        10,
+        10,
+        10,
+        10
+      ]
+    },
+    "primary_disabled": {
+      "size_dip": [
+        150,
+        42
+      ],
+      "files": {
+        "1": "assets/png/1x/primary_disabled.png",
+        "2": "assets/png/2x/primary_disabled.png",
+        "3": "assets/png/3x/primary_disabled.png"
+      },
+      "usage": "주요 버튼",
+      "nine_slice_dip": [
+        10,
+        10,
+        10,
+        10
+      ]
+    },
+    "segment_track": {
+      "size_dip": [
+        160,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/segment_track.png",
+        "2": "assets/png/2x/segment_track.png",
+        "3": "assets/png/3x/segment_track.png"
+      },
+      "usage": "좌우 선택 전체 배경",
+      "nine_slice_dip": [
+        10,
+        10,
+        10,
+        10
+      ]
+    },
+    "segment_selected": {
+      "size_dip": [
+        80,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/segment_selected.png",
+        "2": "assets/png/2x/segment_selected.png",
+        "3": "assets/png/3x/segment_selected.png"
+      },
+      "usage": "선택된 세그먼트와 목록 선택",
+      "nine_slice_dip": [
+        9,
+        9,
+        9,
+        9
+      ]
+    },
+    "list_selected": {
+      "size_dip": [
+        150,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/list_selected.png",
+        "2": "assets/png/2x/list_selected.png",
+        "3": "assets/png/3x/list_selected.png"
+      },
+      "usage": "검색 결과 선택 상태",
+      "nine_slice_dip": [
+        8,
+        8,
+        8,
+        8
+      ]
+    },
+    "list_hover": {
+      "size_dip": [
+        150,
+        34
+      ],
+      "files": {
+        "1": "assets/png/1x/list_hover.png",
+        "2": "assets/png/2x/list_hover.png",
+        "3": "assets/png/3x/list_hover.png"
+      },
+      "usage": "검색 결과 호버 상태",
+      "nine_slice_dip": [
+        8,
+        8,
+        8,
+        8
+      ]
+    },
+    "tab_indicator": {
+      "size_dip": [
+        80,
+        2
+      ],
+      "files": {
+        "1": "assets/png/1x/tab_indicator.png",
+        "2": "assets/png/2x/tab_indicator.png",
+        "3": "assets/png/3x/tab_indicator.png"
+      },
+      "usage": "활성 탭 하단 2px 선",
+      "nine_slice_dip": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "divider": {
+      "size_dip": [
+        80,
+        1
+      ],
+      "files": {
+        "1": "assets/png/1x/divider.png",
+        "2": "assets/png/2x/divider.png",
+        "3": "assets/png/3x/divider.png"
+      },
+      "usage": "저대비 구분선 (가로로 반복)"
+    },
+    "slider_track": {
+      "size_dip": [
+        100,
+        4
+      ],
+      "files": {
+        "1": "assets/png/1x/slider_track.png",
+        "2": "assets/png/2x/slider_track.png",
+        "3": "assets/png/3x/slider_track.png"
+      },
+      "usage": "슬라이더 비활성 트랙",
+      "nine_slice_dip": [
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    "slider_fill": {
+      "size_dip": [
+        100,
+        4
+      ],
+      "files": {
+        "1": "assets/png/1x/slider_fill.png",
+        "2": "assets/png/2x/slider_fill.png",
+        "3": "assets/png/3x/slider_fill.png"
+      },
+      "usage": "슬라이더 진행 트랙",
+      "nine_slice_dip": [
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    "slider_thumb_normal": {
+      "size_dip": [
+        16,
+        16
+      ],
+      "files": {
+        "1": "assets/png/1x/slider_thumb_normal.png",
+        "2": "assets/png/2x/slider_thumb_normal.png",
+        "3": "assets/png/3x/slider_thumb_normal.png"
+      },
+      "usage": "슬라이더 손잡이"
+    },
+    "slider_thumb_hover": {
+      "size_dip": [
+        16,
+        16
+      ],
+      "files": {
+        "1": "assets/png/1x/slider_thumb_hover.png",
+        "2": "assets/png/2x/slider_thumb_hover.png",
+        "3": "assets/png/3x/slider_thumb_hover.png"
+      },
+      "usage": "슬라이더 손잡이"
+    },
+    "slider_thumb_pressed": {
+      "size_dip": [
+        16,
+        16
+      ],
+      "files": {
+        "1": "assets/png/1x/slider_thumb_pressed.png",
+        "2": "assets/png/2x/slider_thumb_pressed.png",
+        "3": "assets/png/3x/slider_thumb_pressed.png"
+      },
+      "usage": "슬라이더 손잡이"
+    },
+    "slider_thumb_disabled": {
+      "size_dip": [
+        16,
+        16
+      ],
+      "files": {
+        "1": "assets/png/1x/slider_thumb_disabled.png",
+        "2": "assets/png/2x/slider_thumb_disabled.png",
+        "3": "assets/png/3x/slider_thumb_disabled.png"
+      },
+      "usage": "슬라이더 손잡이"
+    },
+    "scrollbar_thumb": {
+      "size_dip": [
+        8,
+        48
+      ],
+      "files": {
+        "1": "assets/png/1x/scrollbar_thumb.png",
+        "2": "assets/png/2x/scrollbar_thumb.png",
+        "3": "assets/png/3x/scrollbar_thumb.png"
+      },
+      "usage": "스크롤바 손잡이",
+      "nine_slice_dip": [
+        4,
+        4,
+        4,
+        4
+      ]
+    },
+    "scrollbar_thumb_hover": {
+      "size_dip": [
+        8,
+        48
+      ],
+      "files": {
+        "1": "assets/png/1x/scrollbar_thumb_hover.png",
+        "2": "assets/png/2x/scrollbar_thumb_hover.png",
+        "3": "assets/png/3x/scrollbar_thumb_hover.png"
+      },
+      "usage": "스크롤바 호버",
+      "nine_slice_dip": [
+        4,
+        4,
+        4,
+        4
+      ]
+    },
+    "checkbox_unchecked": {
+      "size_dip": [
+        18,
+        18
+      ],
+      "files": {
+        "1": "assets/png/1x/checkbox_unchecked.png",
+        "2": "assets/png/2x/checkbox_unchecked.png",
+        "3": "assets/png/3x/checkbox_unchecked.png"
+      },
+      "usage": "체크박스 상태"
+    },
+    "checkbox_checked": {
+      "size_dip": [
+        18,
+        18
+      ],
+      "files": {
+        "1": "assets/png/1x/checkbox_checked.png",
+        "2": "assets/png/2x/checkbox_checked.png",
+        "3": "assets/png/3x/checkbox_checked.png"
+      },
+      "usage": "체크박스 상태"
+    },
+    "checkbox_disabled": {
+      "size_dip": [
+        18,
+        18
+      ],
+      "files": {
+        "1": "assets/png/1x/checkbox_disabled.png",
+        "2": "assets/png/2x/checkbox_disabled.png",
+        "3": "assets/png/3x/checkbox_disabled.png"
+      },
+      "usage": "체크박스 상태"
+    },
+    "header_mark": {
+      "size_dip": [
+        26,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/header_mark.png",
+        "2": "assets/png/2x/header_mark.png",
+        "3": "assets/png/3x/header_mark.png"
+      },
+      "usage": "작은 무광 사선 로고"
+    },
+    "dot_grid_tile": {
+      "size_dip": [
+        16,
+        16
+      ],
+      "files": {
+        "1": "assets/png/1x/dot_grid_tile.png",
+        "2": "assets/png/2x/dot_grid_tile.png",
+        "3": "assets/png/3x/dot_grid_tile.png"
+      },
+      "usage": "투명 점 격자 패턴 (타일 반복)"
+    },
+    "overlay_tile_selected": {
+      "size_dip": [
+        26,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/overlay_tile_selected.png",
+        "2": "assets/png/2x/overlay_tile_selected.png",
+        "3": "assets/png/3x/overlay_tile_selected.png"
+      },
+      "usage": "미니맵 선택 타일"
+    },
+    "overlay_tile_empty": {
+      "size_dip": [
+        26,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/overlay_tile_empty.png",
+        "2": "assets/png/2x/overlay_tile_empty.png",
+        "3": "assets/png/3x/overlay_tile_empty.png"
+      },
+      "usage": "미니맵 일반 타일"
+    },
+    "icon_play_ivory": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/icon_play_ivory.png",
+        "2": "assets/png/2x/icon_play_ivory.png",
+        "3": "assets/png/3x/icon_play_ivory.png"
+      },
+      "usage": "동작 아이콘"
+    },
+    "icon_play_gold": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/icon_play_gold.png",
+        "2": "assets/png/2x/icon_play_gold.png",
+        "3": "assets/png/3x/icon_play_gold.png"
+      },
+      "usage": "동작 아이콘"
+    },
+    "icon_pause_ivory": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/icon_pause_ivory.png",
+        "2": "assets/png/2x/icon_pause_ivory.png",
+        "3": "assets/png/3x/icon_pause_ivory.png"
+      },
+      "usage": "동작 아이콘"
+    },
+    "icon_pause_gold": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/icon_pause_gold.png",
+        "2": "assets/png/2x/icon_pause_gold.png",
+        "3": "assets/png/3x/icon_pause_gold.png"
+      },
+      "usage": "동작 아이콘"
+    },
+    "icon_stop_ivory": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/icon_stop_ivory.png",
+        "2": "assets/png/2x/icon_stop_ivory.png",
+        "3": "assets/png/3x/icon_stop_ivory.png"
+      },
+      "usage": "동작 아이콘"
+    },
+    "icon_stop_gold": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/icon_stop_gold.png",
+        "2": "assets/png/2x/icon_stop_gold.png",
+        "3": "assets/png/3x/icon_stop_gold.png"
+      },
+      "usage": "동작 아이콘"
+    },
+    "icon_reset_ivory": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/icon_reset_ivory.png",
+        "2": "assets/png/2x/icon_reset_ivory.png",
+        "3": "assets/png/3x/icon_reset_ivory.png"
+      },
+      "usage": "동작 아이콘"
+    },
+    "icon_reset_gold": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/icon_reset_gold.png",
+        "2": "assets/png/2x/icon_reset_gold.png",
+        "3": "assets/png/3x/icon_reset_gold.png"
+      },
+      "usage": "동작 아이콘"
+    },
+    "icon_search_ivory": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/icon_search_ivory.png",
+        "2": "assets/png/2x/icon_search_ivory.png",
+        "3": "assets/png/3x/icon_search_ivory.png"
+      },
+      "usage": "동작 아이콘"
+    },
+    "icon_search_gold": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/icon_search_gold.png",
+        "2": "assets/png/2x/icon_search_gold.png",
+        "3": "assets/png/3x/icon_search_gold.png"
+      },
+      "usage": "동작 아이콘"
+    },
+    "icon_chevron_down_ivory": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/icon_chevron_down_ivory.png",
+        "2": "assets/png/2x/icon_chevron_down_ivory.png",
+        "3": "assets/png/3x/icon_chevron_down_ivory.png"
+      },
+      "usage": "동작 아이콘"
+    },
+    "icon_chevron_down_gold": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/icon_chevron_down_gold.png",
+        "2": "assets/png/2x/icon_chevron_down_gold.png",
+        "3": "assets/png/3x/icon_chevron_down_gold.png"
+      },
+      "usage": "동작 아이콘"
+    },
+    "icon_close_ivory": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/icon_close_ivory.png",
+        "2": "assets/png/2x/icon_close_ivory.png",
+        "3": "assets/png/3x/icon_close_ivory.png"
+      },
+      "usage": "동작 아이콘"
+    },
+    "icon_close_gold": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/icon_close_gold.png",
+        "2": "assets/png/2x/icon_close_gold.png",
+        "3": "assets/png/3x/icon_close_gold.png"
+      },
+      "usage": "동작 아이콘"
+    },
+    "icon_check_ivory": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/icon_check_ivory.png",
+        "2": "assets/png/2x/icon_check_ivory.png",
+        "3": "assets/png/3x/icon_check_ivory.png"
+      },
+      "usage": "동작 아이콘"
+    },
+    "icon_check_gold": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/icon_check_gold.png",
+        "2": "assets/png/2x/icon_check_gold.png",
+        "3": "assets/png/3x/icon_check_gold.png"
+      },
+      "usage": "동작 아이콘"
+    },
+    "icon_clock_ivory": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/icon_clock_ivory.png",
+        "2": "assets/png/2x/icon_clock_ivory.png",
+        "3": "assets/png/3x/icon_clock_ivory.png"
+      },
+      "usage": "동작 아이콘"
+    },
+    "icon_clock_gold": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/icon_clock_gold.png",
+        "2": "assets/png/2x/icon_clock_gold.png",
+        "3": "assets/png/3x/icon_clock_gold.png"
+      },
+      "usage": "동작 아이콘"
+    },
+    "icon_settings_ivory": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/icon_settings_ivory.png",
+        "2": "assets/png/2x/icon_settings_ivory.png",
+        "3": "assets/png/3x/icon_settings_ivory.png"
+      },
+      "usage": "동작 아이콘"
+    },
+    "icon_settings_gold": {
+      "size_dip": [
+        24,
+        24
+      ],
+      "files": {
+        "1": "assets/png/1x/icon_settings_gold.png",
+        "2": "assets/png/2x/icon_settings_gold.png",
+        "3": "assets/png/3x/icon_settings_gold.png"
+      },
+      "usage": "동작 아이콘"
+    }
+  },
+  "notes": [
+    "모든 PNG는 RGBA이며 글자·게임 데이터 없음",
+    "9-slice 순서: left, top, right, bottom; 고정 모서리 유지",
+    "기존 캐릭터는 프로젝트 원본 유지",
+    "UI 배경 블러/실시간 효과 불필요"
+  ]
+}

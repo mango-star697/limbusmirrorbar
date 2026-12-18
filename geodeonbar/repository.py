@@ -266,15 +266,20 @@ class PackRepository:
     def group_gifts(self, pack_name: str) -> List[Gift]:
         """그 팩에서 나오는 일반 기프트 (그룹 + 키워드 기프트). 아무것도 모르는 팩이면 일반 기프트 전부."""
         from .generalgifts import RANDOM
-        from .giftgroups import GROUPS, KEYWORD_GIFTS, groups_of, keywords_of
+        from .giftgroups import GROUPS, KEYWORD_GIFTS, SIN_GIFTS, SYNTH_GIFTS, groups_of, keywords_of, sin_of
 
-        gs, ks = groups_of(pack_name), keywords_of(pack_name)
+        gs, ks, sin = groups_of(pack_name), keywords_of(pack_name), sin_of(pack_name)
+        if sin:
+            ks = ["범용"]
         if not gs and not ks:
             return list(self.general)
         by_name = {normalize(g.name): g for g in self.general}
-        names = [n for letter in (gs or "") for n in GROUPS[letter]] + [n for k in ks for n in KEYWORD_GIFTS[k]] + RANDOM  # RANDOM 은 어느 팩에서나 확률로 나옴
+        names = [n for letter in (gs or "") for n in GROUPS[letter]] + [n for k in ks for n in KEYWORD_GIFTS[k]] + (SIN_GIFTS[sin] if sin else []) + RANDOM  # RANDOM 은 어느 팩에서나 확률로 나옴
+        synth = {normalize(n) for n in SYNTH_GIFTS}
         out: List[Gift] = []
         for n in names:
+            if normalize(n) in synth:
+                continue
             g = by_name.get(normalize(n))
             if g is not None and g not in out:
                 out.append(g)

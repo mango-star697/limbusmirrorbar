@@ -572,7 +572,7 @@ class DeckWindow:
     def _slide(self, start: int, end: int, finish=None) -> None:
         """창 너비를 start -> end 로 부드럽게 바꾼다 (서랍이 스르륵 열리고 닫히는 느낌)."""
         self._cancel_anim()
-        steps = 10
+        steps = 4
         state = {"t": 0}
 
         def tick():
@@ -582,7 +582,7 @@ class DeckWindow:
             k = 1 - (1 - state["t"] / steps) ** 3  # ease-out
             self.win.geometry(f"{round(start + (end - start) * k)}x{self._h0}")
             if state["t"] < steps:
-                self._anim = self.win.after(14, tick)
+                self._anim = self.win.after(1, tick)
             else:
                 self._anim = None
                 if finish:

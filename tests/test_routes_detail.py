@@ -248,12 +248,25 @@ class GiftGroupTest(unittest.TestCase):
         lcb = {g.name for g in repo.group_gifts("LCB 정기검진 BokGak")}
         self.assertIn("융해된 파라핀", lcb)  # 화상 키워드
         self.assertIn("부서진 리볼버", lcb)  # 파열 키워드
+        self.assertNotIn("훔쳐온 불꽃", lcb)  # 합성 기프트 제외
         self.assertNotIn("극독성 외피", lcb)  # 진동은 안 나온다
         night = {g.name for g in repo.group_gifts("심야청소")}
         self.assertIn("부서진 리볼버", night)
         self.assertNotIn("융해된 파라핀", night)
         for pack in ("속하지 못하는", "LCB 정기검진", "베어낼 것", "1호선"):  # 확률로 뜨는 기프트는 모든 팩에
             self.assertIn("신검합일", {g.name for g in repo.group_gifts(pack)})
+        from geodeonbar.generalgifts import RANDOM
+        for ns in GG.SIN_GIFTS.values():  # 죄악 속성 기프트 이름도 전부 일반 기프트 데이터에 있어야 한다
+            for n in ns:
+                self.assertIn(normalize(n), have, n)
+        self.assertEqual(GG.sin_of("해방된 분노 BokGak"), "분노")
+        for pack in ("억눌린 분노", "해방된 분노", "감정에 짓눌리는 것"):
+            wr = {g.name for g in repo.group_gifts(pack)}
+            self.assertTrue({"지옥나비의 꿈", "적색 지령", "도착증", "수술용 메스"} <= wr, pack)  # 분노 속성 + 범용
+            self.assertNotIn("작열우모", wr)  # 색욕 속성은 안 나온다
+            self.assertNotIn("훔쳐온 불꽃", wr)  # 합성 기프트는 드롭되지 않는다
+            self.assertNotIn("황홀경", wr)
+            self.assertTrue(set(RANDOM) <= wr)
         slash = {g.name for g in repo.group_gifts("베어낼 것")}
         self.assertTrue({"결의", "수술용 메스", "도착증"} <= slash)  # 참격 + 범용
         self.assertNotIn("동티", slash)  # 타격 기프트

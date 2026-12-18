@@ -1,0 +1,531 @@
+"""합성 E.G.O 기프트 효과 보기 (별도 창). 이름·재료·효과로 찾아서 조합식과 효과를 읽는다.
+
+Glass Overlay 에셋 팩(assets/ui_glass, *_compat)을 그대로 쓴다: 창 바탕 · 패널 · 입력창 · 드롭다운 · 결과 선택행 · 스크롤바 ·
+투명도 슬라이더 · 항상 위 체크박스. 메인 창의 Sepia 테마와는 따로 쓴다 (공통 테마를 바꾸지 않는다).
+창 전체 투명도(tkinter -alpha)를 한 번만 적용하므로 compat PNG 를 쓰고, 실제 배경 블러는 하지 않는다.
+"""
+from __future__ import annotations
+
+import tkinter as tk
+import tkinter.font as tkfont
+from typing import Callable, Dict, List, Optional, Tuple
+
+from PIL import ImageTk
+
+from . import skinpng as SP
+from .synthdata import SYNTH
+from .synthfind import ALL, keywords, search
+from .theme import FONT, apply_titlebar
+
+ROMAN = {1: "Ⅰ", 2: "Ⅱ", 3: "Ⅲ", 4: "Ⅳ", 5: "Ⅴ"}
+
+# manifest.json (Glass Overlay) 색
+WINDOW = "#202c38"  # window_compat
+PANEL = "#263542"  # panel_compat
+FIELD = "#17232f"  # input_compat
+INK = "#eef3f8"  # text
+SOFT = "#a9bbcd"  # muted
+SKY = "#a6c8e4"  # heading
+TITLE = "#f4dbab"  # title
+ACCENT = "#9bc2e2"  # accent
+class Photos:
+    """에셋 9-slice 결과를 크기별로 캐시해서 PhotoImage 로 돌려준다 (이미지 객체가 지워지지 않게 붙잡아 둔다)."""
+
+    def __init__(self) -> None:
+        self._c: Dict[Tuple, ImageTk.PhotoImage] = {}
+
+    def nine(self, name: str, w: int, h: int) -> ImageTk.PhotoImage:
+        key = ("n", name, w, h)
+        if key not in self._c:
+            self._c[key] = ImageTk.PhotoImage(SP.nine(name, max(2, w), max(2, h)))
+        return self._c[key]
+
+    def fit(self, name: str, w: int, h: int) -> ImageTk.PhotoImage:
+        key = ("f", name, w, h)
+        if key not in self._c:
+            self._c[key] = ImageTk.PhotoImage(SP.fit(name, w, h))
+        return self._c[key]
+
+
+class GlassScrollbar(tk.Canvas):
+    """가는 둥근 스크롤바 (홈은 안 보이고 손잡이만 은은하게)."""
+
+    def __init__(self, master, command: Callable, width: int = 10, bg: str = PANEL):
+        super().__init__(master, width=width, bg=bg, highlightthickness=0, bd=0)
+        self.px = Photos()
+        self.hot = False
+        self.command = command
+        self.lo, self.hi = 0.0, 1.0
+        self._drag: Optional[float] = None
+        self.bind("<Configure>", lambda _e: self._draw())
+        self.bind("<ButtonPress-1>", self._press)
+        self.bind("<B1-Motion>", self._move)
+        self.bind("<ButtonRelease-1>", lambda _e: setattr(self, "_drag", None))
+        self.bind("<Enter>", lambda _e: self._hover(True))
+        self.bind("<Leave>", lambda _e: self._hover(False))
+
+    def _hover(self, on: bool) -> None:
+        self.hot = on
+        self._draw()
+
+    def set(self, lo, hi) -> None:
+        self.lo, self.hi = float(lo), float(hi)
+        self._draw()
+
+    def _thumb(self):
+        h = max(self.winfo_height(), 2)
+        top, bot = self.lo * h, self.hi * h
+        if bot - top < 28:
+            mid = (top + bot) / 2
+            top, bot = mid - 14, mid + 14
+        top = max(1.0, min(top, h - 29.0))
+        bot = min(float(h - 1), max(bot, top + 28))
+        return top, bot
+
+    def _draw(self) -> None:
+        self.delete("all")
+        if self.hi - self.lo >= 0.999:
+            return
+        w = max(self.winfo_width(), 6)
+        top, bot = self._thumb()
+        tw = min(8, w)  # 손잡이 폭은 8 로 고정, 세로로만 늘린다
+        self.create_image(w // 2, round(top), anchor="n",
+                          image=self.px.nine("glass_scrollbar_thumb_hover" if (self.hot or self._drag is not None) else "glass_scrollbar_thumb", tw, max(8, round(bot - top))))
+
+    def _press(self, e) -> None:
+        top, bot = self._thumb()
+        if top <= e.y <= bot:
+            self._drag = e.y - top
+        else:
+            self.command("scroll", -1 if e.y < top else 1, "pages")
+
+    def _move(self, e) -> None:
+        if self._drag is None:
+            return
+        self.command("moveto", max(0.0, min(1.0, (e.y - self._drag) / max(self.winfo_height(), 1))))
+
+
+class GlassList(tk.Canvas):
+    """항목 목록. 선택 항목은 glass_list_selected, 마우스를 올린 항목은 glass_list_hover 에셋. tk.Listbox 처럼 쓰는 최소한의 메서드를 갖췄다."""
+
+    def __init__(self, master, font, row_h: int, bg: str = PANEL, yscrollcommand: Optional[Callable] = None):
+        super().__init__(master, bg=bg, highlightthickness=0, bd=0, takefocus=1)
+        self.font, self.row_h, self.yscrollcommand = font, row_h, yscrollcommand
+        self.items: List[str] = []
+        self.sel: Optional[int] = None
+        self.top = 0.0  # 맨 위 픽셀
+        self.px = Photos()
+        self.hover: Optional[int] = None
+        self.bind("<Motion>", self._motion)
+        self.bind("<Leave>", lambda _e: self._set_hover(None))
+        self.bind("<Configure>", lambda _e: self._draw())
+        self.bind("<Button-1>", self._click)
+        self.bind("<MouseWheel>", lambda e: self._wheel(-1 if e.delta > 0 else 1))
+        self.bind("<Button-4>", lambda _e: self._wheel(-1))
+        self.bind("<Button-5>", lambda _e: self._wheel(1))
+        self.bind("<Up>", lambda _e: self._step(-1))
+        self.bind("<Down>", lambda _e: self._step(1))
+
+    # --- tk.Listbox 처럼 ---
+    def size(self) -> int:
+        return len(self.items)
+
+    def get(self, i: int) -> str:
+        return self.items[i]
+
+    def delete(self, a, b=None) -> None:  # delete(0, "end") 만 쓴다
+        self.items = []
+        self.sel = None
+        self.top = 0.0
+        self._draw()
+
+    def insert(self, _where, text: str) -> None:
+        self.items.append(text)
+        self._draw()
+
+    def curselection(self):
+        return () if self.sel is None else (self.sel,)
+
+    def selection_clear(self, *_a) -> None:
+        self.sel = None
+        self._draw()
+
+    def selection_set(self, i: int) -> None:
+        self.sel = i if 0 <= i < len(self.items) else None
+        self._draw()
+
+    # --- 스크롤 ---
+    def _max_top(self) -> float:
+        return max(0.0, len(self.items) * self.row_h - max(self.winfo_height(), 1))
+
+    def yview(self, *args) -> None:
+        h = max(self.winfo_height(), 1)
+        total = max(len(self.items) * self.row_h, 1)
+        if args and args[0] == "moveto":
+            self.top = float(args[1]) * total
+        elif args and args[0] == "scroll":
+            n = int(args[1])
+            self.top += n * (h * 0.9 if args[2] == "pages" else self.row_h)
+        self.top = min(max(self.top, 0.0), self._max_top())
+        self._draw()
+
+    def _wheel(self, d: int) -> None:
+        self.yview("scroll", d * 3, "units")
+
+    def _set_hover(self, i: Optional[int]) -> None:
+        if i != self.hover:
+            self.hover = i
+            self._draw()
+
+    def _motion(self, e) -> None:
+        i = int((e.y + self.top) // self.row_h)
+        self._set_hover(i if 0 <= i < len(self.items) else None)
+
+    def _click(self, e) -> None:
+        self.focus_set()
+        i = int((e.y + self.top) // self.row_h)
+        if 0 <= i < len(self.items):
+            self.sel = i
+            self._draw()
+            self.event_generate("<<ListboxSelect>>")
+
+    def _step(self, d: int) -> None:
+        if not self.items:
+            return
+        i = min(max((self.sel if self.sel is not None else -1) + d, 0), len(self.items) - 1)
+        self.sel = i
+        y = i * self.row_h
+        if y < self.top:
+            self.top = float(y)
+        elif y + self.row_h > self.top + self.winfo_height():
+            self.top = float(y + self.row_h - self.winfo_height())
+        self._draw()
+        self.event_generate("<<ListboxSelect>>")
+
+    def _draw(self) -> None:
+        self.delete_all()
+        w, h = max(self.winfo_width(), 10), max(self.winfo_height(), 10)
+        self.top = min(max(self.top, 0.0), self._max_top())
+        first = int(self.top // self.row_h)
+        for i in range(first, min(len(self.items), first + h // self.row_h + 2)):
+            y = i * self.row_h - self.top
+            if i == self.sel or i == self.hover:
+                kind = "glass_list_selected_compat" if i == self.sel else "glass_list_hover_compat"
+                self.create_image(1, round(y) + 1, anchor="nw", image=self.px.nine(kind, w - 2, self.row_h - 2))
+            self.create_text(18, y + self.row_h / 2, text=self.items[i], fill=INK, font=self.font, anchor="w")
+        if self.yscrollcommand:
+            total = max(len(self.items) * self.row_h, 1)
+            self.yscrollcommand(self.top / total, min(1.0, (self.top + h) / total))
+
+    def delete_all(self) -> None:
+        tk.Canvas.delete(self, "all")
+
+
+class SynthWindow:
+    def __init__(self, parent: tk.Misc, scale: float = 1.0, on_close: Optional[Callable[[], None]] = None,
+                 alpha: float = 0.88, topmost: bool = True, on_prefs: Optional[Callable[[float, bool], None]] = None):
+        self.on_close, self.on_prefs = on_close, on_prefs
+        self.rows = SYNTH
+        self.shown: List[dict] = []
+        s = max(0.8, float(scale))
+        self.s = s
+        self.fs = max(9, round(10 * s))
+        win = tk.Toplevel(parent)
+        self.win = win
+        win.title("합성 기프트 효과")
+        apply_titlebar(win)
+        win.configure(bg=WINDOW)
+        win.geometry(f"{round(880 * s)}x{round(620 * s)}")
+        win.minsize(round(620 * s), round(380 * s))
+        win.protocol("WM_DELETE_WINDOW", self.close)
+        win.columnconfigure(0, weight=1)
+        win.rowconfigure(0, weight=1)
+        self.px = Photos()
+        cv = tk.Canvas(win, bg=WINDOW, highlightthickness=0, bd=0)
+        cv.grid(row=0, column=0, sticky="nsew")
+        self.cv = cv
+        font = (FONT, self.fs)
+        self._f_small = tkfont.Font(family=FONT, size=self.fs - 1)
+        self._f_body = tkfont.Font(family=FONT, size=self.fs)
+        self._popup: Optional[tk.Toplevel] = None
+
+        self.q = tk.StringVar()
+        self.kw = tk.StringVar(value=ALL)
+        self.count = tk.StringVar()
+        self.alpha = tk.DoubleVar(value=min(max(float(alpha), 0.4), 1.0))
+        self.top = tk.BooleanVar(value=bool(topmost))
+
+        self.entry = tk.Entry(cv, textvariable=self.q, bg=FIELD, fg=INK, insertbackground=ACCENT, relief="flat", bd=0,
+                              highlightthickness=0, font=font)
+        self.w_entry = cv.create_window(0, 0, window=self.entry, anchor="w")
+        self.entry.bind("<FocusIn>", lambda _e: self._focus_ring(True))
+        self.entry.bind("<FocusOut>", lambda _e: self._focus_ring(False))
+        self._ring = False
+        self._sliding = False
+
+        self.lb = GlassList(cv, font, row_h=round(38 * s))
+        self.w_lb = cv.create_window(0, 0, window=self.lb, anchor="nw")
+        self.sb1 = GlassScrollbar(cv, self.lb.yview, width=round(10 * s))
+        self.lb.yscrollcommand = self.sb1.set
+        self.w_sb1 = cv.create_window(0, 0, window=self.sb1, anchor="nw")
+        self.lb.bind("<<ListboxSelect>>", lambda _e: self.show())
+
+        self.txt = tk.Text(cv, wrap="word", bg=PANEL, fg=INK, bd=0, highlightthickness=0, padx=round(10 * s), pady=round(6 * s),
+                           font=font, spacing1=2, spacing3=2, cursor="arrow", insertwidth=0)
+        self.w_txt = cv.create_window(0, 0, window=self.txt, anchor="nw")
+        self.sb2 = GlassScrollbar(cv, self.txt.yview, width=round(10 * s))
+        self.txt.configure(yscrollcommand=self.sb2.set)
+        self.w_sb2 = cv.create_window(0, 0, window=self.sb2, anchor="nw")
+        self.txt.tag_configure("title", font=(FONT, self.fs + 7, "bold"), foreground=TITLE, spacing3=2)
+        self.txt.tag_configure("meta", foreground=SOFT, spacing3=4)
+        self.txt.tag_configure("head", font=(FONT, self.fs + 1, "bold"), foreground=SKY, spacing1=12)
+        self.txt.tag_configure("note", foreground=SOFT)
+        self.txt.tag_configure("gap", font=(FONT, max(3, self.fs // 2)), spacing1=0, spacing3=0)
+        self.txt.tag_configure("kwname", font=(FONT, self.fs, "bold"), foreground=TITLE)
+        self.txt.configure(state="disabled")
+
+        self.q.trace_add("write", lambda *_: self.refresh())
+        cv.bind("<Configure>", lambda _e: self._layout())
+        cv.bind("<ButtonPress-1>", self._canvas_click)
+        win.update_idletasks()
+        self._layout()
+        self._apply(save=False)
+        self.refresh()
+        self.entry.focus_set()
+
+    # ---------- 그리기 · 배치 ----------
+    def _layout(self) -> None:
+        cv, s = self.cv, self.s
+        W, H = max(cv.winfo_width(), 300), max(cv.winfo_height(), 240)
+        cv.delete("chrome")
+        cv.delete("ctl")
+        px = self.px
+        # 창 바탕: glass_window_compat (9-slice)
+        cv.create_image(0, 0, anchor="nw", image=px.nine("glass_window_compat", W, H), tags="chrome")
+        m = round(10 * s)
+        pad = round(14 * s)
+        ix1, ix2 = m + pad, W - m - pad
+        by = m + pad
+        bh = round(38 * s)
+        cy = by + bh / 2
+        # 오른쪽부터: 항상 위 · 투명도 슬라이더 · 투명도 · 개수 · 키워드 · 찾기 칸
+        gap = round(12 * s)
+        box = max(18, round(18 * s))
+        tw = self._f_small.measure("항상 위")
+        x = ix2 - tw
+        cv.create_text(x, cy, text="항상 위", fill=INK, font=self._f_small, anchor="w", tags=("ctl", "cb"))
+        bx = x - 8 - box
+        cv.create_image(bx, round(cy - box / 2), anchor="nw", tags=("ctl", "cb"),
+                        image=px.fit("glass_checkbox_checked" if self.top.get() else "glass_checkbox_unchecked", box, box))
+        cv.tag_bind("cb", "<Button-1>", lambda _e: self._toggle_top())
+        slw = round(120 * s)
+        sx2 = bx - gap - 4
+        sx1 = sx2 - slw
+        self._slider = (sx1, sx2, cy)
+        self._draw_slider()
+        lab = self._f_small.measure("투명도")
+        cv.create_text(sx1 - 14, cy, text="투명도", fill=SOFT, font=self._f_small, anchor="e", tags="ctl")
+        cx = sx1 - 14 - lab - gap
+        cv.create_text(cx, cy, text=self.count.get(), fill=SOFT, font=self._f_small, anchor="e", tags=("ctl", "count"))
+        dw = round(118 * s)
+        dx2 = cx - self._f_small.measure("000개") - gap
+        dx1 = dx2 - dw
+        self._drop = (dx1, by, dx2, by + bh)
+        cv.create_image(round(dx1), by, anchor="nw", image=px.nine("glass_input_normal_compat", round(dw), bh), tags=("ctl", "drop"))
+        cv.create_text(dx1 + 12, cy, text=self.kw.get(), fill=INK, font=self._f_body, anchor="w", tags=("ctl", "drop"))
+        ic = max(16, round(18 * s))
+        cv.create_image(round(dx2 - 8), round(cy), anchor="e", image=px.fit("glass_icon_chevron_down", ic, ic), tags=("ctl", "drop"))
+        cv.tag_bind("drop", "<Button-1>", lambda _e: self._open_drop())
+        fx1 = ix1 + self._f_small.measure("찾기") + 12
+        cv.create_text(ix1, cy, text="찾기", fill=SOFT, font=self._f_small, anchor="w", tags="ctl")
+        fx2 = dx1 - gap
+        self._fw = (round(fx2 - fx1), bh)
+        self._field = cv.create_image(round(fx1), by, anchor="nw", tags=("ctl", "field"),
+                                      image=px.nine("glass_input_focus_compat" if self._ring else "glass_input_normal_compat", *self._fw))
+        cv.create_image(round(fx1 + 8), round(cy), anchor="w", image=px.fit("glass_icon_search", ic, ic), tags=("ctl", "field"))
+        cv.coords(self.w_entry, fx1 + 12 + ic, cy)
+        cv.itemconfigure(self.w_entry, width=max(40, fx2 - fx1 - 24 - ic), height=round(26 * s))
+        # 두 패널: glass_panel_compat
+        top = by + bh + round(14 * s)
+        bot = H - m - pad
+        lw = max(round(200 * s), int((ix2 - ix1) * 0.27))
+        lx1, lx2 = ix1, ix1 + lw
+        rx1, rx2 = lx2 + round(12 * s), ix2
+        for (a, b) in ((lx1, lx2), (rx1, rx2)):
+            cv.create_image(round(a), round(top), anchor="nw", image=px.nine("glass_panel_compat", round(b - a), round(bot - top)), tags="chrome")
+        ip = round(10 * s)
+        sbw = round(10 * s)
+        cv.coords(self.w_lb, lx1 + ip, top + ip)
+        cv.itemconfigure(self.w_lb, width=lw - 2 * ip - sbw, height=bot - top - 2 * ip)
+        cv.coords(self.w_sb1, lx2 - ip - sbw + 2, top + ip + 4)
+        cv.itemconfigure(self.w_sb1, width=sbw, height=bot - top - 2 * ip - 8)
+        cv.coords(self.w_txt, rx1 + ip, top + ip)
+        cv.itemconfigure(self.w_txt, width=rx2 - rx1 - 2 * ip - sbw, height=bot - top - 2 * ip)
+        cv.coords(self.w_sb2, rx2 - ip - sbw + 2, top + ip + 4)
+        cv.itemconfigure(self.w_sb2, width=sbw, height=bot - top - 2 * ip - 8)
+        cv.tag_lower("chrome")
+        cv.tag_raise("ctl")
+
+    def _draw_slider(self) -> None:
+        """glass_slider_track / glass_slider_fill 을 가로로만 늘리고, 손잡이는 따로 얹는다."""
+        cv, px = self.cv, self.px
+        cv.delete("slider")
+        x1, x2, cy = self._slider
+        a = (self.alpha.get() - 0.4) / 0.6
+        kx = x1 + (x2 - x1) * min(max(a, 0.0), 1.0)
+        cv.create_image(round(x1), round(cy), anchor="w", image=px.nine("glass_slider_track", round(x2 - x1), 4), tags=("ctl", "slider"))
+        if kx - x1 >= 4:
+            cv.create_image(round(x1), round(cy), anchor="w", image=px.nine("glass_slider_fill", round(kx - x1), 4), tags=("ctl", "slider"))
+        r = max(16, round(16 * self.s))
+        cv.create_image(round(kx), round(cy), image=px.fit("glass_slider_thumb_pressed" if self._sliding else "glass_slider_thumb_normal", r, r), tags=("ctl", "slider"))
+
+    def _canvas_click(self, e) -> None:
+        self._close_popup()
+        x1, x2, cy = self._slider
+        if abs(e.y - cy) <= 12 * self.s and x1 - 8 <= e.x <= x2 + 8:
+            self._sliding = True
+            self._slide(e)
+            self.cv.bind("<B1-Motion>", self._slide)
+            self.cv.bind("<ButtonRelease-1>", self._slide_end)
+
+    def _slide_end(self, _e) -> None:
+        self.cv.unbind("<B1-Motion>")
+        self._sliding = False
+        self._draw_slider()
+
+    def _slide(self, e) -> None:
+        x1, x2, _ = self._slider
+        a = min(max((e.x - x1) / max(x2 - x1, 1), 0.0), 1.0)
+        self.alpha.set(round(0.4 + 0.6 * a, 2))
+        self._draw_slider()
+        self._apply()
+
+    def _focus_ring(self, on: bool) -> None:
+        self._ring = on
+        self.cv.itemconfigure(self._field, image=self.px.nine("glass_input_focus_compat" if on else "glass_input_normal_compat", *self._fw))
+
+    # ---------- 키워드 고르기 (둥근 목록) ----------
+    def _open_drop(self) -> None:
+        if self._popup is not None:
+            self._close_popup()
+            return
+        x1, y1, x2, y2 = self._drop
+        opts = [ALL] + keywords()
+        rh = round(34 * self.s)
+        pw, ph = round(x2 - x1), rh * len(opts) + 12
+        pop = tk.Toplevel(self.win)
+        pop.overrideredirect(True)
+        pop.attributes("-topmost", True)
+        pop.configure(bg=WINDOW)
+        pop.geometry(f"{pw}x{ph}+{self.cv.winfo_rootx() + round(x1)}+{self.cv.winfo_rooty() + round(y2) + 4}")
+        pc = tk.Canvas(pop, bg=WINDOW, highlightthickness=0, bd=0, width=pw, height=ph)
+        pc.pack(fill="both", expand=True)
+        self._pop_bg = ImageTk.PhotoImage(SP.nine("glass_panel_compat", pw, ph))
+        pc.create_image(0, 0, anchor="nw", image=self._pop_bg)
+        lst = GlassList(pc, (FONT, self.fs), row_h=rh, bg=PANEL)
+        pc.create_window(5, 6, window=lst, anchor="nw", width=pw - 10, height=ph - 12)
+        for o in opts:
+            lst.insert("end", o)
+        lst.selection_set(opts.index(self.kw.get()) if self.kw.get() in opts else 0)
+
+        def pick(_e=None):
+            sel = lst.curselection()
+            if sel:
+                self.kw.set(opts[sel[0]])
+                self._close_popup()
+                self._layout()
+                self.refresh()
+
+        lst.bind("<<ListboxSelect>>", pick)
+        pop.bind("<Escape>", lambda _e: self._close_popup())
+        pop.bind("<FocusOut>", lambda _e: self.win.after(120, self._close_popup))
+        self._popup = pop
+        pop.focus_force()
+
+    def _close_popup(self) -> None:
+        pop, self._popup = self._popup, None
+        if pop is not None:
+            try:
+                pop.destroy()
+            except tk.TclError:
+                pass
+
+    def _toggle_top(self) -> None:
+        self.top.set(not self.top.get())
+        self._layout()
+        self._apply()
+
+    def _apply(self, save: bool = True) -> None:
+        a = round(min(max(self.alpha.get(), 0.4), 1.0), 2)
+        try:
+            self.win.attributes("-alpha", a)
+            self.win.attributes("-topmost", bool(self.top.get()))
+        except tk.TclError:
+            pass
+        if save and self.on_prefs:
+            self.on_prefs(a, bool(self.top.get()))
+
+    def alive(self) -> bool:
+        try:
+            return bool(self.win.winfo_exists())
+        except tk.TclError:
+            return False
+
+    def close(self) -> None:
+        self._close_popup()
+        try:
+            self.win.destroy()
+        except tk.TclError:
+            pass
+        if self.on_close:
+            self.on_close()
+
+    # ---------- 내용 ----------
+    def refresh(self) -> None:
+        self.shown = search(self.rows, self.q.get(), self.kw.get())
+        self.lb.delete(0, "end")
+        for r in self.shown:
+            self.lb.insert("end", f"{ROMAN.get(r['grade'], '')} {r['name']}" + (f" · {r['keyword']}" if r["keyword"] else ""))
+        self.count.set(f"{len(self.shown)}개")
+        self.cv.itemconfigure("count", text=self.count.get())
+        if self.shown:
+            self.lb.selection_set(0)
+        self.show()
+
+    def _body(self, text: str, tag: str = "") -> None:
+        """문단 사이는 좁게 (위키 글의 빈 줄을 작은 틈으로 바꾼다)."""
+        paras = [p for p in text.split("\n\n")]
+        for i, p in enumerate(paras):
+            self.txt.insert("end", p.strip("\n") + "\n", tag)
+            if i < len(paras) - 1:
+                self.txt.insert("end", "\n", "gap")
+
+    def show(self) -> None:
+        sel = self.lb.curselection()
+        t = self.txt
+        t.configure(state="normal")
+        t.delete("1.0", "end")
+        if not sel or sel[0] >= len(self.shown):
+            t.insert("end", "맞는 합성 기프트가 없어요", "meta")
+            t.configure(state="disabled")
+            return
+        r = self.shown[sel[0]]
+        t.insert("end", f"{ROMAN.get(r['grade'], '')} {r['name']}\n", "title")
+        related = "" if r["related"].strip() in ("불명", "") else r["related"]  # '불명' 은 연관 환상체를 모른다는 위키 표기라 안 보여준다
+        meta = [x for x in (r["keyword"], f"{r['grade']}등급" if r["grade"] else "", related, r["limit"]) if x]
+        if meta:
+            t.insert("end", "  ·  ".join(meta) + "\n", "meta")
+        t.insert("end", "조합식\n", "head")
+        t.insert("end", (" + ".join(r["recipe"]) if r["recipe"] else "조합식 없음 (직접 얻거나 강화 상점에서 합성)") + "\n")
+        t.insert("end", "효과\n", "head")
+        self._body(r["effect"] or "-")
+        if r["kw"]:
+            t.insert("end", "전용 키워드\n", "head")
+            for name, desc in r["kw"]:
+                t.insert("end", name + "  ", "kwname")
+                t.insert("end", desc.replace("\n", "  ") + "\n")
+        if r["note"]:
+            t.insert("end", "해설\n", "head")
+            self._body(r["note"], "note")
+        t.configure(state="disabled")
+        t.yview_moveto(0)

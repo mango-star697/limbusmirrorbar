@@ -11,7 +11,7 @@ from PIL import Image, ImageTk
 
 from .glasstime import GlassTime
 from .stopwatch_assets import asset_path
-from .theme import MUTED, PANEL, PANEL2, TEXT, IconButton, LimButton
+from .theme import MUTED, PANEL, PANEL2, TEXT, Check, IconButton, LimButton
 
 MAX_RECORDS = 30
 SRC_LABEL = {"auto": "자동", "manual": "수동"}  # 기록이 화면 인식으로 쟀는지, 손으로 쟀는지
@@ -195,7 +195,7 @@ class StopwatchPanel(tk.Frame):
         self.auto_var = tk.BooleanVar(value=bool(auto))
         self._on_auto = on_auto_change
         self._on_stop = on_stop
-        self.auto_chk = tk.Checkbutton(
+        self.auto_chk = Check(
             mid, text="화면 인식으로 자동 시작 · 종료", variable=self.auto_var, command=self._auto_changed,
             bg=bg, fg=MUTED, activebackground=bg, activeforeground=TEXT, selectcolor=PANEL2,
             highlightthickness=0, bd=0, anchor="w", cursor="hand2",

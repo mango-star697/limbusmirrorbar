@@ -26,7 +26,7 @@ from .routeui import RouteView
 from .schemaui import SchemaView
 from .stopwatch import RunLog, StopwatchPanel
 from .tracker import Action
-from .theme import BG, EDGE, GOLD, MUTED, PANEL, PANEL2, TAN, TEXT, LimButton, Header, card, section, setup_style
+from .theme import BG, EDGE, GOLD, LINE, MUTED, PANEL, PANEL2, TAN, TEXT, Check, Header, LimButton, apply_titlebar, card, section, setup_style
 from .widgets import OverlayMinimap, Segmented, SliderRow, TabBar, fit_wrap
 from .winutil import make_click_through
 from .worker import Msg, Worker
@@ -117,6 +117,7 @@ class App:
             pass
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         setup_style(self.root)
+        apply_titlebar(self.root)
         self.overlay = OverlayWindow(self.root, settings.alpha)
         self.reco_marks = OverlayWindow(self.root, 1.0)  # 팩 선택 화면의 추천 카드 테두리
         self._marks_key = None
@@ -180,7 +181,7 @@ class App:
         txt.pack_propagate(False)
         self.status_var.trace_add("write", lambda *_a: self.root.after_idle(self._reserve_status_height))
         self.info_var.trace_add("write", lambda *_a: self.root.after_idle(self._reserve_status_height))
-        tk.Frame(st.inner, bg="#3b3428", height=1).pack(fill="x", pady=(8, 6))
+        tk.Frame(st.inner, bg=LINE, height=1).pack(fill="x", pady=(8, 6))
         self.stopwatch = StopwatchPanel(
             st.inner, RunLog(Path(self.settings.path).parent / "stopwatch.json"),
             auto=self.settings.auto_stopwatch, on_auto_change=self._on_auto_stopwatch,
@@ -212,14 +213,13 @@ class App:
         bar.grid(row=4, column=0, sticky="ew", pady=(12, 0))
         bar.columnconfigure(0, weight=1, uniform="bb")
         bar.columnconfigure(1, weight=1, uniform="bb")
-        b1 = LimButton(bar, "새 판 시작", self._new_run, accent=True)
-        b1.configure(bg=GOLD, fg="#101010", highlightbackground=GOLD, activebackground="#f0c75a", activeforeground="#101010")
+        b1 = LimButton(bar, "새 판 시작", self._new_run, accent=True, primary=True)
         b1.grid(row=0, column=0, sticky="ew", padx=(0, 5))
         b2 = LimButton(bar, "미리보기", self.preview)
         b2.grid(row=0, column=1, sticky="ew", padx=(5, 0))
         self._buttons.extend([b1, b2])
 
-        tk.Frame(f, bg="#3b3428", height=1).grid(row=5, column=0, sticky="ew", pady=(12, 8))
+        tk.Frame(f, bg=LINE, height=1).grid(row=5, column=0, sticky="ew", pady=(12, 8))
         lb = ttk.Label(f, text="게임은 '창모드'로 실행하는 걸 권장합니다.", style="Muted.TLabel", justify="left")
         lb.grid(row=6, column=0, sticky="w")
         self._wrap_labels.append(lb)
@@ -252,14 +252,14 @@ class App:
     def _build_deck_tab(self, t) -> None:
         self.deck_count_var = tk.StringVar(value="")
         t.columnconfigure(0, weight=1)
-        section(t, "이번 판 기록", row=0, columnspan=1, pady=(0, 6))
-        ttk.Label(t, text="고른 팩과 먹은 기프트가 층마다 자동으로 쌓여요.", style="Muted.TLabel", justify="left").grid(row=1, column=0, sticky="w")
+        # 제목과 설명 줄은 없애고 기록 칸만 남긴다 (고른 팩과 먹은 기프트는 층마다 자동으로 쌓인다)
         self.route_var = tk.StringVar()
         self.route_combo = ttk.Combobox(t, textvariable=self.route_var, state="readonly")
         self.route_combo.grid(row=2, column=0, sticky="ew", pady=(8, 0))
+        self.route_combo.grid_remove()  # 화면에서는 숨기고 항상 '이번 판'을 보여준다 (지난 판은 층별 상세 창에서 본다)
         self.route_combo.bind("<<ComboboxSelected>>", lambda _e: self._render_route())
         lf = tk.Frame(t, bg=PANEL, highlightthickness=1, highlightbackground=EDGE)
-        lf.grid(row=3, column=0, sticky="ew", pady=(6, 0))
+        lf.grid(row=3, column=0, sticky="ew", pady=(0, 0))
         lf.columnconfigure(0, weight=1)
         self.route_list = tk.Listbox(lf, height=6, bg=PANEL, fg=TEXT, bd=0, highlightthickness=0, activestyle="none",
                                      selectbackground=PANEL, selectforeground=TEXT, exportselection=False)
@@ -287,6 +287,9 @@ class App:
         b3 = LimButton(t, "덱 메모 · 공유 코드 열기", self.open_decks, accent=True)
         b3.grid(row=9, column=0, sticky="ew", pady=(8, 0))
         self._buttons.append(b3)
+        b5 = LimButton(t, "합성 기프트 효과 보기", self.open_synth)
+        b5.grid(row=10, column=0, sticky="ew", pady=(8, 0))
+        self._buttons.append(b5)
         self._refresh_routes()
 
     def _build_schema_tab(self, t) -> None:
@@ -388,7 +391,7 @@ class App:
             b.grid(row=i // 2, column=i % 2, sticky="ew", padx=3, pady=3)
             self._buttons.append(b)
         self.auto_new_var = tk.BooleanVar(value=bool(self.settings.auto_new_run))
-        chk = tk.Checkbutton(
+        chk = Check(
             t, text="스톱워치가 멈추면 새 판을 자동으로 시작", variable=self.auto_new_var, command=self._on_auto_new_run,
             bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
             highlightthickness=0, bd=0, anchor="w", cursor="hand2",
@@ -396,7 +399,7 @@ class App:
         chk.grid(row=2, column=0, columnspan=2, sticky="w", pady=(10, 0))
         self.auto_new_chk = chk
         self.auto_schema_var = tk.BooleanVar(value=bool(self.settings.auto_schema))
-        chk2 = tk.Checkbutton(
+        chk2 = Check(
             t, text="고난 선택 화면이 뜨면 카드 수치를 자동으로 입력", variable=self.auto_schema_var, command=self._on_auto_schema,
             bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
             highlightthickness=0, bd=0, anchor="w", cursor="hand2",
@@ -525,6 +528,21 @@ class App:
             return
         self._deck_win = DeckWindow(self.root, self._controls, self.repo, self.decks,
                                     float(self.settings.ui_scale), on_close=self._deck_closed)
+
+    def open_synth(self) -> None:
+        """합성 E.G.O 기프트 조합식 · 효과 보기 (별도 창)."""
+        from .synthui import SynthWindow
+        win = getattr(self, "_synth_win", None)
+        if win is not None and win.alive():
+            win.win.lift()
+            win.entry.focus_set()
+            return
+        def prefs(alpha: float, topmost: bool) -> None:
+            self.settings.synth_alpha, self.settings.synth_topmost = alpha, topmost
+            self.settings.save()
+
+        self._synth_win = SynthWindow(self.root, float(self.settings.ui_scale), alpha=self.settings.synth_alpha,
+                                      topmost=self.settings.synth_topmost, on_prefs=prefs)
 
     def open_schema(self) -> None:
         """고난 카드 비교 화면 (덱 메모처럼 메인 창 안에서 바뀐다)."""

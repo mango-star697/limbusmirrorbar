@@ -6,7 +6,8 @@ import tkinter.font as tkfont
 from tkinter import ttk
 from typing import Callable, Dict, List, Optional, Tuple
 
-from .theme import BG, EDGE, FONT, GOLD, MUTED, PANEL, PANEL2, TAN, TEXT
+from . import skinpng as SP
+from .theme import BG, BTN, EDGE, FONT, GOLD, GOLD_HI, HOVER, LINE, MUTED, PANEL, PANEL2, SELECT, TAN, TEXT
 
 
 class TabBar(tk.Frame):
@@ -17,7 +18,8 @@ class TabBar(tk.Frame):
         self.command = command
         self.keys = [k for k, _ in tabs]
         self._btns: Dict[str, tk.Button] = {}
-        self._lines: Dict[str, tk.Frame] = {}
+        self._lines: Dict[str, tk.Label] = {}
+        self._line_cache: Dict[Tuple[int, bool], object] = {}
         self.current = tabs[0][0]
         for i, (key, text) in enumerate(tabs):
             col = tk.Frame(self, bg=BG)
@@ -27,16 +29,36 @@ class TabBar(tk.Frame):
                           highlightthickness=0, bg=BG, activebackground=BG, activeforeground=GOLD,
                           cursor="hand2", padx=8, pady=8)
             b.pack(fill="x")
-            ln = tk.Frame(col, bg=EDGE, height=3)
+            ln = tk.Label(col, bg=BG, bd=0, highlightthickness=0, height=0)
             ln.pack(fill="x")
+            ln.configure(image=self._line_img(1, False))
+            ln.bind("<Configure>", lambda e, k=key: self._resize_line(k, e.width))
             self._btns[key], self._lines[key] = b, ln
         self._paint()
+
+    def _line_img(self, w: int, on: bool):
+        """활성 탭: tab_indicator(2px) 를 가로로 늘린 그림. 비활성: 같은 높이의 저대비 선."""
+        from PIL import Image, ImageTk
+
+        w = max(1, w)
+        key = (w, on)
+        if key not in self._line_cache:
+            if on:
+                im = SP.hstretch("tab_indicator", w, 2)
+            else:
+                im = Image.new("RGBA", (w, 2), (0x38, 0x34, 0x2f, 255))
+            self._line_cache[key] = ImageTk.PhotoImage(im)
+        return self._line_cache[key]
+
+    def _resize_line(self, k: str, w: int) -> None:
+        if w > 1:
+            self._lines[k].configure(image=self._line_img(w, k == self.current))
 
     def _paint(self) -> None:
         for k in self.keys:
             on = k == self.current
             self._btns[k].configure(fg=GOLD if on else MUTED)
-            self._lines[k].configure(bg=GOLD if on else EDGE)
+            self._resize_line(k, max(self._lines[k].winfo_width(), 2))
 
     def select(self, key: str, notify: bool = True) -> None:
         if key not in self._btns:
@@ -58,7 +80,7 @@ class Segmented(tk.Frame):
 
     def __init__(self, master, options: List[Tuple[str, str]], variable: tk.StringVar,
                  command: Optional[Callable[[], None]] = None):
-        super().__init__(master, bg=TAN, highlightthickness=0, bd=0)
+        super().__init__(master, bg=EDGE, highlightthickness=0, bd=0)
         self.var, self.command = variable, command
         self._btns: Dict[str, tk.Button] = {}
         for i, (text, val) in enumerate(options):
@@ -74,8 +96,8 @@ class Segmented(tk.Frame):
         cur = self.var.get()
         for v, b in self._btns.items():
             on = v == cur
-            b.configure(bg=GOLD if on else PANEL2, fg="#101010" if on else TEXT,
-                        activebackground=GOLD if on else "#2c2a22", activeforeground="#101010" if on else GOLD)
+            b.configure(bg=SELECT if on else PANEL, fg=GOLD if on else TEXT,
+                        activebackground=SELECT if on else HOVER, activeforeground=GOLD if on else TEXT)
 
     def choose(self, val: str) -> None:
         self.var.set(val)
@@ -89,6 +111,89 @@ class Segmented(tk.Frame):
         self._font = f
 
 
+class ImgScale(tk.Canvas):
+    """슬라이더: slider_track(비활성 트랙) + slider_fill(진행 트랙) + slider_thumb(손잡이) 에셋을 쓴다.
+    트랙은 가로로만 늘리고 손잡이는 따로 얹는다. ttk.Scale 처럼 set / get / command 를 쓸 수 있다."""
+
+    H = 22  # 칸 높이 (손잡이 16 + 여백)
+
+    def __init__(self, master, from_: float, to: float, variable: tk.DoubleVar, command: Optional[Callable] = None):
+        super().__init__(master, bg=BG, height=self.H, width=120, highlightthickness=0, bd=0, cursor="hand2")
+        self.lo, self.hi, self.var, self.command = from_, to, variable, command
+        self._hot = self._down = False
+        self._cw = 0
+        self._imgs: Dict[Tuple, object] = {}
+        self.bind("<Configure>", lambda e: self._draw(e.width))
+        self.bind("<ButtonPress-1>", self._press)
+        self.bind("<B1-Motion>", self._drag)
+        self.bind("<ButtonRelease-1>", self._up, add="+")
+        self.bind("<Enter>", lambda _e: self._set_hot(True))
+        self.bind("<Leave>", lambda _e: self._set_hot(False))
+        variable.trace_add("write", lambda *_: self._draw(self._cw))
+
+    def _img(self, kind: str, *dims):
+        from PIL import ImageTk
+
+        key = (kind,) + dims
+        if key not in self._imgs:
+            if kind == "track":
+                im = SP.hstretch("slider_track", dims[0], 4)
+            elif kind == "fill":
+                im = SP.hstretch("slider_fill", dims[0], 4)
+            else:
+                im = SP.fit({"n": "slider_thumb_normal", "h": "slider_thumb_hover", "p": "slider_thumb_pressed"}[kind], 16, 16)
+            self._imgs[key] = ImageTk.PhotoImage(im)
+        return self._imgs[key]
+
+    def _frac(self) -> float:
+        try:
+            v = float(self.var.get())
+        except (tk.TclError, ValueError):
+            v = self.lo
+        return min(max((v - self.lo) / ((self.hi - self.lo) or 1), 0.0), 1.0)
+
+    def _draw(self, w: int) -> None:
+        self._cw = w = max(int(w), 40)
+        self.delete("all")
+        pad, y = 8, self.H // 2
+        span = w - 2 * pad
+        x = pad + round(self._frac() * span)
+        self.create_image(pad - 2, y, image=self._img("track", span + 4), anchor="w")
+        if x > pad:
+            self.create_image(pad - 2, y, image=self._img("fill", x - pad + 2), anchor="w")
+        self.create_image(x, y, image=self._img("p" if self._down else ("h" if self._hot else "n")))
+
+    def _value_at(self, px: float) -> float:
+        span = max(self._cw - 16, 1)
+        f = min(max((px - 8) / span, 0.0), 1.0)
+        return self.lo + f * (self.hi - self.lo)
+
+    def _press(self, e) -> None:
+        self._down = True
+        self.set(self._value_at(e.x))
+
+    def _drag(self, e) -> None:
+        self.set(self._value_at(e.x))
+
+    def _up(self, _e) -> None:
+        self._down = False
+        self._draw(self._cw)
+
+    def _set_hot(self, on: bool) -> None:
+        self._hot = on
+        self._draw(self._cw)
+
+    def get(self) -> float:
+        return float(self.var.get())
+
+    def set(self, v: float) -> None:
+        v = min(max(float(v), self.lo), self.hi)
+        self.var.set(v)
+        self._draw(self._cw)
+        if self.command:
+            self.command(v)
+
+
 class SliderRow(tk.Frame):
     """이름 | 슬라이더 | 지금 값. 값은 슬라이더를 움직이는 동안 바로 바뀐다."""
 
@@ -99,14 +204,14 @@ class SliderRow(tk.Frame):
         self.var, self.fmt = variable, fmt
         self.name = ttk.Label(self, text=label, width=9)
         self.name.grid(row=0, column=0, sticky="w", padx=(0, 12))
-        self.scale = ttk.Scale(self, from_=lo, to=hi, variable=variable, command=self._moved)
+        self.scale = ImgScale(self, lo, hi, variable, command=self._moved)
         self.scale.grid(row=0, column=1, sticky="ew")
         self.value = ttk.Label(self, text=fmt(variable.get()), style="Muted.TLabel", anchor="e", width=6)
         self.value.grid(row=0, column=2, sticky="e", padx=(10, 0))
         self.columnconfigure(1, weight=1)
         self._on_change = on_change
         if on_release:
-            self.scale.bind("<ButtonRelease-1>", lambda _e: on_release())
+            self.scale.bind("<ButtonRelease-1>", lambda _e: on_release(), add="+")
 
     def _moved(self, _v=None) -> None:
         self.value.configure(text=self.fmt(self.var.get()))
@@ -127,7 +232,7 @@ class OverlayMinimap(tk.Canvas):
 
     def __init__(self, master, side: str, y: float, on_move: Optional[Callable[[str, float], None]] = None,
                  on_drop: Optional[Callable[[str, float], None]] = None):
-        super().__init__(master, bg=PANEL, highlightthickness=1, highlightbackground=TAN, bd=0, cursor="fleur")
+        super().__init__(master, bg=BG, highlightthickness=0, bd=0, cursor="fleur")
         self.side, self.y = side if side in ("left", "right") else "left", min(max(float(y), 0.0), self.MAX_Y)
         self.on_move, self.on_drop = on_move, on_drop
         self._grab = (0.0, 0.0)
@@ -153,19 +258,28 @@ class OverlayMinimap(tk.Canvas):
         return x0, y0, x0 + bw, y0 + bh
 
     def _draw(self) -> None:
+        from PIL import Image, ImageTk
+
         self._mw, self._mh = max(self.winfo_width(), 2), max(self.winfo_height(), 2)
         self.delete("all")
         w, h = self._mw, self._mh
-        for i in range(-h, w, 18):  # 사선 무늬
-            self.create_line(i, h, i + h, 0, fill="#1b1b21", width=8)
+        key = (w, h)
+        if getattr(self, "_bgkey", None) != key:  # 배경: preview_surface(9-slice) 위에 dot_grid_tile 을 반복
+            surf = SP.nine("preview_surface", w, h).copy()
+            dots = SP.tiled("dot_grid_tile", w, h, "#00000000")
+            surf.alpha_composite(dots)
+            self._bgimg = ImageTk.PhotoImage(surf)
+            self._bgkey = key
+        self.create_image(0, 0, image=self._bgimg, anchor="nw")
         x0, y0, x1, y1 = self._box()
-        self.create_rectangle(x0, y0, x1, y1, outline=GOLD, width=2, fill="#2a2412")
-        cell_w, cell_h = (x1 - x0 - 12) / 2, (y1 - y0 - 12) / 3
+        cw, ch = max(4, round((x1 - x0) / 2)), max(4, round((y1 - y0) / 3))
+        if getattr(self, "_tilekey", None) != (cw, ch):
+            self._tiles = (ImageTk.PhotoImage(SP.fit("overlay_tile_selected", cw, ch)), ImageTk.PhotoImage(SP.fit("overlay_tile_empty", cw, ch)))
+            self._tilekey = (cw, ch)
         for r in range(3):
             for c in range(2):
-                a, b = x0 + 4 + c * (cell_w + 4), y0 + 4 + r * (cell_h + 4)
-                self.create_rectangle(a, b, a + cell_w, b + cell_h, outline="", fill=GOLD if (r, c) == (0, 0) else "#5b5448")
-        self.create_text(w - 8, h - 6, text="LimbusCompany 창", fill=MUTED, anchor="se",
+                self.create_image(round(x0) + c * cw, round(y0) + r * ch, image=self._tiles[0 if (r, c) == (0, 0) else 1], anchor="nw")
+        self.create_text(w - 10, h - 8, text="LimbusCompany 창", fill=MUTED, anchor="se",
                          font=(FONT, max(8, int(h / 16))))
 
     def _press(self, e) -> None:
