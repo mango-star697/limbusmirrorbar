@@ -33,6 +33,7 @@ Geometry = Tuple[int, int, int, int]  # left, top, width, height (화면 좌표)
 FAST_STEP = 0.25  # 훑는 간격 (초)
 HOT_STEP = 0.12  # 금방 바뀌는 화면(관측·획득 팝업) 뒤에는 더 촘촘히 훑는다
 HOT_INTERVAL = 0.45  # 그때의 인식 간격
+EARLY_END_IGNORE = 150.0  # 판을 시작한 뒤 이 초 안에 나온 '탐사 완료' 신호는 무시한다
 HOT_SECONDS = 10.0  # 마지막으로 그런 화면을 본 뒤 이만큼은 촘촘하게 본다
 HOT_LEVEL = 4.0
 CHANGE_LEVEL = 8.0  # 작은 그림(48x27, 0~255) 의 평균 밝기 차이가 이 이상이면 '화면이 바뀌었다'
@@ -210,6 +211,7 @@ class Worker(threading.Thread):
                     self._grab_party(img)
                 for kind, ago in start_watch.feed(present):
                     if kind == "start":
+                        self._run_started_at = time.monotonic() - ago
                         self._end_done_until = 0.0  # 새 판이 시작됐으니 다음 끝 화면은 다시 받는다
                         if self._party:
                             self.out_q.put(Msg("party", payload=self._party))
@@ -231,12 +233,17 @@ class Worker(threading.Thread):
                         floor = floor_getter() if floor_getter is not None else None
                         if floor is not None and floor < 5:
                             continue
+                        if time.monotonic() - getattr(self, "_run_started_at", -1e9) < EARLY_END_IGNORE:
+                            continue
                         self._end_done_until = time.monotonic() + 600.0
                         self.out_q.put(Msg("run_event", kind, payload=ago))
             if end_det.available:
                 for kind, ago in end_watch.feed(end_det.detect(img)):
                     if kind == "end" and time.monotonic() < self._end_done_until:
                         continue  # 이미 승리 화면에서 끝 처리를 했다
+                    if kind == "end" and time.monotonic() - getattr(self, "_run_started_at", -1e9) < EARLY_END_IGNORE:
+                        log.info("시작한 지 얼마 안 돼 나온 '탐사 완료' 신호는 오인식으로 보고 무시")
+                        continue  # 시작 직후(가호·시작 기프트 고르는 중)에 끝으로 잘못 읽히는 걸 막는다
                     if kind == "end" and victory_mem is not None:
                         v = victory_mem.ago()  # 마지막 전투 '승리' 화면이 먼저 있었다면 그때를 끝으로 본다
                         if v is not None and v > ago:
