@@ -56,3 +56,17 @@ def keywords(rows: List[dict] = SYNTH) -> List[str]:
         if r["keyword"] and r["keyword"] not in seen:
             seen.append(r["keyword"])
     return seen
+
+
+def recipe_text(row: dict, rows: List[dict] = SYNTH) -> str:
+    """조합식 글자. 재료가 또 합성 기프트면 괄호로 그 재료를 풀어 준다.
+    예) 생강꽃 가지 + 부치지 못한 편지(해진 우산 + 깨진 안경)"""
+    by_name = {r["name"]: r for r in rows}
+
+    def one(name: str, seen: tuple) -> str:
+        sub = by_name.get(name)
+        if not sub or not sub["recipe"] or name in seen:
+            return name
+        return f"{name}({' + '.join(one(x, seen + (name,)) for x in sub['recipe'])})"
+
+    return " + ".join(one(x, (row["name"],)) for x in row["recipe"])

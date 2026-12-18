@@ -15,7 +15,7 @@ from PIL import Image, ImageTk
 from . import dwmglass
 from . import skinpng as SP
 from .synthdata import SYNTH
-from .synthfind import ALL, keywords, search
+from .synthfind import ALL, keywords, recipe_text, search
 from .theme import FONT, apply_titlebar
 
 ALPHA_MIN = 0.90  # 창 전체 투명도는 글자까지 옅어지므로 90% 아래로는 내리지 않는다
@@ -617,7 +617,7 @@ class SynthWindow:
         if meta:
             t.insert("end", "  ·  ".join(meta) + "\n", "meta")
         t.insert("end", "조합식\n", "head")
-        t.insert("end", (" + ".join(r["recipe"]) if r["recipe"] else "조합식 없음 (직접 얻거나 강화 상점에서 합성)") + "\n")
+        t.insert("end", (recipe_text(r, self.rows) if r["recipe"] else "조합식 없음 (직접 얻거나 강화 상점에서 합성)") + "\n")
         t.insert("end", "효과\n", "head")
         self._body(r["effect"] or "-")
         if r["kw"]:
