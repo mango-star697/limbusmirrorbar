@@ -58,15 +58,31 @@ def keywords(rows: List[dict] = SYNTH) -> List[str]:
     return seen
 
 
-def recipe_text(row: dict, rows: List[dict] = SYNTH) -> str:
-    """조합식 글자. 재료가 또 합성 기프트면 괄호로 그 재료를 풀어 준다.
+def recipe_tokens(row: dict, rows: List[dict] = SYNTH) -> List[tuple]:
+    """조합식을 ("name", 이름) / ("text", 이음 글자) 조각으로. 재료가 또 합성 기프트면 괄호로 그 재료를 풀어 준다.
     예) 생강꽃 가지 + 부치지 못한 편지(해진 우산 + 깨진 안경)"""
     by_name = {r["name"]: r for r in rows}
 
-    def one(name: str, seen: tuple) -> str:
+    def one(name: str, seen: tuple) -> List[tuple]:
+        out: List[tuple] = [("name", name)]
         sub = by_name.get(name)
-        if not sub or not sub["recipe"] or name in seen:
-            return name
-        return f"{name}({' + '.join(one(x, seen + (name,)) for x in sub['recipe'])})"
+        if sub and sub["recipe"] and name not in seen:
+            out.append(("text", "("))
+            out += many(sub["recipe"], seen + (name,))
+            out.append(("text", ")"))
+        return out
 
-    return " + ".join(one(x, (row["name"],)) for x in row["recipe"])
+    def many(names: List[str], seen: tuple) -> List[tuple]:
+        out: List[tuple] = []
+        for k, n in enumerate(names):
+            if k:
+                out.append(("text", " + "))
+            out += one(n, seen)
+        return out
+
+    return many(row["recipe"], (row["name"],))
+
+
+def recipe_text(row: dict, rows: List[dict] = SYNTH) -> str:
+    """조합식 글자 (그림 없이)."""
+    return "".join(t for _k, t in recipe_tokens(row, rows))

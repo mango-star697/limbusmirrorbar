@@ -10,7 +10,7 @@ from typing import Dict, List, Optional, Tuple
 import numpy as np
 from PIL import Image
 
-from . import packregistry
+from . import egoicons, packregistry
 
 _NORM_RE = re.compile(r"""[\s·•.,:;'"!?()\[\]\-]""")
 _FLOOR_PACK_RE = re.compile(r"\d{1,2}\s*층\s*탐사\s*중?")
@@ -188,6 +188,10 @@ class PackRepository:
 
     def load_gift_icon(self, gift: Gift) -> Optional[Image.Image]:
         if not gift.icon:
+            # 일반 기프트만: 위키 원본 그림이 있으면 화면에서 잘라 둔 것보다 우선 (팩 기프트의 그림·인식 쪽은 그대로)
+            wiki = egoicons.load(gift.name) if re.fullmatch(r"gift_[0-9a-f]{8}", gift.id) else None
+            if wiki is not None:
+                return wiki
             key = "user:" + gift.id
             if key in self._icon_cache and self._icon_cache[key] is not None:
                 return self._icon_cache[key]

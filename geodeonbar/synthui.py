@@ -15,7 +15,8 @@ from PIL import Image, ImageTk
 from . import dwmglass
 from . import skinpng as SP
 from .synthdata import SYNTH
-from .synthfind import ALL, keywords, recipe_text, search
+from . import egoicons
+from .synthfind import ALL, keywords, recipe_tokens, search
 from .theme import FONT, apply_titlebar
 
 ALPHA_MIN = 0.90  # 창 전체 투명도는 글자까지 옅어지므로 90% 아래로는 내리지 않는다
@@ -238,8 +239,11 @@ class GlassList(tk.Canvas):
 class SynthWindow:
     def __init__(self, parent: tk.Misc, scale: float = 1.0, on_close: Optional[Callable[[], None]] = None,
                  alpha: float = 0.93, topmost: bool = True, on_prefs: Optional[Callable[[float, bool], None]] = None,
-                 glass: bool = False, glass_level: float = 0.25, on_glass: Optional[Callable[[bool, float], None]] = None):
+                 glass: bool = False, glass_level: float = 0.25, on_glass: Optional[Callable[[bool, float], None]] = None,
+                 icon_of: Optional[Callable[[str], Optional[Image.Image]]] = None):
         self.on_close, self.on_prefs, self.on_glass = on_close, on_prefs, on_glass
+        self.icon_of = icon_of or egoicons.load  # 기프트 이름 -> 그림 (없으면 None)
+        self._icons: Dict[Tuple[str, int], Optional[ImageTk.PhotoImage]] = {}
         self.rows = SYNTH
         self.shown: List[dict] = []
         s = max(0.8, float(scale))
@@ -594,6 +598,25 @@ class SynthWindow:
             self.lb.selection_set(0)
         self.show()
 
+    def _icon(self, name: str, px: int) -> Optional[ImageTk.PhotoImage]:
+        """상세 글 안에 넣을 작은 그림 (원본 파일은 그대로, 보여 줄 때만 줄인다). 없으면 None."""
+        key = (name, px)
+        if key not in self._icons:
+            ph = None
+            try:
+                im = self.icon_of(name)
+                if im is not None:
+                    ph = ImageTk.PhotoImage(im.convert("RGBA").resize((px, px), Image.LANCZOS))
+            except Exception:  # noqa: BLE001
+                ph = None
+            self._icons[key] = ph
+        return self._icons[key]
+
+    def _put_icon(self, name: str, px: int) -> None:
+        ph = self._icon(name, px)
+        if ph is not None:
+            self.txt.image_create("end", image=ph, align="center", padx=3)
+
     def _body(self, text: str, tag: str = "") -> None:
         """문단 사이는 좁게 (위키 글의 빈 줄을 작은 틈으로 바꾼다)."""
         paras = [p for p in text.split("\n\n")]
@@ -612,12 +635,20 @@ class SynthWindow:
             t.configure(state="disabled")
             return
         r = self.shown[sel[0]]
+        self._put_icon(r["name"], round(44 * self.s))
         t.insert("end", f"{ROMAN.get(r['grade'], '')} {r['name']}\n", "title")
         meta = [x for x in (r["keyword"], f"{r['grade']}등급" if r["grade"] else "", r["limit"]) if x]  # 키워드 · 등급 · 한정 팩(팩 전용 에깊이 들어가는 조합)
         if meta:
             t.insert("end", "  ·  ".join(meta) + "\n", "meta")
         t.insert("end", "조합식\n", "head")
-        t.insert("end", (recipe_text(r, self.rows) if r["recipe"] else "조합식 없음 (직접 얻거나 강화 상점에서 합성)") + "\n")
+        if r["recipe"]:
+            for kind, piece in recipe_tokens(r, self.rows):
+                if kind == "name":
+                    self._put_icon(piece, round(26 * self.s))
+                t.insert("end", piece)
+            t.insert("end", "\n")
+        else:
+            t.insert("end", "조합식 없음 (직접 얻거나 강화 상점에서 합성)\n")
         t.insert("end", "효과\n", "head")
         self._body(r["effect"] or "-")
         if r["kw"]:

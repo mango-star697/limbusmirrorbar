@@ -582,7 +582,21 @@ class App:
         self._synth_win = SynthWindow(self.root, float(self.settings.ui_scale), alpha=self.settings.synth_alpha,
                                       topmost=self.settings.synth_topmost, on_prefs=prefs,
                                       glass=self.settings.synth_glass, glass_level=self.settings.synth_glass_level,
-                                      on_glass=glass_prefs)
+                                      on_glass=glass_prefs, icon_of=self._synth_icon)
+
+    def _synth_icon(self, name: str):
+        """기프트 도감에 보일 그림: 위키 원본(assets/ego_icons) -> 없으면 팩 기프트 그림 (이름이 같은 것)."""
+        from . import egoicons
+        from .repository import normalize
+        img = egoicons.load(name)
+        if img is not None:
+            return img
+        key = normalize(name)
+        for p in self.repo.packs:
+            for g in p.gifts:
+                if g.icon and normalize(g.name) == key:
+                    return self.repo.load_gift_icon(g)
+        return None
 
     def open_schema(self) -> None:
         """고난 카드 비교 화면 (덱 메모처럼 메인 창 안에서 바뀐다)."""
