@@ -110,10 +110,10 @@ class ScreenDetector:
         return self.last_score >= self.threshold
 
 
-# 별 배지가 많은 카드 화면 같은 오탐은 0.75 이하, 실제 화면은 0.96 이상 -> 기준 0.86
+# 별 배지가 많은 카드 화면 같은 오탐은 0.75 이하, 로딩 화면(전투 팁)은 0.86 정도까지 나왔고, 실제 화면은 0.96 이상 -> 기준 0.93
 class StartScreenDetector(ScreenDetector):
     def __init__(self, template: Optional[Image.Image] = None):
-        super().__init__("start_star.png", start_roi, 995.0, 0.86, template)
+        super().__init__("start_star.png", start_roi, 995.0, 0.93, template)
 
 
 class EndScreenDetector(ScreenDetector):
