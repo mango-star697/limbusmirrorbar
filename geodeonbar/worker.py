@@ -355,6 +355,7 @@ class Worker(threading.Thread):
                     if self.auto_schema:
                         self._watch_schema(frame.image, tracker.state.floor, analyzer)
                     analyzer.hint_pack_id = tracker.state.pack_id
+                    analyzer.hint_pack_ids = frozenset(tracker._packs_seen | ({tracker.state.pack_id} if tracker.state.pack_id else set()))
                     result = analyzer.analyze_frame(frame.image)
                     if result.hot:
                         self._hot_until = time.time() + HOT_SECONDS

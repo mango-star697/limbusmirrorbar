@@ -108,6 +108,7 @@ class ScreenAnalyzer:
         # 팩 이름은 한 번 읽으면 그 맵이 끝날 때까지 다시 읽지 않는다: (pack_id, 팩 이름, 층)
         self._lock: Optional[tuple] = None
         self._label_seen = False
+        self.hint_pack_ids: frozenset = frozenset()  # 이번 판에서 고른 팩들 (보유 목록에는 이 팩들의 고유 기프트만 있을 수 있다)
         self.hint_pack_id: Optional[str] = None  # 지금 층의 팩 (추적기가 알려 준다). 획득 팝업 그림 비교의 후보를 이 팩으로 좁힌다
 
     def _recognize(self, frame: Image.Image, rect: Rect, name: str, boost: bool = False) -> str:
@@ -411,8 +412,9 @@ class ScreenAnalyzer:
             gift = self._read_acquired_name(frame, rois.acquire_name)
             if gift is None:
                 # 이름 글자를 못 읽어도 아이콘 그림이 거의 같으면 그 기프트로 본다 (E.G.O 합성 화면 등)
-                # 지금 층의 팩에서 나오는 기프트만, 그리고 2등과 확실히 구분될 때만 (일반 기프트를 팩 기프트로 착각하지 않게)
-                gift = self.repo.match_gift_by_icon(frame.crop(tuple(rois.acquire_icon)), pack_hint=self.hint_pack_id, margin=0.02)
+                # 이번 판에서 고른 팩에서 나오는 기프트만, 그리고 2등과 확실히 구분될 때만 (일반 기프트를 팩 기프트로 착각하지 않게)
+                gift = (self.repo.match_gift_by_icon(frame.crop(tuple(rois.acquire_icon)), pack_hint=self.hint_pack_ids, margin=0.02)
+                        if self.hint_pack_ids else None)
                 if gift is not None:
                     self.trace["acquire_icon"] = gift.name
             if gift is not None:
@@ -460,7 +462,10 @@ class ScreenAnalyzer:
                 for idx, slot in enumerate(rois.theme_gift_slots):
                     if idx >= 5 and row0 < 4:
                         break
-                    gift = repo.match_gift_by_icon(frame.crop(tuple(slot)))
+                    # 일반 기프트는 이 비교 후보에 없어서, 그냥 가장 닮은 걸 고르면 일반 기프트가 팩 기프트로 잘못 잡힌다 -> 이번 판의 팩으로 좁히고 2등과 차이가 날 때만
+                    # 이번 판에서 고른 팩을 아직 모르면(판 시작 직후 등) 팩 고유 기프트가 있을 수 없으니 그림 비교를 하지 않는다
+                    # (일반 기프트의 그림도 팩 기프트와 0.8 넘게 닮을 수 있어서, 점수만으로는 구분이 안 된다)
+                    gift = repo.match_gift_by_icon(frame.crop(tuple(slot)), pack_hint=self.hint_pack_ids, margin=0.03) if self.hint_pack_ids else None
                     if gift is not None:
                         found.add(gift.id)
                         if idx < 5:

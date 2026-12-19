@@ -134,8 +134,10 @@ class AnalyzerTest(unittest.TestCase):
     def setUpClass(cls):
         cls.repo = PackRepository(DATA)
 
-    def run_script(self, script, frame=None):
-        return ScriptedAnalyzer(self.repo, script).analyze_frame(frame or blank())
+    def run_script(self, script, frame=None, packs=()):
+        an = ScriptedAnalyzer(self.repo, script)
+        an.hint_pack_ids = frozenset(packs)  # 이번 판에서 고른 팩 (추적기가 알려 주는 값)
+        return an.analyze_frame(frame or blank())
 
     def test_acquire_popup(self):
         r = self.run_script({"acquire_header": "E.G.O 기프트를 획득했습니다.", "acquire_name": "흑단 브로치"})
@@ -193,7 +195,7 @@ class AnalyzerTest(unittest.TestCase):
             off = int(sz * 0.14)
             bg.alpha_composite(ic, (off, off))
             frame.paste(bg.convert("RGB"), (slot.left, slot.top))
-        r = self.run_script({"gift_list_header": "보유 E.G.O 기프트"}, frame)
+        r = self.run_script({"gift_list_header": "보유 E.G.O 기프트"}, frame, packs={pid for g in picks for pid in self.repo.gift_packs(g.id)})
         self.assertTrue(r.is_shop_or_rest)
         self.assertTrue({g.id for g in picks} <= r.newly_acquired, (picks, r))
 
@@ -583,9 +585,19 @@ class AcquireIconFallbackTest(unittest.TestCase):
             def recognize(self, img):
                 return "E.G.O 기프트를 획득했습니다." if img.height > 100 else ""  # 이름 배지는 읽지 못함
 
-        r = ScreenAnalyzer(self.repo, Ocr()).analyze_frame(self.frame)
+        an = ScreenAnalyzer(self.repo, Ocr())
+        an.hint_pack_ids = frozenset(p.pack_id for p in self.repo.packs)  # 이번 판에서 고른 팩들 (여기서는 전부)
+        r = an.analyze_frame(self.frame)
         names = {g.name for p in self.repo.packs for g in p.gifts if g.id in r.newly_acquired}
         self.assertEqual(names, {"뜨거운 육즙 다리살"})
+
+    def test_icon_not_used_when_run_packs_unknown(self):
+        class Ocr:
+            def recognize(self, img):
+                return "E.G.O 기프트를 획득했습니다." if img.height > 100 else ""
+
+        r = ScreenAnalyzer(self.repo, Ocr()).analyze_frame(self.frame)  # 고른 팩을 모르면 그림 비교로 팩 기프트를 만들지 않는다
+        self.assertFalse(r.newly_acquired)
 
     def test_icon_not_used_without_acquire_header(self):
         class Ocr:

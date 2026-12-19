@@ -413,7 +413,7 @@ class PackRepository:
         self._icon_vectors = (gifts, spm, hsm)
         return self._icon_vectors
 
-    def match_gift_by_icon(self, slot_img: Image.Image, pack_hint: Optional[str] = None, margin: float = 0.0) -> Optional[Gift]:
+    def match_gift_by_icon(self, slot_img: Image.Image, pack_hint=None, margin: float = 0.0) -> Optional[Gift]:
         """그림이 가장 닮은 팩 고유 기프트. pack_hint(지금 층의 팩 id)가 있으면 그 팩에서 나오는 기프트만 후보로 삼고,
         margin 이 있으면 2등과 점수 차이가 그만큼 나야 인정한다. (일반 기프트는 이 후보에 없어서, 못 찾은 일반 기프트가
         엉뚱한 팩 기프트로 잘못 잡히는 걸 막는다)"""
@@ -425,7 +425,8 @@ class PackRepository:
             return None
         scores = (spm @ feat[0]) * 0.55 + (hsm @ feat[1]) * 0.45
         if pack_hint:
-            keep = np.array([pack_hint in self.gift_packs(g.id) for g in gifts])
+            hints = {pack_hint} if isinstance(pack_hint, str) else set(pack_hint)  # 팩 id 하나 또는 여러 개
+            keep = np.array([bool(hints & self.gift_packs(g.id)) for g in gifts])
             if not keep.any():
                 return None
             scores = np.where(keep, scores, -1.0)
