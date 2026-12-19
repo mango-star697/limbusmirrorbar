@@ -402,6 +402,7 @@ class ScreenAnalyzer:
 
     def _analyze(self, frame: Image.Image, safe_left: int = 0, safe_right: int = 0) -> DetectionResult:
         self.trace = {}
+        self.popup_seen = False  # 획득 팝업 머리글이 보였는가 (이름을 못 읽어도 팝업이 떠 있으니 빠르게 다시 본다)
         frame = frame.convert("RGB")
         rois = compute_ocr_rois(frame.width, frame.height, safe_left, safe_right)
         repo = self.repo
@@ -409,6 +410,7 @@ class ScreenAnalyzer:
         # 1) 기프트 획득 팝업
         head = self._recognize(frame, rois.acquire_header, "acquire_header")
         if "획득" in head and "기프트" in head:
+            self.popup_seen = True
             gift = self._read_acquired_name(frame, rois.acquire_name)
             if gift is None:
                 # 이름 글자를 못 읽어도 아이콘 그림이 거의 같으면 그 기프트로 본다 (E.G.O 합성 화면 등)

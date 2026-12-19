@@ -26,7 +26,7 @@ class Settings:
     synth_topmost: bool = True  # 합성 기프트 효과 창을 게임 위에 항상 띄우기
     synth_glass: bool = False  # 합성 기프트 효과 창 유리 효과(Windows 11 아크릴, 실험)
     synth_glass_level: float = 0.25  # 유리 효과일 때 본문 차콜 농도 (0~0.5)
-    interval: float = 1.2  # 캡처/인식 주기(초)
+    interval: float = 0.8  # 캡처/인식 주기(초)
     window_titles: List[str] = field(default_factory=lambda: ["LimbusCompany", "Limbus Company"])
     process_names: List[str] = field(default_factory=lambda: ["LimbusCompany.exe"])  # 작업 관리자의 프로세스 이름
     monitor: int = 1  # 게임 창을 못 찾았을 때 캡처할 모니터 (1=주 모니터)
@@ -55,7 +55,8 @@ class Settings:
         s.auto_update_tag = str(s.auto_update_tag or "")
         s.synth_glass = bool(s.synth_glass)
         s.synth_glass_level = min(max(float(s.synth_glass_level), 0.0), 0.5)
-        s.interval = min(max(float(s.interval), 0.5), 5.0)
+        s.interval = 0.8 if abs(float(s.interval) - 1.2) < 1e-9 else float(s.interval)  # 예전 기본값은 새 기본값으로
+        s.interval = min(max(s.interval, 0.3), 5.0)
         return s
 
     def save(self) -> None:

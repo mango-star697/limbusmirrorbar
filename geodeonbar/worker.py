@@ -32,7 +32,7 @@ Geometry = Tuple[int, int, int, int]  # left, top, width, height (화면 좌표)
 # 빨리 닫히는 창(획득 팝업 등)을 놓치지 않게, 쉬는 동안에도 화면을 짧게 훑어서 크게 바뀌면 바로 인식한다.
 FAST_STEP = 0.25  # 훑는 간격 (초)
 HOT_STEP = 0.12  # 금방 바뀌는 화면(관측·획득 팝업) 뒤에는 더 촘촘히 훑는다
-HOT_INTERVAL = 0.45  # 그때의 인식 간격
+HOT_INTERVAL = 0.25  # 그때의 인식 간격
 EARLY_END_IGNORE = 150.0  # 판을 시작한 뒤 이 초 안에 나온 '탐사 완료' 신호는 무시한다
 HOT_SECONDS = 10.0  # 마지막으로 그런 화면을 본 뒤 이만큼은 촘촘하게 본다
 HOT_LEVEL = 4.0
@@ -357,7 +357,7 @@ class Worker(threading.Thread):
                     analyzer.hint_pack_id = tracker.state.pack_id
                     analyzer.hint_pack_ids = frozenset(tracker._packs_seen | ({tracker.state.pack_id} if tracker.state.pack_id else set()))
                     result = analyzer.analyze_frame(frame.image)
-                    if result.hot:
+                    if result.hot or getattr(analyzer, "popup_seen", False):
                         self._hot_until = time.time() + HOT_SECONDS
                     if result.blessings:
                         self._bless = (list(result.blessings), time.time())
