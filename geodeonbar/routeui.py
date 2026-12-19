@@ -449,7 +449,6 @@ class RouteView:
         row += 1
         search_var = tk.StringVar()
         GEN = "일반 기프트"
-        GRP = "이 층 팩의 일반 기프트"
         src_names = sorted({p.pack_name for p in self.repo.packs})
         src_var = tk.StringVar(value="이 층의 팩" if floor > 0 else GEN)
         pick_grid = tk.Frame(box, bg=BG)
@@ -495,10 +494,12 @@ class RouteView:
             mode = src_var.get()
             if mode == GEN:
                 pool = [g for g in self.repo.general if not g.name.endswith("+")]  # 강화(+, ++) 판은 이름으로 찾을 때만
-            elif mode == GRP:  # 팩마다 나오는 일반 기프트가 정해져 있다
-                pool = self.repo.group_gifts(pack_var.get().strip()) if pack_var.get().strip() else []
-            elif floor > 0 and mode == "이 층의 팩":  # 팩마다 나오는 기프트가 정해져 있으니 이 층에 고른 팩의 기프트
-                pool = gifts_of(pack_var.get().strip())
+            elif floor > 0 and mode == "이 층의 팩":  # 이 층에 고른 팩의 고유 기프트 + 그 팩에서 나오는 일반 기프트
+                pn = pack_var.get().strip()
+                pool = gifts_of(pn) if pn else []
+                if pn:
+                    have = {g.id for g in pool}
+                    pool = [*pool, *[g for g in self.repo.group_gifts(pn) if g.id not in have]]
             else:
                 pool = gifts_of(mode)
             if q:  # 이름으로 찾기는 지금 보는 목록 + 일반 기프트에서
@@ -511,7 +512,7 @@ class RouteView:
             page["n"] = min(page["n"], pages - 1)
             items = items[page["n"] * PAGE:(page["n"] + 1) * PAGE]
             if not items:
-                if floor > 0 and mode in ("이 층의 팩", GRP) and not q and not pool:
+                if floor > 0 and mode == "이 층의 팩" and not q and not pool:
                     msg = "위에서 이 층의 팩을 먼저 고르면 그 팩의 기프트가 나와요"
                 else:
                     msg = "찾은 기프트가 없어요" if q else "고를 수 있는 기프트가 없어요"
@@ -541,7 +542,7 @@ class RouteView:
         tk.Label(box, text="기프트 고르기 (그림을 누르면 넣어요)", bg=BG, fg=MUTED).grid(row=row, column=0, columnspan=2, sticky="w", padx=8, pady=(6, 0))
         row += 1
         tk.Label(box, text="보기", bg=BG, fg=MUTED).grid(row=row, column=0, sticky="w", padx=8, pady=(4, 0))
-        src_values = (["이 층의 팩", GRP, GEN] if floor > 0 else [GEN, *src_names])
+        src_values = (["이 층의 팩", GEN] if floor > 0 else [GEN, *src_names])
         src_cb = ttk.Combobox(box, textvariable=src_var, values=src_values, state="readonly")
         src_cb.grid(row=row, column=1, sticky="ew", padx=8, pady=(4, 0))
         src_cb.bind("<<ComboboxSelected>>", lambda _e: (search_var.set(""), page.__setitem__("n", 0), show()))
