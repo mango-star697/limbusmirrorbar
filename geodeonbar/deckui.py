@@ -12,7 +12,7 @@ from .decks import DeckError, DeckStore
 from .sharecode import PackList, PackRef, ShareCodeError
 from .widgets import fit_wrap
 from . import screenfit
-from .theme import VScroll, BG, EDGE, GOLD, HOVER, MUTED, PANEL, PANEL2, RED, TAN, TEXT, LimButton, section
+from .theme import VScroll, SlotButton, BG, EDGE, GOLD, HOVER, MUTED, PANEL, PANEL2, RED, TAN, TEXT, LimButton, section
 
 
 def floors_text(floors: List[int]) -> str:
@@ -299,14 +299,13 @@ class DeckWindow:
         self.name_entry.bind("<FocusOut>", lambda _e: self._commit_name())
 
         section(right, "1~4층 (순서가 중요해요)", row=2, columnspan=1)
-        self.slot_btns: List[LimButton] = []
+        self.slot_btns: List[SlotButton] = []
         self.clear_btns: List[LimButton] = []
         sf = ttk.Frame(right)
         sf.grid(row=3, column=0, sticky="ew")
         sf.columnconfigure(0, weight=1)
         for i in range(D.ORDERED):
-            b = LimButton(sf, "", lambda i=i: self._pick_slot(i))
-            b.configure(anchor="w", compound="left")
+            b = SlotButton(sf, lambda i=i: self._pick_slot(i), icon_w=self.icons.size)  # 층 번호 · 팩 이름 · ▾ 가 한 버튼 안에 (어디를 눌러도 팩 고르기)
             b.grid(row=i, column=0, sticky="ew", pady=2)
             c = LimButton(sf, "비우기", lambda i=i: self._clear_slot(i))
             c.grid(row=i, column=1, sticky="ns", padx=(6, 0), pady=2)
@@ -466,15 +465,14 @@ class DeckWindow:
             ref = d.packs[i] if d and i < len(d.packs) else None
             if ref is not None:
                 p = self._pack(ref)
-                b.configure(text=f" {i + 1}층   {self._label(ref)}", state="normal", fg=TEXT)
                 img = self.icons.get(p.gifts[0]) if p and p.gifts else None
                 if img is not None:
                     self._slot_icons.append(img)
-                b.configure(image=img or "")
+                b.set(f"{i + 1}층", self._label(ref), img, TEXT, "normal")
             elif editing and i == n:
-                b.configure(text=f" {i + 1}층   + 팩 고르기", state="normal", fg=GOLD, image="")
+                b.set(f"{i + 1}층", "+ 팩 고르기", None, GOLD, "normal")
             else:
-                b.configure(text=f" {i + 1}층   (앞 층을 먼저 고르세요)" if editing else f" {i + 1}층", state="disabled", fg=MUTED, image="")
+                b.set(f"{i + 1}층", "(앞 층을 먼저 고르세요)" if editing else "", None, MUTED, "disabled", arrow=False)
             can_clear = bool(d) and ref is not None and i == n - 1 and len(d.packs) <= D.ORDERED
             c.configure(state="normal" if can_clear else "disabled", fg=TEXT if can_clear else MUTED)
         mid = D.mid(d) if d else []

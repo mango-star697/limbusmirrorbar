@@ -229,6 +229,134 @@ class LimButton(tk.Button):
         self._render()
 
 
+class SlotButton(tk.Canvas):
+    """한 줄 버튼: [아이콘] 층 번호 · 이름 ................ ▾ . 면(배경·테두리)과 내용(아이콘·글자·화살표)을 따로 그린다.
+    마우스를 올리거나 누르면 면 그림만 바뀌고, 아이콘 · 층 번호 · 이름 · 화살표는 같은 자리에 그대로 있다
+    (LimButton 은 면 그림을 button 의 image 로 쓰기 때문에 거기에 아이콘을 얹으면 서로 덮어썼다).
+    버튼 어디를 눌러도 command 가 불린다. 화살표는 오른쪽 끝에 고정한다."""
+
+    R = 8
+
+    def __init__(self, master, command, icon_w: int = 28, pad: int = 8):
+        bg = _bg_of(master)
+        super().__init__(master, bg=bg, highlightthickness=0, bd=0, cursor="hand2", takefocus=1)
+        self._cmd = command
+        self._state = "normal"
+        self._hover = self._press = False
+        self._floor, self._label, self._icon = "", "", None
+        self._fg = TEXT
+        self._arrow = True
+        self._icon_w, self._pad = icon_w, pad
+        self._skins: dict = {}
+        self._font = None
+        self.bind("<Configure>", lambda _e: self._draw(), add="+")
+        self.bind("<Enter>", lambda _e: self._set(hover=True), add="+")
+        self.bind("<Leave>", lambda _e: self._set(hover=False, press=False), add="+")
+        self.bind("<ButtonPress-1>", lambda _e: self._set(press=True), add="+")
+        self.bind("<ButtonRelease-1>", self._release, add="+")
+        self.bind("<space>", lambda _e: self.invoke(), add="+")
+        self.bind("<Return>", lambda _e: self.invoke(), add="+")
+        self._fit()
+
+    # ---- tk 위젯처럼 쓰는 부분 (state 는 cget / configure 로) ----
+    def cget(self, key):
+        if key == "state":
+            return self._state
+        return super().cget(key)
+
+    def configure(self, cnf=None, **kw):
+        if isinstance(cnf, dict):
+            kw = {**cnf, **kw}
+            cnf = None
+        mine = {}
+        for k in ("state", "fg", "foreground"):
+            if k in kw:
+                mine[k] = kw.pop(k)
+        if "state" in mine:
+            self._state = str(mine["state"])
+        if "fg" in mine or "foreground" in mine:
+            self._fg = mine.get("fg", mine.get("foreground"))
+        res = super().configure(cnf, **kw) if (kw or cnf is not None) else None
+        if mine:
+            self._draw()
+        return res
+
+    config = configure
+
+    def set(self, floor: str, label: str, icon=None, fg: str = TEXT, state: str = "normal", arrow: bool = True) -> None:
+        """내용을 한 번에 바꾼다. icon 은 PhotoImage (없으면 아이콘 칸만 비워 둔다)."""
+        self._floor, self._label, self._icon, self._fg, self._arrow = floor, label, icon, fg, arrow
+        self._state = state
+        self._draw()
+
+    def invoke(self) -> None:
+        if self._state != "disabled" and self._cmd:
+            self._cmd()
+
+    # ---- 크기 · 그림 ----
+    def _fit(self) -> None:
+        import tkinter.font as tkfont
+
+        f = self._font = tkfont.nametofont("TkDefaultFont")
+        h = max(f.metrics("linespace") + 14, self._icon_w + 10)
+        super().configure(height=h, width=120)
+
+    def _set(self, hover=None, press=None) -> None:
+        if hover is not None:
+            self._hover = hover
+        if press is not None:
+            self._press = press
+        self._draw()
+
+    def _release(self, e) -> None:
+        was = self._press
+        self._press = False
+        self._draw()
+        if was and 0 <= e.x <= self.winfo_width() and 0 <= e.y <= self.winfo_height():
+            self.invoke()
+
+    def _skin(self, w: int, h: int):
+        from PIL import ImageTk
+
+        from . import skinpng as SP
+
+        st = "disabled" if self._state == "disabled" else ("pressed" if self._press else ("hover" if self._hover else "normal"))
+        key = (st, w, h)
+        if key not in self._skins:
+            self._skins[key] = ImageTk.PhotoImage(SP.nine("button_" + st, w, h))
+        return self._skins[key]
+
+    def _draw(self) -> None:
+        import tkinter.font as tkfont
+
+        w, h = self.winfo_width(), self.winfo_height()
+        if w < 20 or h < 10:
+            return
+        self.delete("all")
+        self.create_image(0, 0, anchor="nw", image=self._skin(w, h))  # 면: 여기만 상태에 따라 바뀐다
+        f = tkfont.nametofont("TkDefaultFont")
+        fg = MUTED if self._state == "disabled" else self._fg
+        x = self._pad + 2
+        cy = h // 2
+        ax = w - self._pad - 12  # 화살표 칸 (오른쪽 끝 고정)
+        if self._icon is not None:
+            self.create_image(x + self._icon_w // 2, cy, image=self._icon)
+        x += self._icon_w + 8
+        if self._floor:
+            self.create_text(x, cy, text=self._floor, anchor="w", fill=fg, font=f)
+            x += max(f.measure("10층"), f.measure(self._floor)) + 10  # 층 번호 칸 너비를 고정해서 이름 시작 위치가 층마다 같다
+        room = max(10, (ax - 10 if self._arrow else w - self._pad) - x)
+        text = self._label
+        if f.measure(text) > room:
+            while text and f.measure(text + "…") > room:
+                text = text[:-1]
+            text = text.rstrip() + "…"
+        self.create_text(x, cy, text=text, anchor="w", fill=fg, font=f)
+        if self._arrow and self._state != "disabled":
+            c = GOLD if not self._hover else GOLD_HI
+            self.create_polygon(ax - 5, cy - 2, ax + 5, cy - 2, ax, cy + 4, fill=c, outline=c)
+
+
 class VScroll(tk.Frame):
     """세로 스크롤이 되는 칸. 내용은 .inner 에 넣는다.
 
