@@ -89,8 +89,8 @@ def test_evidence_image_has_rectangles_and_caption():
     ev = dict(ev, floor=3, pack=p.pack_name, packs_seen=p.pack_name, belongs=p.pack_name)
     with tempfile.TemporaryDirectory() as d:
         png = save_acquire_evidence(FRAME, ev, Path(d))
-        im = Image.open(png)
-        assert im.width == FRAME.width and im.height > FRAME.height  # 아래에 근거 글 띠
+        with Image.open(png) as im:  # 윈도우에서는 열린 파일을 임시 폴더째 지울 수 없다
+            assert im.width == FRAME.width and im.height > FRAME.height  # 아래에 근거 글 띠
         txt = png.with_suffix(".txt").read_text(encoding="utf-8")
         for mark in ("①", "②", "③", "④", g.name, p.pack_name):
             assert mark in txt
