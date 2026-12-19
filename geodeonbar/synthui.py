@@ -356,7 +356,7 @@ class SynthWindow:
             except tk.TclError:
                 pass
         try:
-            self._q_job = self.win.after(120, self._q_refresh)
+            self._q_job = self.win.after(40, self._q_refresh)
         except tk.TclError:
             self._q_job = None
 
