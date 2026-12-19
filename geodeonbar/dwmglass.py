@@ -58,6 +58,25 @@ def enable(window) -> bool:
         return False
 
 
+def set_margins(window, left: int, right: int, top: int, bottom: int) -> bool:
+    """유리가 비치는 영역을 창 가장자리 띠(왼쪽·오른쪽·위·아래 두께)로 줄인다. 띠 안쪽 본문은 보통 창처럼 불투명하게 그려져서,
+    진한 차콜 패널이 밝은 배경 위에서도 비치지 않는다. 실패하면 False (그때는 -1 = 창 전체 유리 그대로)."""
+    if not supported():
+        return False
+    try:
+        import ctypes
+
+        c, dwm, hwnd = _handles(window)
+
+        class MARGINS(ctypes.Structure):
+            _fields_ = [("l", ctypes.c_int), ("r", ctypes.c_int), ("t", ctypes.c_int), ("b", ctypes.c_int)]
+
+        m = MARGINS(max(1, int(left)), max(1, int(right)), max(1, int(top)), max(1, int(bottom)))
+        return dwm.DwmExtendFrameIntoClientArea(hwnd, ctypes.byref(m)) == 0
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def disable(window) -> None:
     """원래 상태로. (제목줄 색은 부른 쪽에서 apply_titlebar 로 다시 칠한다)"""
     if not supported():

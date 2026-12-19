@@ -443,7 +443,41 @@ class Header(tk.Canvas):
         self.small_font = None
         self.min_width = 380
         self._btn = None  # 제목 줄 오른쪽(버전 왼쪽)에 놓는 작은 버튼
+        self._mascot = []  # 제목 왼쪽에 놓는 애니메이션 그림 (PIL RGBA 여러 장). 없으면 예전 로고(//)
+        self._mphotos = []
+        self._mitem = None
+        self._mi = 0
+        self._manim = None
+        self._mms = 260
+        self._mkey = None
         self.bind("<Configure>", lambda _e: self.redraw())
+        self.bind("<Destroy>", lambda _e: self._stop_anim(), add="+")
+
+    def set_mascot(self, frames, interval_ms: int = 260) -> None:
+        """로고 자리에 같은 크기의 그림 여러 장을 돌려 가며 보여 준다 (스톱워치와 상관없이 계속)."""
+        self._mascot, self._mms, self._mkey = list(frames or []), interval_ms, None
+        self.redraw()
+        self._stop_anim()
+        if len(self._mascot) > 1:
+            self._manim = self.after(self._mms, self._tick_anim)
+
+    def _stop_anim(self) -> None:
+        if self._manim is not None:
+            try:
+                self.after_cancel(self._manim)
+            except tk.TclError:
+                pass
+            self._manim = None
+
+    def _tick_anim(self) -> None:
+        self._manim = None
+        try:
+            if self._mitem is not None and self._mphotos:
+                self._mi = (self._mi + 1) % len(self._mphotos)
+                self.itemconfigure(self._mitem, image=self._mphotos[self._mi])
+            self._manim = self.after(self._mms, self._tick_anim)
+        except tk.TclError:
+            self._manim = None
 
     def set_button(self, btn) -> None:
         self._btn = btn
@@ -468,11 +502,28 @@ class Header(tk.Canvas):
 
         from . import skinpng as SP
 
-        mw, mh = SP.dip_size("header_mark")
-        k = max(0.6, (h - 14) / mh)
-        self._mark = ImageTk.PhotoImage(SP.fit("header_mark", round(mw * k), round(mh * k)))  # 에셋 로고 (축소)
-        self.create_image(8, mid, image=self._mark, anchor="w")
-        self.create_text(8 + round(mw * k) + 10, mid, text=self.title_text, anchor="w", fill=TEXT, font=self.title_font)
+        self._mitem = None
+        if self._mascot:  # 단테 상반신 (헤더 높이는 그대로, 그림을 높이에 맞춰 줄인다)
+            from PIL import Image
+
+            bh = max(24, h - 4)
+            key = (bh, len(self._mascot))
+            if self._mkey != key:
+                self._mkey = key
+                self._mphotos = []
+                for f in self._mascot:
+                    bw = max(1, round(f.width * bh / f.height))
+                    self._mphotos.append(ImageTk.PhotoImage(f.resize((bw, bh), Image.LANCZOS)))
+            ph = self._mphotos[self._mi % len(self._mphotos)]
+            self._mitem = self.create_image(6, mid, image=ph, anchor="w")
+            text_x = 6 + ph.width() + 8
+        else:
+            mw, mh = SP.dip_size("header_mark")
+            k = max(0.6, (h - 14) / mh)
+            self._mark = ImageTk.PhotoImage(SP.fit("header_mark", round(mw * k), round(mh * k)))  # 에셋 로고 (축소)
+            self.create_image(8, mid, image=self._mark, anchor="w")
+            text_x = 8 + round(mw * k) + 10
+        self.create_text(text_x, mid, text=self.title_text, anchor="w", fill=TEXT, font=self.title_font)
         self.create_text(w - 4, mid, text=self.version_text, anchor="e", fill=MUTED, font=self.small_font)
         if self._btn is not None:
             vw = self.small_font.measure(self.version_text)

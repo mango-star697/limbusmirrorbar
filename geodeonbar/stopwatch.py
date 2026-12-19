@@ -7,16 +7,11 @@ import tkinter as tk
 from pathlib import Path
 from typing import Callable, List, Optional
 
-from PIL import Image, ImageTk
-
 from .glasstime import GlassTime
-from .stopwatch_assets import asset_path
 from .theme import GOLD_HI, MUTED, PANEL, PANEL2, READ, TEXT, Check, IconButton, LimButton
 
 MAX_RECORDS = 30
 SRC_LABEL = {"auto": "자동", "manual": "수동"}  # 기록이 화면 인식으로 쟀는지, 손으로 쟀는지
-RUN_FRAMES = 8
-IDLE_FRAMES = 4
 
 
 def fmt(sec: float) -> str:
@@ -146,10 +141,7 @@ class RunLog:
 
 
 class StopwatchPanel(tk.Frame):
-    """상태 카드 안에 들어가는 스톱워치. 달리는 단테가 시간이 흐르는 동안 뛴다."""
-
-    RUN_MS = 85  # 달릴 때 프레임 간격
-    IDLE_MS = 260  # 쉬고 있을 때(집계 안 할 때) 프레임 간격
+    """상태 카드 안에 들어가는 스톱워치. 시간 숫자(자릿폭 고정) 바로 옆에 조작 버튼을 작게 두고, 최근·최고 기록은 아래 보조 줄에 둔다."""
 
     def __init__(self, master, log: RunLog, bg: str = PANEL, clock: Callable[[], float] = time.monotonic,
                  auto: bool = True, on_auto_change: Optional[Callable[[bool], None]] = None,
@@ -158,32 +150,17 @@ class StopwatchPanel(tk.Frame):
         self.log, self.bg = log, bg
         self._start_src = "manual"
         self.sw = Stopwatch(clock)
-        self._sheets = {}  # 모션 이름 -> (시트 그림, 프레임 수)
-        self._photos = {"run": [], "idle": []}
-        self._fi = 0
-        self._height = 0
-        for key, name, n in (("run", "dante_run.png", RUN_FRAMES), ("idle", "dante_idle.png", IDLE_FRAMES)):
-            try:
-                self._sheets[key] = (Image.open(asset_path(name)).convert("RGBA"), n)
-            except (OSError, ValueError):
-                pass
-
-        # 모션마다 그림 너비가 달라도 글자가 흔들리지 않게 고정 크기 칸 안에 넣는다
-        self.box = tk.Frame(self, bg=bg)
-        self.box.pack(side="left", padx=(0, 10))
-        self.box.pack_propagate(False)
-        self.sprite = tk.Label(self.box, bg=bg, bd=0)
-        self.sprite.place(relx=0.5, rely=1.0, anchor="s")
-        mid = tk.Frame(self, bg=bg)
-        mid.pack(side="left", fill="both", expand=True)
+        mid = self  # 달리는 단테 그림 칸은 없앴다: 숫자가 왼쪽 끝부터 시작한다
+        top = tk.Frame(mid, bg=bg)
+        top.pack(fill="x")
+        self._top = top
         self.time_var = tk.StringVar(value=fmt(0))
-        self.time_view = GlassTime(mid)
-        self.time_view.pack(anchor="w")
-        self.rec_var = tk.StringVar(value="")
-        self.rec_lb = tk.Label(mid, textvariable=self.rec_var, bg=bg, fg=READ, anchor="w", justify="left")
-        self.rec_lb.pack(fill="x")
-        row = tk.Frame(mid, bg=bg)
-        row.pack(fill="x", pady=(4, 0))
+        self.time_view = GlassTime(top)  # 숫자 칸 폭이 고정이라 측정 중에도 옆 버튼이 흔들리지 않는다
+        self.time_view.grid(row=0, column=0, sticky="w")
+        top.columnconfigure(1, weight=1)
+        row = tk.Frame(top, bg=bg)
+        self._btn_row = row
+        row.grid(row=0, column=1, sticky="e")  # 조작 버튼은 오른쪽. 자리가 모자라면 아래 줄로 내려간다 (_fit_rows)
         self._paused_once = False  # 이번 판에 일시정지를 썼으면 시간이 실제 시계와 달라서 '수동' 기록으로 남긴다
         self.toggle_btn = IconButton(row, "play", self.toggle, "시작", accent=True)
         self.toggle_btn.pack(side="left", padx=(0, 4))
@@ -192,6 +169,18 @@ class StopwatchPanel(tk.Frame):
         self.reset_btn = IconButton(row, "reset", self.reset, "초기화")
         self.reset_btn.pack(side="left")
         self.buttons = [self.toggle_btn, self.stop_btn, self.reset_btn]
+        self.rec_var = tk.StringVar(value="")  # 최근 + 최고 (두 줄 글)
+        self.rec_last_var = tk.StringVar(value="")
+        self.rec_best_var = tk.StringVar(value="")
+        recs = tk.Frame(mid, bg=bg)
+        recs.pack(fill="x", pady=(2, 0))
+        self._recs = recs
+        self.rec_lb = tk.Label(recs, textvariable=self.rec_last_var, bg=bg, fg=READ, anchor="w", justify="left")
+        self.rec_lb2 = tk.Label(recs, textvariable=self.rec_best_var, bg=bg, fg=READ, anchor="w", justify="left")
+        self.rec_lb.grid(row=0, column=0, sticky="w", padx=(0, 16))
+        self.rec_lb2.grid(row=0, column=1, sticky="w")
+        top.bind("<Configure>", lambda _e: self.after_idle(self._fit_rows), add="+")
+        recs.bind("<Configure>", lambda _e: self.after_idle(self._fit_rows), add="+")
         self.auto_var = tk.BooleanVar(value=bool(auto))
         self._on_auto = on_auto_change
         self._on_stop = on_stop
@@ -203,7 +192,24 @@ class StopwatchPanel(tk.Frame):
         self.auto_chk.pack(fill="x", pady=(4, 0))
         self.refresh(1.0)
         self._tick_text()
-        self._tick_anim()
+
+    def _fit_rows(self) -> None:
+        """자리가 모자라면 조작 버튼을 숫자 아래 줄로, 최고 기록을 최근 기록 아래 줄로 내린다 (글자를 키워도 서로 겹치지 않게)."""
+        try:
+            avail = self.winfo_width()
+            if avail <= 1:
+                return
+            need = self.time_view.winfo_reqwidth() + 10 + self._btn_row.winfo_reqwidth()
+            below = need > avail
+            self._btn_row.grid_configure(row=1 if below else 0, column=0 if below else 1, columnspan=2 if below else 1,
+                                         sticky="w" if below else "e", pady=(2, 0) if below else 0)
+            need2 = self.rec_lb.winfo_reqwidth() + 16 + self.rec_lb2.winfo_reqwidth()
+            if need2 > avail:
+                self.rec_lb2.grid_configure(row=1, column=0, padx=0)
+            else:
+                self.rec_lb2.grid_configure(row=0, column=1)
+        except tk.TclError:
+            pass
 
     # ---------- 크기 ----------
     def refresh(self, scale: float, px: float = None) -> None:
@@ -213,34 +219,14 @@ class StopwatchPanel(tk.Frame):
 
         base = max(8, round(10 * scale))
         self.time_view.refresh(scale, p)
-        self.rec_lb.configure(font=tkfont.Font(family="Malgun Gothic", size=max(9, round(base * 1.0))))
+        rf = tkfont.Font(family="Malgun Gothic", size=max(9, round(base * 1.0)))
+        self.rec_lb.configure(font=rf)
+        self.rec_lb2.configure(font=rf)
         self.auto_chk.configure(font=tkfont.Font(family="Malgun Gothic", size=max(9, round(base * 0.95))))
-        self._height = max(40, round(60 * p))
-        self._photos = {"run": [], "idle": []}
-        for key, (sheet, n) in self._sheets.items():
-            fw = sheet.width // n
-            w = max(1, round(fw * self._height / sheet.height))
-            for i in range(n):
-                fr = sheet.crop((i * fw, 0, (i + 1) * fw, sheet.height))
-                self._photos[key].append(ImageTk.PhotoImage(fr.resize((w, self._height), Image.LANCZOS)))
-        allp = [ph for v in self._photos.values() for ph in v]
-        self.box.configure(width=max((ph.width() for ph in allp), default=1), height=self._height)
-        self._show_frame()
         for b in self.buttons:
             b.set_size(round(14 * p))
             b.configure(pady=round(4 * p), padx=round(9 * p))
         self._update_records()
-
-    def _motion(self) -> str:
-        """달리는 중이면 'run', 아니면(대기·정지) 'idle'."""
-        return "run" if self.sw.running else "idle"
-
-    def _show_frame(self) -> None:
-        photos = self._photos.get(self._motion()) or self._photos.get("idle") or []
-        if photos:
-            ph = photos[self._fi % len(photos)]
-            self.sprite.configure(image=ph)
-            self.sprite.image = ph  # type: ignore[attr-defined]
 
     def _auto_changed(self) -> None:
         if self._on_auto:
@@ -266,8 +252,6 @@ class StopwatchPanel(tk.Frame):
         self.sw.pause()
         self._paused_once = True
         self._sync_button()
-        self._fi = 0
-        self._show_frame()
         self._tick_text(once=True)
 
     def start(self, auto: bool = False, backdate: float = 0.0) -> None:
@@ -278,9 +262,7 @@ class StopwatchPanel(tk.Frame):
             self._start_src = "auto" if auto else "manual"
             self._paused_once = False
         self.sw.start(backdate)
-        self._fi = 0
         self._sync_button()
-        self._show_frame()
 
     def stop(self, auto: bool = False, backdate: float = 0.0) -> None:
         if not self.sw.active:
@@ -289,8 +271,6 @@ class StopwatchPanel(tk.Frame):
         # 시작과 종료가 둘 다 자동일 때만 '자동' 기록, 하나라도 손으로 했거나 일시정지를 썼으면 '수동'
         self.log.add(sec, "auto" if (auto and self._start_src == "auto" and not self._paused_once) else "manual")
         self._sync_button()
-        self._fi = 0  # 멈추면 가만히 서서 쉬는 모션으로 바뀐다
-        self._show_frame()
         self._update_records()
         self._tick_text(once=True)
         if self._on_stop:
@@ -325,20 +305,22 @@ class StopwatchPanel(tk.Frame):
         self.sw.reset()
         self._paused_once = False
         self._sync_button()
-        self._fi = 0
-        self._show_frame()
         self._tick_text(once=True)
 
     def _update_records(self) -> None:
         last, best = self.log.last_rec, self.log.best_rec
         if last is None:
             self.rec_var.set("기록 없음")
+            self.rec_last_var.set("기록 없음")
+            self.rec_best_var.set("")
             return
 
         def line(name: str, r: dict) -> str:
             return f"{name} {fmt(r['sec'])} ({SRC_LABEL.get(r.get('src'), '수동')})"
 
         self.rec_var.set(line("최근", last) + "\n" + line("최고", best))
+        self.rec_last_var.set(line("최근", last))
+        self.rec_best_var.set(line("최고", best))
 
     def _tick_text(self, once: bool = False) -> None:
         text = fmt(self.sw.elapsed())
@@ -347,8 +329,3 @@ class StopwatchPanel(tk.Frame):
         if not once:
             self.after(40, self._tick_text)
 
-    def _tick_anim(self) -> None:
-        n = len(self._photos.get(self._motion()) or [1])
-        self._fi = (self._fi + 1) % n
-        self._show_frame()
-        self.after(self.RUN_MS if self.sw.running else self.IDLE_MS, self._tick_anim)

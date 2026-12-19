@@ -20,9 +20,9 @@ app = App(PackRepository(data), Settings.load(data), lambda: Dummy(), lambda: Du
 p = app.stopwatch
 txt = lambda: {"play": "시작" if not p.sw.paused else "계속", "pause": "일시정지"}[p.toggle_btn.icon]
 assert txt() == "시작"
-p.toggle(); assert p.sw.running and txt() == "일시정지" and p._motion() == "run"
+p.toggle(); assert p.sw.running and txt() == "일시정지"
 p.sw._acc = 30.0; p.sw._t0 = p.sw.clock()
-p.toggle(); assert p.sw.paused and txt() == "계속" and p._motion() == "idle"
+p.toggle(); assert p.sw.paused and txt() == "계속"
 assert abs(p.sw.elapsed() - 30.0) < 1.0 and p.log.last is None  # 일시정지는 기록을 남기지 않는다
 p.toggle(); assert p.sw.running and txt() == "일시정지"          # 계속
 p.sw._acc = 70.0; p.sw._t0 = p.sw.clock()

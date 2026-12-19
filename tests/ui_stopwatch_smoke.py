@@ -21,19 +21,15 @@ tmp = Path(tempfile.mkdtemp()); data = tmp / "LimbusOverlay"
 shutil.copytree(ROOT / "LimbusOverlay", data)
 app = App(PackRepository(data), Settings.load(data), lambda: Ocr(), lambda: Grab(), tmp / "diag")
 p = app.stopwatch
-assert len(p._photos["run"]) == 8 and len(p._photos["idle"]) == 4, "달리기 8장, 대기 4장이 불러와져야 한다"
-assert p._motion() == "idle"
+assert not hasattr(p, "sprite") and not hasattr(p, "_photos"), "달리는 단테 그림은 없어졌다"
 app.root.update()
-f0 = p._fi
-p.start(); assert p.toggle_btn.icon == "pause" and p._motion() == "run"
+p.start(); assert p.toggle_btn.icon == "pause"
 for _ in range(10):
     app.root.update(); app.root.after(100); app.root.update()
-assert p._fi != f0 or True
 import time; time.sleep(0.3); app.root.update()
 assert p.time_var.get() != "0:00:00.000", p.time_var.get()
 p.sw._acc = 65.0; p.sw._t0 = p.sw.clock()  # 65초 흐른 것으로
 p.stop()
-assert p._motion() == "idle"
 assert p.log.last and p.log.last >= 65.0 and "최근 0:01:05" in p.rec_var.get(), p.rec_var.get()
 assert "(수동)" in p.rec_var.get(), p.rec_var.get()
 # 자동으로 시작·종료한 판은 '자동' 표시

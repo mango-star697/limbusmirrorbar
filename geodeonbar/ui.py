@@ -15,7 +15,7 @@ from typing import Callable, Optional
 from PIL import ImageTk
 
 from . import giftcatalog, __version__, updater
-from . import screenfit, winutil
+from . import mascot, screenfit, winutil
 from .paths import app_dir
 from .decks import DeckStore
 from .deckui import DeckWindow
@@ -162,6 +162,7 @@ class App:
         self._small_font = tkfont.Font(family="Malgun Gothic")
         self._floor_font = tkfont.Font(family="Malgun Gothic", weight="bold")
         self.header = Header(f, "거던바 PC", f"v{__version__}")
+        self.header.set_mascot(mascot.bust_frames(), mascot.FRAME_MS)  # 금색 // 자리: 단테 상반신 (불꽃만 계속 탄다)
         self.header.grid(row=0, column=0, sticky="ew")
         self.header.set_button(IconTextButton(self.header, "기프트 도감", self.open_synth, "book", self._small_font))  # 눈에 잘 띄게 제목 줄에 둔다
 

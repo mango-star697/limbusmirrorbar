@@ -27,6 +27,9 @@ CHARCOAL = (20, 24, 29)
 # 유리 효과일 때 위젯 바탕: RGBA 에셋(panel 17,25,34 @23% / input 15,25,33 @51%)을 검정 위에 올린 색 (거의 검정 = 아크릴이 비침)
 GLASS_PANEL = "#040608"
 GLASS_FIELD = "#080d11"
+READ_PANEL = "#171b20"  # 오른쪽 본문 패널: 유리 위에서도 비치지 않는 짙은 차콜 (불투명)
+READ_EDGE = (74, 84, 96)  # 그 패널의 1px 테두리
+BODY_GROW = 1.2  # 오른쪽 효과 본문은 예전보다 20% 크게
 ROMAN = {1: "Ⅰ", 2: "Ⅱ", 3: "Ⅲ", 4: "Ⅳ", 5: "Ⅴ"}
 
 # manifest.json (Glass Overlay) 색
@@ -219,6 +222,18 @@ class GlassList(tk.Canvas):
         self._draw()
         self.event_generate("<<ListboxSelect>>")
 
+    def _fit(self, text: str, max_w: int) -> str:
+        """글자를 키워도 행 밖으로 잘리지 않게, 넘치면 끝을 … 로 줄인다 (목록의 원래 글은 그대로)."""
+        try:
+            f = self._mfont
+        except AttributeError:
+            f = self._mfont = tkfont.Font(font=self.font)
+        if f.measure(text) <= max_w:
+            return text
+        while text and f.measure(text + "…") > max_w:
+            text = text[:-1]
+        return text.rstrip() + "…"
+
     def _draw(self) -> None:
         self.delete_all()
         w, h = max(self.winfo_width(), 10), max(self.winfo_height(), 10)
@@ -229,7 +244,7 @@ class GlassList(tk.Canvas):
             if i == self.sel or i == self.hover:
                 kind = ("glass_list_selected" if i == self.sel else "glass_list_hover") + self.sfx
                 self.create_image(1, round(y) + 1, anchor="nw", image=self.px.nine(kind, w - 2, self.row_h - 2))
-            self.create_text(18, y + self.row_h / 2, text=self.items[i], fill=INK, font=self.font, anchor="w")
+            self.create_text(18, y + self.row_h / 2, text=self._fit(self.items[i], w - 18 - 8), fill=INK, font=self.font, anchor="w")
         if self.yscrollcommand:
             total = max(len(self.items) * self.row_h, 1)
             self.yscrollcommand(self.top / total, min(1.0, (self.top + h) / total))
@@ -291,25 +306,29 @@ class SynthWindow:
         self._manual = False  # 사용자가 직접 검색칸에 쳤으면 자동 검색을 멈춘다 (칸을 비우면 다시 켜진다)
         self._auto_set = False
 
-        self.lb = GlassList(cv, font, row_h=round(38 * s))
+        self.lb = GlassList(cv, (FONT, self.fs + 1), row_h=round(38 * s))  # 목록 이름은 행 높이 안에서 한 단계 키운다
         self.w_lb = cv.create_window(0, 0, window=self.lb, anchor="nw")
         self.sb1 = GlassScrollbar(cv, self.lb.yview, width=round(10 * s))
         self.lb.yscrollcommand = self.sb1.set
         self.w_sb1 = cv.create_window(0, 0, window=self.sb1, anchor="nw")
         self.lb.bind("<<ListboxSelect>>", lambda _e: self.show())
 
-        self.txt = tk.Text(cv, wrap="word", bg=PANEL, fg=INK, bd=0, highlightthickness=0, padx=round(10 * s), pady=round(6 * s),
-                           font=font, spacing1=2, spacing3=2, cursor="arrow", insertwidth=0)
+        self.fb = max(self.fs + 1, round(self.fs * BODY_GROW))  # 본문 글자 크기
+        self._f_eff = tkfont.Font(family=FONT, size=self.fb)
+        self.txt = tk.Text(cv, wrap="word", bg=READ_PANEL, fg=INK, bd=0, highlightthickness=0, padx=round(10 * s), pady=round(6 * s),
+                           font=self._f_eff, spacing1=2, spacing3=2, cursor="arrow", insertwidth=0)
         self.w_txt = cv.create_window(0, 0, window=self.txt, anchor="nw")
-        self.sb2 = GlassScrollbar(cv, self.txt.yview, width=round(10 * s))
+        self.sb2 = GlassScrollbar(cv, self.txt.yview, width=round(10 * s), bg=READ_PANEL)
         self.txt.configure(yscrollcommand=self.sb2.set)
         self.w_sb2 = cv.create_window(0, 0, window=self.sb2, anchor="nw")
         self.txt.tag_configure("title", font=(FONT, self.fs + 7, "bold"), foreground=TITLE, spacing3=2)
-        self.txt.tag_configure("meta", foreground=SOFT, spacing3=4)
-        self.txt.tag_configure("head", font=(FONT, self.fs + 1, "bold"), foreground=SKY, spacing1=12)
+        self.txt.tag_configure("meta", font=(FONT, self.fs), foreground=SOFT, spacing3=4)
+        self.txt.tag_configure("head", font=(FONT, self.fb + 1, "bold"), foreground=SKY, spacing1=12)
+        # 효과 문단: 한 문단이 줄바꿈될 때는 촘촘하게(spacing2=0), 문단(발동 조건이 바뀌는 효과) 사이에는 반 줄
+        self.txt.tag_configure("eff", spacing1=0, spacing2=0, spacing3=max(3, self._f_eff.metrics("linespace") // 2))
         self.txt.tag_configure("note", foreground=SOFT)
         self.txt.tag_configure("gap", font=(FONT, max(3, self.fs // 2)), spacing1=0, spacing3=0)
-        self.txt.tag_configure("kwname", font=(FONT, self.fs, "bold"), foreground=TITLE)
+        self.txt.tag_configure("kwname", font=(FONT, self.fb, "bold"), foreground=TITLE)
         self.txt.configure(state="disabled")
 
         self.q.trace_add("write", self._q_changed)
@@ -419,8 +438,13 @@ class SynthWindow:
         lw = max(round(200 * s), int((ix2 - ix1) * 0.27))
         lx1, lx2 = ix1, ix1 + lw
         rx1, rx2 = lx2 + round(12 * s), ix2
-        for (a, b) in ((lx1, lx2), (rx1, rx2)):
-            cv.create_image(round(a), round(top), anchor="nw", image=px.nine("glass_panel_rgba" if self.glass.get() else "glass_panel_compat", round(b - a), round(bot - top)), tags="chrome")
+        cv.create_image(round(lx1), round(top), anchor="nw", image=px.nine("glass_panel_rgba" if self.glass.get() else "glass_panel_compat", round(lx2 - lx1), round(bot - top)), tags="chrome")
+        self._read_img = self._read_panel(round(rx2 - rx1), round(bot - top))  # 오른쪽 본문: 항상 짙은 차콜 (불투명)
+        cv.create_image(round(rx1), round(top), anchor="nw", image=self._read_img, tags="chrome")
+        if self.glass.get():
+            # 유리는 가장자리 띠와 왼쪽 목록·검색줄에만 비치게 하고, 본문 패널 안쪽은 불투명하게 남긴다
+            inset = round(8 * s)
+            dwmglass.set_margins(self.win, rx1 + inset, (W - rx2) + inset, top + inset, (H - bot) + inset)
         ip = round(10 * s)
         sbw = round(10 * s)
         cv.coords(self.w_lb, lx1 + ip, top + ip)
@@ -433,6 +457,20 @@ class SynthWindow:
         cv.itemconfigure(self.w_sb2, width=sbw, height=bot - top - 2 * ip - 8)
         cv.tag_lower("chrome")
         cv.tag_raise("ctl")
+
+    def _read_panel(self, w: int, h: int) -> ImageTk.PhotoImage:
+        """오른쪽 본문 패널: 둥근 모서리의 짙은 차콜 한 장 + 1px 테두리 (모서리 바깥은 투명)."""
+        from PIL import ImageDraw
+
+        key = ("read", w, h)
+        if key not in self.px._c:
+            k, r = 3, max(6, round(10 * self.s))
+            big = Image.new("RGBA", (max(2, w) * k, max(2, h) * k), (0, 0, 0, 0))
+            ImageDraw.Draw(big).rounded_rectangle((0, 0, big.width - 1, big.height - 1), radius=r * k,
+                                                  fill=tuple(int(READ_PANEL[i:i + 2], 16) for i in (1, 3, 5)) + (255,),
+                                                  outline=READ_EDGE + (255,), width=k)
+            self.px._c[key] = ImageTk.PhotoImage(big.resize((max(2, w), max(2, h)), Image.LANCZOS))
+        return self.px._c[key]
 
     def _draw_slider(self) -> None:
         """glass_slider_track / glass_slider_fill 을 가로로만 늘리고, 손잡이는 따로 얹는다."""
@@ -534,8 +572,10 @@ class SynthWindow:
             self.win.configure(bg=bg)
             self.cv.configure(bg=bg)
             self.lb.sfx = "_rgba" if g else "_compat"
-            for w in (self.lb, self.sb1, self.sb2, self.txt):
+            for w in (self.lb, self.sb1):
                 w.configure(bg=panel)
+            for w in (self.sb2, self.txt):  # 본문 패널은 유리 여부와 상관없이 짙은 차콜
+                w.configure(bg=READ_PANEL)
             self.entry.configure(bg=field)
             self.lb._draw()
         except tk.TclError:
@@ -631,11 +671,9 @@ class SynthWindow:
 
     def _body(self, text: str, tag: str = "") -> None:
         """문단 사이는 좁게 (위키 글의 빈 줄을 작은 틈으로 바꾼다)."""
-        paras = [p for p in text.split("\n\n")]
-        for i, p in enumerate(paras):
-            self.txt.insert("end", p.strip("\n") + "\n", tag)
-            if i < len(paras) - 1:
-                self.txt.insert("end", "\n", "gap")
+        for p in text.split("\n"):  # 글 원문은 그대로, 문단 사이 간격만 태그로 준다
+            if p.strip():
+                self.txt.insert("end", p.strip() + "\n", tag or "eff")
 
     def show(self) -> None:
         sel = self.lb.curselection()
