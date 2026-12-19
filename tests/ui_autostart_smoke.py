@@ -10,6 +10,7 @@ from geodeonbar.capture import Frame
 from geodeonbar.repository import PackRepository
 from geodeonbar.settings import Settings
 from geodeonbar.ui import App
+import geodeonbar.worker as _W; _W.EARLY_END_IGNORE = 0.0  # 이 시험은 시작 직후 종료 화면을 쓴다 (실제로는 150초 안의 종료는 무시)
 from test_startscreen import ROI_POS, end_frames, make_frame
 
 START = make_frame("start_roi.png", ROI_POS, (1920, 1080))
