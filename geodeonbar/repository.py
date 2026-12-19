@@ -251,10 +251,17 @@ class PackRepository:
         for pool, is_general in ((self._gift_cands, False), (self._general_cands if general else [], True)):
             best: Optional[Gift] = None
             best_score = 10**9
+            # 글자에 이름이 통째로 들어 있는 기프트가 여럿이면(짧은 이름이 긴 이름 안에 들어 있는 경우 등) 가장 긴 이름이 맞다
+            whole: Optional[Gift] = None
+            whole_len = 0
             for gift, cands in pool:
                 for cand in cands:
-                    if cand in norm_full and (not is_general or len(cand) >= 3 or cand in lines):
-                        return gift
+                    if cand in norm_full and (not is_general or len(cand) >= 3 or cand in lines) and len(cand) > whole_len:
+                        whole, whole_len = gift, len(cand)
+            if whole is not None:
+                return whole
+            for gift, cands in pool:
+                for cand in cands:
                     allowed = _max_allowed(cand)
                     for line in lines:
                         if abs(len(line) - len(cand)) > allowed:
