@@ -11,7 +11,7 @@ from PIL import Image, ImageTk
 
 from .glasstime import GlassTime
 from .stopwatch_assets import asset_path
-from .theme import MUTED, PANEL, PANEL2, TEXT, Check, IconButton, LimButton
+from .theme import GOLD_HI, MUTED, PANEL, PANEL2, READ, TEXT, Check, IconButton, LimButton
 
 MAX_RECORDS = 30
 SRC_LABEL = {"auto": "자동", "manual": "수동"}  # 기록이 화면 인식으로 쟀는지, 손으로 쟀는지
@@ -180,7 +180,7 @@ class StopwatchPanel(tk.Frame):
         self.time_view = GlassTime(mid)
         self.time_view.pack(anchor="w")
         self.rec_var = tk.StringVar(value="")
-        self.rec_lb = tk.Label(mid, textvariable=self.rec_var, bg=bg, fg=MUTED, anchor="w", justify="left")
+        self.rec_lb = tk.Label(mid, textvariable=self.rec_var, bg=bg, fg=READ, anchor="w", justify="left")
         self.rec_lb.pack(fill="x")
         row = tk.Frame(mid, bg=bg)
         row.pack(fill="x", pady=(4, 0))
@@ -197,7 +197,7 @@ class StopwatchPanel(tk.Frame):
         self._on_stop = on_stop
         self.auto_chk = Check(
             mid, text="화면 인식으로 자동 시작 · 종료", variable=self.auto_var, command=self._auto_changed,
-            bg=bg, fg=MUTED, activebackground=bg, activeforeground=TEXT, selectcolor=PANEL2,
+            bg=bg, fg=READ, activebackground=bg, activeforeground=GOLD_HI, selectcolor=PANEL2,
             highlightthickness=0, bd=0, anchor="w", cursor="hand2",
         )
         self.auto_chk.pack(fill="x", pady=(4, 0))
@@ -206,15 +206,16 @@ class StopwatchPanel(tk.Frame):
         self._tick_anim()
 
     # ---------- 크기 ----------
-    def refresh(self, scale: float) -> None:
-        """글자 배율이 바뀌면 단테 그림과 글자 크기를 다시 맞춘다."""
+    def refresh(self, scale: float, px: float = None) -> None:
+        """글자 배율이 바뀌면 단테 그림과 글자 크기를 다시 맞춘다. 글자는 pt 라서 Windows 화면 배율이 자동으로 곱해지고, 그림·여백(픽셀)은 px 배율로 맞춘다."""
+        p = px or scale
         import tkinter.font as tkfont
 
         base = max(8, round(10 * scale))
-        self.time_view.refresh(scale)
-        self.rec_lb.configure(font=tkfont.Font(family="Malgun Gothic", size=max(8, round(base * 0.85))))
-        self.auto_chk.configure(font=tkfont.Font(family="Malgun Gothic", size=max(8, round(base * 0.8))))
-        self._height = max(40, round(60 * scale))
+        self.time_view.refresh(scale, p)
+        self.rec_lb.configure(font=tkfont.Font(family="Malgun Gothic", size=max(9, round(base * 1.0))))
+        self.auto_chk.configure(font=tkfont.Font(family="Malgun Gothic", size=max(9, round(base * 0.95))))
+        self._height = max(40, round(60 * p))
         self._photos = {"run": [], "idle": []}
         for key, (sheet, n) in self._sheets.items():
             fw = sheet.width // n
@@ -226,8 +227,8 @@ class StopwatchPanel(tk.Frame):
         self.box.configure(width=max((ph.width() for ph in allp), default=1), height=self._height)
         self._show_frame()
         for b in self.buttons:
-            b.set_size(round(14 * scale))
-            b.configure(pady=round(4 * scale), padx=round(9 * scale))
+            b.set_size(round(14 * p))
+            b.configure(pady=round(4 * p), padx=round(9 * p))
         self._update_records()
 
     def _motion(self) -> str:

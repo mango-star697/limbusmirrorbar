@@ -69,10 +69,10 @@ class TabBar(tk.Frame):
         if notify:
             self.command(key)
 
-    def refresh(self, scale: float) -> None:
+    def refresh(self, scale: float, px: float = None) -> None:
         f = tkfont.Font(family=FONT, size=max(9, round(10.5 * scale)), weight="bold")
         for b in self._btns.values():
-            b.configure(font=f, pady=round(6 * scale))
+            b.configure(font=f, pady=round(6 * (px or scale)))
         self._font = f
 
 
@@ -105,10 +105,10 @@ class Segmented(tk.Frame):
         if self.command:
             self.command()
 
-    def refresh(self, scale: float) -> None:
+    def refresh(self, scale: float, px: float = None) -> None:
         f = tkfont.Font(family=FONT, size=max(9, round(10 * scale)), weight="bold")
         for b in self._btns.values():
-            b.configure(font=f, pady=round(4 * scale))
+            b.configure(font=f, pady=round(4 * (px or scale)))
         self._font = f
 
 
@@ -195,6 +195,9 @@ class ImgScale(tk.Canvas):
             self.command(v)
 
 
+NAME_W = 12  # 이름 칸 너비(글자 수): 한글 6자("아이콘 크기")가 잘리지 않게
+
+
 class SliderRow(tk.Frame):
     """이름 | 슬라이더 | 지금 값. 값은 슬라이더를 움직이는 동안 바로 바뀐다."""
 
@@ -203,11 +206,11 @@ class SliderRow(tk.Frame):
                  on_release: Optional[Callable[[], None]] = None):
         super().__init__(master, bg=BG)
         self.var, self.fmt = variable, fmt
-        self.name = ttk.Label(self, text=label, width=9)
+        self.name = ttk.Label(self, text=label, width=NAME_W)
         self.name.grid(row=0, column=0, sticky="w", padx=(0, 12))
         self.scale = ImgScale(self, lo, hi, variable, command=self._moved)
         self.scale.grid(row=0, column=1, sticky="ew")
-        self.value = ttk.Label(self, text=fmt(variable.get()), style="Muted.TLabel", anchor="e", width=6)
+        self.value = ttk.Label(self, text=fmt(variable.get()), style="Value.TLabel", anchor="e", width=6)
         self.value.grid(row=0, column=2, sticky="e", padx=(10, 0))
         self.columnconfigure(1, weight=1)
         self._on_change = on_change

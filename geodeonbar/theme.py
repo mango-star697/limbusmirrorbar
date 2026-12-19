@@ -24,6 +24,7 @@ IVORY = "#e6e1d7"
 DARK = "#171410"  # text_dark
 RED = "#c9715b"
 TEXT = "#e6e1d7"
+READ = "#f3eedf"  # 플레이 중 읽는 글자(최근·최고 기록, 자동 시작 체크, 슬라이더 값): 세피아 바탕에서 더 밝은 아이보리
 MUTED = "#969085"
 FONT = "Malgun Gothic"
 
@@ -60,6 +61,7 @@ def setup_style(root: tk.Tk) -> ttk.Style:
     root.option_add("*TCombobox*Listbox.selectForeground", TEXT)
     s.configure("TLabel", background=BG, foreground=TEXT)
     s.configure("Muted.TLabel", background=BG, foreground=MUTED)
+    s.configure("Value.TLabel", background=BG, foreground=READ)
     s.configure("Section.TLabel", background=BG, foreground=GOLD)
     s.configure("Card.TLabel", background=PANEL, foreground=TEXT)
     s.configure("CardMuted.TLabel", background=PANEL, foreground=MUTED)

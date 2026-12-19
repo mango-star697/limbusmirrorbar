@@ -52,3 +52,17 @@ def set_capture_exclusion(tk_window, exclude: bool) -> None:
     wid = tk_window.winfo_id()
     hwnd = user32.GetParent(wid) or wid
     user32.SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE if exclude else WDA_NONE)  # 실패해도 동작에는 지장 없음
+
+
+def window_dpi(tk_window) -> int:
+    """이 창이 지금 있는 모니터의 DPI (Windows 10 1607+ GetDpiForWindow). 100%=96, 125%=120, 150%=144. 알 수 없으면 0."""
+    if sys.platform != "win32":
+        return 0
+    try:
+        import ctypes
+
+        hwnd = ctypes.windll.user32.GetParent(tk_window.winfo_id()) or tk_window.winfo_id()
+        d = int(ctypes.windll.user32.GetDpiForWindow(hwnd))
+        return d if 48 <= d <= 480 else 0
+    except Exception:  # noqa: BLE001
+        return 0

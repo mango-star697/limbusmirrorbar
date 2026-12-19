@@ -15,7 +15,7 @@ from typing import Callable, Optional
 from PIL import ImageTk
 
 from . import giftcatalog, __version__, updater
-from . import screenfit
+from . import screenfit, winutil
 from .paths import app_dir
 from .decks import DeckStore
 from .deckui import DeckWindow
@@ -28,7 +28,7 @@ from .schemaui import SchemaView
 from .stopwatch import RunLog, StopwatchPanel
 from .tracker import Action
 from .theme import BG, EDGE, GOLD, LINE, MUTED, PANEL, PANEL2, TAN, TEXT, Check, Header, IconTextButton, LimButton, VScroll, apply_titlebar, card, section, setup_style
-from .widgets import OverlayMinimap, Segmented, SliderRow, TabBar, fit_wrap
+from .widgets import NAME_W, OverlayMinimap, Segmented, SliderRow, TabBar, fit_wrap
 from .winutil import make_click_through
 from .worker import Msg, Worker
 
@@ -155,7 +155,8 @@ class App:
         self._wrap_labels = []
         self._buttons = []
         f.columnconfigure(0, weight=1)
-        f.rowconfigure(3, weight=1)  # 탭 내용 칸만 늘고 줄어서, 아래 버튼 줄은 항상 보인다
+        self._spacer_row = 8  # 창이 넉넉할 때 남는 빈 공간이 가는 줄 (맨 아래)
+        f.rowconfigure(3, weight=1)  # 창이 모자랄 때는 탭 내용 칸만 줄어서(스크롤), 아래 버튼 줄은 항상 보인다
 
         self._title_font = tkfont.Font(family="Malgun Gothic", weight="bold")
         self._small_font = tkfont.Font(family="Malgun Gothic")
@@ -202,7 +203,7 @@ class App:
         self.tabs = TabBar(f, [("overlay", "오버레이"), ("deck", "덱 메모"), ("schema", "고난"), ("tools", "도구")], self._on_tab)
         self.tabs.grid(row=2, column=0, sticky="ew", pady=(12, 0))
         body = ttk.Frame(f)
-        body.grid(row=3, column=0, sticky="nsew", pady=(10, 0))
+        body.grid(row=3, column=0, sticky="new", pady=(10, 0))
         body.columnconfigure(0, weight=1)
         body.rowconfigure(0, weight=1)
         self._body = body
@@ -221,6 +222,7 @@ class App:
         self._tab_scrolls["overlay"].grid(row=0, column=0, sticky="nsew")
         # 위쪽 줄(상태 글 · 스톱워치) 높이가 바뀌면 탭 내용 칸이 커질 수 있는 높이도 다시 잰다
         f.bind("<Configure>", lambda _e: self.root.after_idle(self._resync_tabs), add="+")
+        f.bind("<Configure>", lambda _e: self.root.after_idle(self._relayout), add="+")
 
         # 아래 두 버튼
         bar = ttk.Frame(f)
@@ -243,6 +245,17 @@ class App:
         self._wrap_labels.append(lb)
         self._apply_ui_scale()
 
+    def _relayout(self) -> None:
+        """창 높이가 모자라면 탭 내용 칸이 줄어들며 스크롤되고(아래 버튼은 계속 보임), 넉넉하면 내용 칸은 필요한 높이만 쓰고
+        남는 공간은 맨 아래로 보낸다 (설정 아래에 큰 빈칸이 생기지 않고 버튼이 설정 바로 아래에 붙는다)."""
+        try:
+            f = self._controls
+            roomy = f.winfo_height() >= f.winfo_reqheight()
+            f.rowconfigure(3, weight=0 if roomy else 1)
+            f.rowconfigure(self._spacer_row, weight=1 if roomy else 0)
+        except (tk.TclError, IndexError):
+            pass
+
     def _build_overlay_tab(self, t) -> None:
         ttk.Label(t, text="게임 화면에서 오버레이가 놓이는 자리 (끌어서 옮기기)", style="Muted.TLabel").grid(row=0, column=0, sticky="w")
         self.side_var = tk.StringVar(value=self.settings.overlay_side)
@@ -253,7 +266,7 @@ class App:
         row = ttk.Frame(t)
         row.grid(row=2, column=0, sticky="ew", pady=(10, 0))
         row.columnconfigure(1, weight=1)
-        ttk.Label(row, text="붙는 위치", width=9).grid(row=0, column=0, sticky="w", padx=(0, 12))
+        ttk.Label(row, text="붙는 위치", width=NAME_W).grid(row=0, column=0, sticky="w", padx=(0, 12))
         self.segment = Segmented(row, [("왼쪽", "left"), ("오른쪽", "right")], self.side_var, command=self._on_pos)
         self.segment.grid(row=0, column=1, sticky="ew")
         self.alpha_var = tk.DoubleVar(value=self.settings.alpha)
@@ -488,6 +501,27 @@ class App:
         self.ypos_var.set(y)
         self._on_pos()
 
+    # ---------- Windows 화면 배율 (앱 글자 배율과 별개) ----------
+    def pixel_factor(self) -> float:
+        """지금 Tk 가 쓰는 화면 배율 (96dpi=1.0). tk scaling 은 1pt 가 몇 픽셀인지라 96/72 가 100% 이다."""
+        try:
+            return max(0.75, float(self.root.tk.call("tk", "scaling")) * 72.0 / 96.0)
+        except (tk.TclError, ValueError):
+            return 1.0
+
+    def _sync_monitor_dpi(self) -> None:
+        """창이 배율이 다른 모니터로 옮겨지면 (Windows 만) Tk 글자 배율과 픽셀 크기를 새 배율에 맞춰 다시 잡는다."""
+        d = winutil.window_dpi(self.root)
+        if d:
+            self.set_monitor_dpi(d)
+
+    def set_monitor_dpi(self, dpi: int) -> bool:
+        if abs(dpi - self.pixel_factor() * 96) < 1:
+            return False
+        self.root.tk.call("tk", "scaling", dpi / 72.0)
+        self._apply_ui_scale()
+        return True
+
     def _apply_ui_scale(self) -> None:
         sc = float(self.settings.ui_scale)
         base = max(8, round(10 * sc))
@@ -499,18 +533,25 @@ class App:
                 pass
         self._title_font.configure(size=round(base * 1.6))
         self._small_font.configure(size=max(8, round(base * 0.85)))
-        wrap = round(360 * sc)
+        pf = self.pixel_factor()  # Windows 화면 배율 (100%=1.0, 125%=1.25 …). 글자는 pt 라서 저절로 곱해지고, 픽셀로 잡는 칸·그림·여백만 여기에 맞춘다
+        px = sc * pf
+        wrap = round(360 * px)
         for lb in self._wrap_labels:
             lb.configure(wraplength=wrap)
         for b in self._buttons:
-            b.configure(pady=round(5 * sc), padx=round(8 * sc))
+            b.configure(pady=round(5 * px), padx=round(8 * px))
         self._floor_font.configure(size=round(base * 2.4))
-        self.tabs.refresh(sc)
-        self.segment.refresh(sc)
-        self.minimap.size_for(round(360 * sc))
-        self.header.refresh(self._title_font, self._small_font, round(380 * sc))
+        vf = tkfont.Font(family="Malgun Gothic", size=max(9, round(base * 1.1)))  # 슬라이더 값(85% · 1.0x)은 플레이 중에 읽으니 한 단계 크게
+        self._value_font = vf
+        for rw in (getattr(self, n, None) for n in ("alpha_row", "scale_row", "ui_row")):
+            if rw is not None:
+                rw.value.configure(font=vf)
+        self.tabs.refresh(sc, px)
+        self.segment.refresh(sc, px)
+        self.minimap.size_for(round(360 * px))
+        self.header.refresh(self._title_font, self._small_font, round(380 * px))
         if hasattr(self, "stopwatch"):
-            self.stopwatch.refresh(sc)
+            self.stopwatch.refresh(sc, px)
         self.root.update_idletasks()
         if hasattr(self, "_txt_box"):
             self._txt_h = 0  # 글자 크기가 바뀌면 필요한 높이를 처음부터 다시 잰다
@@ -738,6 +779,7 @@ class App:
     def _follow(self) -> None:
         """게임 창이 움직이거나 가려지면 오버레이가 같이 따라가게 한다 (0.2초마다)."""
         try:
+            self._sync_monitor_dpi()
             probe = getattr(self.worker, "probe", None)
             res = probe() if probe else None
             if res is not None:

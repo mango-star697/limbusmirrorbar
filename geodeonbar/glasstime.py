@@ -51,9 +51,9 @@ class GlassTime(tk.Canvas):
     def glass(self) -> bool:
         return self._sheet is not None
 
-    def refresh(self, scale: float) -> None:
-        """글자 크기 배율이 바뀌면 숫자·배경 그림을 다시 만든다."""
-        self.height_px = max(34, round(46 * scale))
+    def refresh(self, scale: float, px: float = None) -> None:
+        """글자 크기 배율이 바뀌면 숫자·배경 그림을 다시 만든다. px: 픽셀 크기에 쓸 배율 (앱 배율 x Windows 화면 배율)."""
+        self.height_px = max(34, round(46 * (px or scale)))
         h = self.height_px
         self.delete("all")
         self._items = []
