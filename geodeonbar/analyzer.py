@@ -66,6 +66,7 @@ class ScreenAnalyzer:
         # 팩 이름은 한 번 읽으면 그 맵이 끝날 때까지 다시 읽지 않는다: (pack_id, 팩 이름, 층)
         self._lock: Optional[tuple] = None
         self._label_seen = False
+        self.hint_pack_id: Optional[str] = None  # 지금 층의 팩 (추적기가 알려 준다). 획득 팝업 그림 비교의 후보를 이 팩으로 좁힌다
 
     def _recognize(self, frame: Image.Image, rect: Rect, name: str, boost: bool = False) -> str:
         crop = frame.crop(tuple(rect))
@@ -367,7 +368,8 @@ class ScreenAnalyzer:
             gift = self._read_acquired_name(frame, rois.acquire_name)
             if gift is None:
                 # 이름 글자를 못 읽어도 아이콘 그림이 거의 같으면 그 기프트로 본다 (E.G.O 합성 화면 등)
-                gift = self.repo.match_gift_by_icon(frame.crop(tuple(rois.acquire_icon)))
+                # 지금 층의 팩에서 나오는 기프트만, 그리고 2등과 확실히 구분될 때만 (일반 기프트를 팩 기프트로 착각하지 않게)
+                gift = self.repo.match_gift_by_icon(frame.crop(tuple(rois.acquire_icon)), pack_hint=self.hint_pack_id, margin=0.02)
                 if gift is not None:
                     self.trace["acquire_icon"] = gift.name
             if gift is not None:

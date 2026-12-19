@@ -352,6 +352,7 @@ class Worker(threading.Thread):
                             log.exception("인격 이름 읽기 실패")
                     if self.auto_schema:
                         self._watch_schema(frame.image, tracker.state.floor, analyzer)
+                    analyzer.hint_pack_id = tracker.state.pack_id
                     result = analyzer.analyze_frame(frame.image)
                     if result.hot:
                         self._hot_until = time.time() + HOT_SECONDS
