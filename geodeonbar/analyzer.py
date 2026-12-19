@@ -38,6 +38,48 @@ class DetectionResult:
     icons: dict = field(default_factory=dict)  # 일반 기프트 id -> 화면에서 잘라 낸 그림 (처음 볼 때 한 번 저장)
     # 테마팩 선택 화면이면 (층, [(카드 Rect, 읽은 팩 id 또는 None), ...])
     pack_select: Optional[tuple] = None
+    difficulty: Optional[str] = None  # 테마팩 선택 화면 상단 표시에서 읽은 난이도: "hard" / "normal" (못 읽으면 None)
+
+
+def _hue_median(img: Image.Image) -> Optional[float]:
+    """선명하고 밝은 픽셀들의 색상(0~360) 중앙값. 그런 픽셀이 너무 적으면 None."""
+    a = np.asarray(img.convert("RGB"), dtype=np.float32).reshape(-1, 3)
+    mx, mn = a.max(axis=1), a.min(axis=1)
+    sel = a[(mx > 90) & (mx - mn > 60)]
+    if len(sel) < 60:
+        return None
+    r, g, b = sel[:, 0], sel[:, 1], sel[:, 2]
+    mxs, d = sel.max(axis=1), (sel.max(axis=1) - sel.min(axis=1))
+    h = np.where(mxs == r, ((g - b) / d) % 6, np.where(mxs == g, (b - r) / d + 2, (r - g) / d + 4)) * 60.0
+    return float(np.median(h))
+
+
+def read_difficulty(frame: Image.Image) -> Optional[str]:
+    """테마팩 선택 화면 위쪽의 난이도 표시로 판단한다: HARD 는 제목이 금색 + 아래 막대가 주황, NORMAL 은 제목이 파랑 + 막대가 노랑.
+    제목 글자색(크고 또렷함)을 먼저 보고, 애매하면 그 아래 막대 색을 본다. 못 정하면 None."""
+    from .layout import pack_select_title
+
+    rect = pack_select_title(frame.width, frame.height)
+    h = _hue_median(frame.crop(tuple(rect)))
+    if h is not None:
+        if 170 <= h <= 270:
+            return "normal"
+        if 25 <= h <= 75:
+            hard = True
+        else:
+            hard = None
+    else:
+        hard = None
+    # 제목 아래 막대 ('H A R D' 주황 / 'N O R M A L' 노랑)
+    H, cx = float(frame.height), frame.width / 2.0
+    bar = frame.crop((round(cx - 0.155 * H), round(0.214 * H), round(cx + 0.155 * H), round(0.236 * H)))
+    hb = _hue_median(bar)
+    if hb is not None:
+        if hb <= 31:
+            return "hard"
+        if 40 <= hb <= 70:
+            return "normal"
+    return "hard" if hard else None
 
 
 def enhance_for_ocr(src: Image.Image) -> Image.Image:
@@ -299,6 +341,7 @@ class ScreenAnalyzer:
             return None  # '선택' 글자만 있고 팩 이름이 하나도 안 읽히면 다른 화면
         return DetectionResult(
             pack_select=(floor, entries),
+            difficulty=read_difficulty(frame),
             summary=f"{floor if floor is not None else '?'}층 테마팩 선택 ({known}개 인식)",
         )
 

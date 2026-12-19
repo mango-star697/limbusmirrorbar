@@ -396,6 +396,7 @@ class App:
         """새 판 시작: 지금까지의 기록은 지난 판으로 넘기고 인식 상태를 초기화한다."""
         self.routes.archive()
         self._refresh_routes(keep=False)
+        self._run_difficulty = None
         self.worker.command("reset")
 
     def _build_tools_tab(self, t) -> None:
@@ -550,6 +551,7 @@ class App:
         if not self.settings.auto_new_run:
             self.routes.archive()  # 기록 보관은 항상 한다
             self._refresh_routes(keep=False)
+            self._run_difficulty = None
             return
         self._new_run()
         self.info_var.set(f"{why} 새 판을 자동으로 시작했어요")
@@ -665,7 +667,9 @@ class App:
             if alive:
                 win.apply_read(rows)
             return
-        hard = n == 4
+        # 하드/노멀은 테마팩 선택 화면 위쪽의 HARD / NORMAL 표시로 판단한다 (아직 못 봤으면 고난 카드 수: 하드 4장, 노멀 3장)
+        diff = getattr(self, "_run_difficulty", None)
+        hard = (diff == "hard") if diff else n == 4
         label = ("하드" if hard else "노멀")
 
         def say(short: str, long: str) -> None:
@@ -999,6 +1003,8 @@ class App:
                     win.refresh()
                 if msg.text in ("acquire", "startpick"):
                     self._synth_follow(ids)
+        elif msg.kind == "difficulty":
+            self._run_difficulty = msg.payload if msg.payload in ("hard", "normal") else None
         elif msg.kind == "pack_select":
             self._on_pack_select(msg.payload, msg.geometry)
         elif msg.kind == "run_event":

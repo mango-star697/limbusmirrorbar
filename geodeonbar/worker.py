@@ -169,6 +169,8 @@ class Worker(threading.Thread):
             if floor is None and tracker.state.floor is not None:
                 floor = min(tracker.state.floor + 1, 15)  # 방금 맵의 다음 층을 고르는 중
             self._sel_shown, self._sel_absent = True, 0
+            if result.difficulty:  # 화면 위쪽 HARD / NORMAL 표시 (고난 하드·노멀 판단에 쓴다)
+                self.out_q.put(Msg("difficulty", payload=result.difficulty))
             self.out_q.put(Msg("pack_select", payload=(floor, entries), geometry=geometry))
         elif self._sel_shown:
             self._sel_absent += 1
