@@ -87,7 +87,7 @@ w3.close()
 w4 = SynthWindow(root, 1.0, glass=True)  # 유리 효과: 목록 · 글 영역 · 검색칸이 불투명 compat 색을 쓰지 않는다
 root.update()
 assert w4.glass.get() and w4.lb.sfx == "_rgba"
-assert str(w4.lb.cget("bg")) == "#040608" and str(w4.txt.cget("bg")) == synthui.READ_PANEL and str(w4.entry.cget("bg")) == "#080d11"
+assert str(w4.lb.cget("bg")) == "#040608" and str(w4.txt.cget("bg")) == "#171b20" and str(w4.entry.cget("bg")) == "#080d11"
 w4._toggle_glass()
 assert str(w4.txt.cget("bg")) != "#040608" and w4.lb.sfx == "_compat"
 w4.close()
