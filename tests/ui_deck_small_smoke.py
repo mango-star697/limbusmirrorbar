@@ -2,7 +2,8 @@
 (xvfb-run -a -s "-screen 0 1366x768x24" python tests/ui_deck_small_smoke.py)"""
 import pathlib, sys, tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "tests"))
+from test_formation import C3
 from geodeonbar import ui
 from geodeonbar.repository import PackRepository
 from geodeonbar.settings import Settings
@@ -30,6 +31,10 @@ def check(scale):
     app.open_decks(); app.root.update(); app.root.update_idletasks()
     dw = app._deck_win
     assert app.root.winfo_height() <= sh - 40, (scale, app.root.winfo_height(), sh)
+    if not dw.deck:
+        dw._new()
+    dw.store.set_formation(dw.store.selected, C3)  # 편성 코드가 저장돼야 '편성 코드 복사' 버튼이 나온다
+    dw._form_open = True; dw.refresh(); dw._rscroll.sync(); dw._fit_window(); app.root.update()
     rs = dw._rscroll
     cv = rs.cv
 
@@ -47,7 +52,7 @@ def check(scale):
         raise AssertionError(text)
 
     # 휠로 내리면 두 버튼이 차례로 보이고, 누르면 실제로 동작한다 (복사하면 안내 글이 바뀐다)
-    for text in ("코드 복사", "편성 코드 복사"):
+    for text in ("덱 공유 코드 복사", "편성 코드 복사"):
         btn = find(text)
         for _ in range(300):
             if visible(btn):

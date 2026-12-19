@@ -194,6 +194,15 @@ class LimButton(tk.Button):
         self._size = (w, h)
         self._render()
 
+    def set_accent(self, accent: bool) -> None:
+        """주 버튼(황금 글자 + 밝은 테두리) ↔ 보조 버튼 전환."""
+        if self._primary or accent == self._accent:
+            return
+        self._accent = accent
+        fg = GOLD if accent else TEXT
+        tk.Button.configure(self, fg=fg, activeforeground=fg)
+        self._render()
+
     def _variant(self) -> str:
         return "primary" if self._primary else ("accent" if self._accent else "normal")
 

@@ -12,7 +12,7 @@ from .decks import DeckError, DeckStore
 from .sharecode import PackList, PackRef, ShareCodeError
 from .widgets import fit_wrap
 from . import screenfit
-from .theme import VScroll, SlotButton, BG, EDGE, GOLD, HOVER, MUTED, PANEL, PANEL2, RED, TAN, TEXT, LimButton, section
+from .theme import VScroll, SlotButton, BG, EDGE, GOLD, HOVER, MUTED, PANEL, PANEL2, RED, TAN, TEXT, LimButton, section, LINE
 
 
 def floors_text(floors: List[int]) -> str:
@@ -295,14 +295,16 @@ class DeckWindow:
             highlightthickness=1, highlightbackground=TAN, highlightcolor=GOLD,
         )
         self.name_entry.grid(row=1, column=0, sticky="ew", ipady=4)
+        self.reco_btn = LimButton(right, "", self._toggle_reco)  # 덱 이름 바로 아래: 코드 작업이 한곳에 모인다
+        self.reco_btn.grid(row=2, column=0, sticky="ew", pady=(6, 0))
         self.name_entry.bind("<Return>", lambda _e: self._commit_name())
         self.name_entry.bind("<FocusOut>", lambda _e: self._commit_name())
 
-        section(right, "1~4층 (순서가 중요해요)", row=2, columnspan=1)
+        section(right, "1~4층 (순서가 중요해요)", row=3, columnspan=1)
         self.slot_btns: List[SlotButton] = []
         self.clear_btns: List[LimButton] = []
         sf = ttk.Frame(right)
-        sf.grid(row=3, column=0, sticky="ew")
+        sf.grid(row=4, column=0, sticky="ew")
         sf.columnconfigure(0, weight=1)
         for i in range(D.ORDERED):
             b = SlotButton(sf, lambda i=i: self._pick_slot(i), icon_w=self.icons.size)  # 층 번호 · 팩 이름 · ▾ 가 한 버튼 안에 (어디를 눌러도 팩 고르기)
@@ -312,48 +314,58 @@ class DeckWindow:
             self.slot_btns.append(b)
             self.clear_btns.append(c)
 
-        section(right, "5~10층 (순서 없음)", row=4, columnspan=1)
+        section(right, "5~10층 (순서 없음)", row=5, columnspan=1)
         self.mid_var = tk.StringVar()
-        fit_wrap(ttk.Label(right, textvariable=self.mid_var, justify="left")).grid(row=5, column=0, sticky="ew")
+        fit_wrap(ttk.Label(right, textvariable=self.mid_var, justify="left")).grid(row=6, column=0, sticky="ew")
         self.mid_btn = LimButton(right, "5~10층 팩 고르기", self._pick_mid)
-        self.mid_btn.grid(row=6, column=0, sticky="ew", pady=(6, 0))
+        self.mid_btn.grid(row=7, column=0, sticky="ew", pady=(6, 0))
 
-        section(right, "11층 이후 (순서 없음)", row=7, columnspan=1)
+        section(right, "11층 이후 (순서 없음)", row=8, columnspan=1)
         self.late_var = tk.StringVar()
-        fit_wrap(ttk.Label(right, textvariable=self.late_var, justify="left")).grid(row=8, column=0, sticky="ew")
+        fit_wrap(ttk.Label(right, textvariable=self.late_var, justify="left")).grid(row=9, column=0, sticky="ew")
         self.late_btn = LimButton(right, "11층 이후 팩 고르기", self._pick_late)
-        self.late_btn.grid(row=9, column=0, sticky="ew", pady=(6, 0))
+        self.late_btn.grid(row=10, column=0, sticky="ew", pady=(6, 0))
 
-        section(right, "관측한 E.G.O 기프트", row=10, columnspan=1)
+        section(right, "관측한 E.G.O 기프트", row=11, columnspan=1)
         self.obs_var = tk.StringVar()
-        fit_wrap(ttk.Label(right, textvariable=self.obs_var, justify="left")).grid(row=11, column=0, sticky="ew")
+        fit_wrap(ttk.Label(right, textvariable=self.obs_var, justify="left")).grid(row=12, column=0, sticky="ew")
         self.obs_btn = LimButton(right, "관측 기프트 비우기", self._clear_observed)
-        self.obs_btn.grid(row=12, column=0, sticky="ew", pady=(6, 0))
+        self.obs_btn.grid(row=13, column=0, sticky="ew", pady=(6, 0))
 
-        section(right, "공유 코드", row=13, columnspan=1)
+        section(right, "거던바 덱 공유 코드", row=14, columnspan=1)
         cf = ttk.Frame(right)
-        cf.grid(row=14, column=0, sticky="ew")
+        cf.grid(row=15, column=0, sticky="ew")
         cf.columnconfigure(0, weight=1, uniform="c")
         cf.columnconfigure(1, weight=1, uniform="c")
-        LimButton(cf, "코드 복사", self._copy, accent=True).grid(row=0, column=0, sticky="ew", padx=(0, 3))
-        LimButton(cf, "코드 붙여넣기", self._paste, accent=True).grid(row=0, column=1, sticky="ew", padx=(3, 0))
+        LimButton(cf, "덱 공유 코드 복사", self._copy).grid(row=0, column=0, sticky="ew", padx=(0, 3))
+        LimButton(cf, "덱 공유 코드 붙여넣기", self._paste).grid(row=0, column=1, sticky="ew", padx=(3, 0))
 
-        self.reco_btn = LimButton(right, "", self._toggle_reco)
-        self.reco_btn.grid(row=15, column=0, sticky="ew", pady=(8, 0))
-
-        section(right, "인격 구성 (게임 편성 코드)", row=16, columnspan=1)
+        # ---- 게임 인격 편성 코드: 비어 있으면 붙여넣기가 주 버튼, 저장되면 복사가 주 버튼 ----
+        hf = ttk.Frame(right)
+        hf.grid(row=16, column=0, sticky="ew", pady=(14, 4))
+        ttk.Label(hf, text="게임 인격 편성 코드", style="Section.TLabel").pack(side="left")
+        self.form_clear = LimButton(hf, "비우기", self._form_clear)  # 오른쪽 위에 작게
+        self.form_clear.configure(padx=7, pady=1)
+        self.form_clear.pack(side="right")
+        tk.Frame(hf, bg=LINE, height=1).pack(side="left", fill="x", expand=True, padx=8, pady=(2, 0))
         self.form_var = tk.StringVar()
-        fit_wrap(ttk.Label(right, textvariable=self.form_var, justify="left")).grid(row=17, column=0, sticky="ew")
+        self.form_note = fit_wrap(ttk.Label(right, textvariable=self.form_var, justify="left"))
+        self.form_note.grid(row=17, column=0, sticky="ew")
+        self.form_toggle = ttk.Label(right, text="", style="Section.TLabel", cursor="hand2")  # 인격 N개 · 구성 보기 ▾
+        self.form_toggle.bind("<Button-1>", lambda _e: self._form_toggle())
+        self.form_toggle.grid(row=18, column=0, sticky="w")
+        self.form_list_var = tk.StringVar()
+        self.form_list = fit_wrap(ttk.Label(right, textvariable=self.form_list_var, justify="left", style="Muted.TLabel"))
+        self.form_list.grid(row=19, column=0, sticky="ew", pady=(2, 0))
+        self._form_open = False
+        self._form_idx: Optional[int] = None
         ff = ttk.Frame(right)
-        ff.grid(row=18, column=0, sticky="ew", pady=(6, 0))
-        for c in range(3):
-            ff.columnconfigure(c, weight=1, uniform="f")
+        ff.grid(row=20, column=0, sticky="ew", pady=(6, 0))
+        ff.columnconfigure(0, weight=1, uniform="f")
+        ff.columnconfigure(1, weight=1, uniform="f")
         self.form_copy = LimButton(ff, "편성 코드 복사", self._form_copy, accent=True)
-        self.form_copy.grid(row=0, column=0, sticky="ew", padx=(0, 3))
         self.form_paste = LimButton(ff, "편성 코드 붙여넣기", self._form_paste, accent=True)
-        self.form_paste.grid(row=0, column=1, sticky="ew", padx=3)
-        self.form_clear = LimButton(ff, "비우기", self._form_clear)
-        self.form_clear.grid(row=0, column=2, sticky="ew", padx=(3, 0))
+        self._form_btns = ff
 
         self.msg_var = tk.StringVar()
         self.msg_label = fit_wrap(ttk.Label(root, textvariable=self.msg_var, style="Muted.TLabel", justify="left"))
@@ -493,16 +505,63 @@ class DeckWindow:
         obs = [self._gift_name(g) for g in (d.observed if d else [])]
         self.obs_var.set(", ".join(obs) if obs else ("관측 화면에서 고르면 자동으로 여기에 붙어요" if editing else ""))
         self.obs_btn.configure(state="normal" if obs else "disabled", fg=TEXT if obs else MUTED)
-        names = self.store.formation_names(self.store.selected) if editing else []
-        if names:
-            self.form_var.set("\n".join(", ".join(n or "-" for n in names[k:k + 6]) for k in (0, 6)))
-        else:
-            self.form_var.set("게임 편성 화면에서 복사한 코드를 붙여넣으면 인격 구성을 보관하고, 다시 복사할 수 있어요" if editing else "")
-        has = bool(names)
-        self.form_copy.configure(state="normal" if has else "disabled", fg=TEXT if has else MUTED)
-        self.form_clear.configure(state="normal" if has else "disabled", fg=TEXT if has else MUTED)
-        self.form_paste.configure(state="normal" if editing else "disabled", fg=TEXT if editing else MUTED)
+        self._refresh_formation(editing)
         self.win.update_idletasks()
+
+    def _refresh_formation(self, editing: bool) -> None:
+        d = self.deck
+        saved = bool(editing and d and d.formation)
+        names = [n for n in (self.store.formation_names(self.store.selected) if saved else []) if n]
+        if self._form_idx != self.store.selected:
+            self._form_idx, self._form_open = self.store.selected, False
+        for wdg in (self.form_copy, self.form_paste):
+            wdg.grid_forget()
+        if not editing:
+            self.form_var.set("")
+        elif not saved:
+            self.form_var.set("아직 저장된 편성 코드가 없어요.\n게임에서 복사한 코드를 이 덱에 보관할 수 있어요.")
+        else:
+            self.form_var.set("" if names else "편성 코드 저장됨")
+        if self.form_var.get():
+            self.form_note.grid()
+        else:
+            self.form_note.grid_remove()
+        if names:
+            self.form_toggle.configure(text=f"인격 {len(names)}개 · " + ("접기 ▴" if self._form_open else "구성 보기 ▾"))
+            self.form_toggle.grid()
+        else:
+            self.form_toggle.grid_remove()
+        if names and self._form_open:
+            self.form_list_var.set("\n".join(", ".join(names[k:k + 6]) for k in range(0, len(names), 6)))
+            self.form_list.grid()
+        else:
+            self.form_list_var.set("")
+            self.form_list.grid_remove()
+        if saved:
+            self.form_copy.grid(row=0, column=0, sticky="ew", padx=(0, 3))
+            self.form_paste.grid(row=0, column=1, sticky="ew", padx=(3, 0))
+        else:
+            self.form_paste.grid(row=0, column=0, columnspan=2, sticky="ew")
+        self._style_form_paste(saved)
+        self.form_clear.configure(state="normal" if saved else "disabled", fg=TEXT if saved else MUTED)
+        self.form_copy.configure(state="normal" if saved else "disabled")
+        self.form_paste.configure(state="normal" if editing else "disabled")
+        if not editing:
+            self._form_btns.grid_remove()
+        else:
+            self._form_btns.grid()
+
+    def _style_form_paste(self, saved: bool) -> None:
+        """저장 전에는 붙여넣기가 주 버튼(accent), 저장 후에는 복사가 주 버튼이고 붙여넣기는 '새 코드 붙여넣기' 보조 버튼."""
+        self.form_paste.configure(text="새 코드 붙여넣기" if saved else "편성 코드 붙여넣기")
+        self.form_paste.set_accent(not saved)
+        self.form_copy.set_accent(saved)
+
+    def _form_toggle(self) -> None:
+        self._form_open = not self._form_open
+        self.refresh()
+        self._rscroll.sync()
+        self._fit_window()
 
     def _gift_name(self, gift_id: str) -> str:
         g = self.repo.get_gift(gift_id)
