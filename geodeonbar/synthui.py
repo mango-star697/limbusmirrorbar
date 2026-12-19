@@ -305,6 +305,7 @@ class SynthWindow:
         self._sliding = False
         self._manual = False  # 사용자가 직접 검색칸에 쳤으면 자동 검색을 멈춘다 (칸을 비우면 다시 켜진다)
         self._auto_set = False
+        self._q_job = None
 
         self.lb = GlassList(cv, (FONT, self.fs + 1), row_h=round(38 * s))  # 목록 이름은 행 높이 안에서 한 단계 키운다
         self.w_lb = cv.create_window(0, 0, window=self.lb, anchor="nw")
@@ -344,9 +345,25 @@ class SynthWindow:
         self.entry.focus_set()
 
     def _q_changed(self, *_a) -> None:
-        if not self._auto_set:  # 사람이 친 글자
-            self._manual = bool(self.q.get().strip())
-        self.refresh()
+        if self._auto_set:  # 게임에서 먹은 기프트로 자동 검색: 바로 갱신
+            self.refresh()
+            return
+        self._manual = bool(self.q.get().strip())  # 사람이 친 글자
+        # 한글은 글자를 조합하는 동안에도 값이 계속 바뀐다. 그때마다 목록·본문을 다시 만들면 입력이 끊겨 보이므로 잠깐 모아서 갱신한다
+        if self._q_job is not None:
+            try:
+                self.win.after_cancel(self._q_job)
+            except tk.TclError:
+                pass
+        try:
+            self._q_job = self.win.after(120, self._q_refresh)
+        except tk.TclError:
+            self._q_job = None
+
+    def _q_refresh(self) -> None:
+        self._q_job = None
+        if self.alive():
+            self.refresh()
 
     def follow(self, name: str) -> bool:
         """게임에서 먹은 기프트 이름으로 자동 검색한다. 사용자가 직접 검색 중이면 건드리지 않는다."""

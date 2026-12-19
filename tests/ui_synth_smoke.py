@@ -15,12 +15,24 @@ assert w.lb.size() > 50
 w.alpha.set(0.95)
 w._apply()
 assert got and got[-1] == (0.95, True), got
-w.q.set("진혼")
-root.update()
+# 한글 조합처럼 값이 연달아 바뀌어도 목록은 다 모인 뒤 한 번만 다시 만든다
+calls = []
+_orig = w.refresh
+w.refresh = lambda: (calls.append(1), _orig())[1]
+for part in ("ㅈ", "지", "진", "진ㅎ", "진혼"):
+    w.q.set(part); root.update()
+assert not calls, "글자를 칠 때마다 바로 갱신하면 입력이 끊긴다"
+import time
+end = time.time() + 0.5
+while time.time() < end:
+    root.update(); time.sleep(0.01)
+assert len(calls) == 1, calls
+w.refresh = _orig
 assert w.lb.size() >= 1 and "진혼" in w.lb.get(0)
 txt = w.txt.get("1.0", "end")
 assert "조합식" in txt and "재에서 재로" in txt and "화상 횟수 6" in txt, txt
 w.q.set("zzzz없음")
+w._q_refresh()
 root.update()
 assert "없어요" in w.txt.get("1.0", "end")
 w.q.set("")
