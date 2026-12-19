@@ -29,7 +29,8 @@ class TabBar(tk.Frame):
                           highlightthickness=0, bg=BG, activebackground=BG, activeforeground=GOLD,
                           cursor="hand2", padx=8, pady=8)
             b.pack(fill="x")
-            ln = tk.Label(col, bg=BG, bd=0, highlightthickness=0, height=0)
+            # width=1: 밑줄 그림 너비가 라벨의 '요청 너비'가 되면, 글자 크기를 줄여도 한 번 늘어난 탭 줄(창 너비)이 줄어들지 않는다
+            ln = tk.Label(col, bg=BG, bd=0, highlightthickness=0, width=1, height=2)
             ln.pack(fill="x")
             ln.configure(image=self._line_img(1, False))
             ln.bind("<Configure>", lambda e, k=key: self._resize_line(k, e.width))

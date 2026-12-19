@@ -243,9 +243,14 @@ class PackRepository:
 
     def match_gift_from_ocr(self, ocr_text: str, general: bool = False) -> Optional[Gift]:
         """글자로 기프트를 찾는다. general=True 면 테마팩 고유 기프트를 먼저, 없으면 일반 기프트에서 찾는다."""
+        return self.match_gift_from_ocr_detail(ocr_text, general)[0]
+
+    def match_gift_from_ocr_detail(self, ocr_text: str, general: bool = False):
+        """(기프트, 근거) 를 돌려준다. 근거: "exact"(글자에 이름이 통째로 들어 있음) / "fuzzy"(비슷한 글자) / "" (못 찾음).
+        두 글자짜리 짧은 이름은 한 줄이 그 이름과 똑같을 때만 통째로 친다 (다른 글자 속에 우연히 들어 있는 경우를 막는다)."""
         norm_full = normalize(ocr_text)
         if len(norm_full) < 2:
-            return None
+            return None, ""
         lines = [n for n in (normalize(l) for l in ocr_text.splitlines()) if len(n) >= 2]
 
         for pool, is_general in ((self._gift_cands, False), (self._general_cands if general else [], True)):
@@ -256,10 +261,10 @@ class PackRepository:
             whole_len = 0
             for gift, cands in pool:
                 for cand in cands:
-                    if cand in norm_full and (not is_general or len(cand) >= 3 or cand in lines) and len(cand) > whole_len:
+                    if cand in norm_full and (len(cand) >= 3 or cand in lines) and len(cand) > whole_len:
                         whole, whole_len = gift, len(cand)
             if whole is not None:
-                return whole
+                return whole, "exact"
             for gift, cands in pool:
                 for cand in cands:
                     allowed = _max_allowed(cand)
@@ -271,8 +276,8 @@ class PackRepository:
                             best_score = dist
                             best = gift
             if best is not None:
-                return best
-        return None
+                return best, "fuzzy"
+        return None, ""
 
     def group_gifts(self, pack_name: str) -> List[Gift]:
         """그 팩에서 나오는 일반 기프트 (그룹 + 키워드 기프트). 아무것도 모르는 팩이면 일반 기프트 전부."""

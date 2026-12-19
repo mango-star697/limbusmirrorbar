@@ -58,3 +58,68 @@ def save_diagnostics(frame: Image.Image, result: DetectionResult, trace: Dict[st
     draw_rois(frame).save(out_dir / f"{stamp}_rois.png")
     (out_dir / f"{stamp}_ocr.txt").write_text(format_report(result, trace, frame.size), encoding="utf-8")
     return out_dir / f"{stamp}_ocr.txt"
+
+
+def draw_acquire_evidence(frame: Image.Image, ev: dict) -> Image.Image:
+    """획득을 확정한 프레임에 이름·아이콘을 읽은 영역을 사각형으로 그리고, 아래에 판정 근거를 글로 붙인다."""
+    from PIL import ImageFont
+
+    img = frame.convert("RGB").copy()
+    d = ImageDraw.Draw(img)
+    colors = {"header": (0, 220, 255), "name": (255, 60, 60), "icon": (80, 255, 80)}
+    labels = {"header": "화면 판정", "name": "이름", "icon": "아이콘"}
+    for key, rc in (ev.get("rects") or {}).items():
+        d.rectangle(tuple(rc), outline=colors.get(key, (255, 255, 0)), width=3)
+        d.text((rc[0] + 4, rc[1] + 3), labels.get(key, key), fill=colors.get(key, (255, 255, 0)), font=_font(18))
+    lines = caption_lines(ev)
+    f = _font(20)
+    pad, lh = 10, 28
+    band = Image.new("RGB", (img.width, pad * 2 + lh * len(lines)), (18, 18, 18))
+    bd = ImageDraw.Draw(band)
+    for i, t in enumerate(lines):
+        bd.text((pad, pad + i * lh), t, fill=(235, 220, 160), font=f)
+    out = Image.new("RGB", (img.width, img.height + band.height))
+    out.paste(img, (0, 0))
+    out.paste(band, (0, img.height))
+    return out
+
+
+def _font(size: int):
+    from PIL import ImageFont
+
+    for name in ("malgun.ttf", "C:/Windows/Fonts/malgun.ttf", "NanumGothic.ttf", "/usr/share/fonts/truetype/nanum/NanumGothic.ttf",
+                 "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"):
+        try:
+            return ImageFont.truetype(name, size)
+        except Exception:  # noqa: BLE001
+            continue
+    return ImageFont.load_default()
+
+
+def caption_lines(ev: dict) -> list:
+    kind = {"exact": "이름이 통째로 읽힘", "fuzzy": "비슷한 글자(두 번 연속 확인)", "icon": "그림 비교(두 번 연속 확인)"}.get(ev.get("kind", ""), ev.get("kind", ""))
+    return [
+        f"① 판정 화면: {ev.get('screen', '?')}  (머리글 읽은 글자: {ev.get('header_text', '')!r})",
+        f"② 읽은 이름 원문: {ev.get('raw', '')!r}  ->  기프트: {ev.get('gift', '?')}",
+        f"③ 확정 방법: {ev.get('method', '?')} / {kind}",
+        f"④ 당시 인식 중인 층·팩: {ev.get('floor', '?')}층 · {ev.get('pack', '(모름)')}  (이번 판 팩: {ev.get('packs_seen', '')})",
+        f"   그 기프트의 소속: {ev.get('belongs', '')}",
+    ]
+
+
+def save_acquire_evidence(frame: Image.Image, ev: dict, out_dir: Path, keep: int = 80) -> Path:
+    """획득 확정 근거를 out_dir/acquire/ 에 PNG 와 글로 남긴다 (오래된 것은 keep 개만 남기고 지운다)."""
+    d = Path(out_dir) / "acquire"
+    d.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("acq_%Y%m%d_%H%M%S") + f"_{int((time.time() % 1) * 1000):03d}"
+    png = d / f"{stamp}.png"
+    draw_acquire_evidence(frame, ev).save(png)
+    (d / f"{stamp}.txt").write_text("\n".join(caption_lines(ev)), encoding="utf-8")
+    olds = sorted(d.glob("acq_*.png"))
+    for old in olds[:-keep]:
+        for f in (old, old.with_suffix(".txt")):
+            try:
+                f.unlink()
+            except OSError:
+                pass
+    return png

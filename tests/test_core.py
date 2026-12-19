@@ -586,7 +586,10 @@ class AcquireIconFallbackTest(unittest.TestCase):
                 return "E.G.O 기프트를 획득했습니다." if img.height > 100 else ""  # 이름 배지는 읽지 못함
 
         an = ScreenAnalyzer(self.repo, Ocr())
-        an.hint_pack_ids = frozenset(p.pack_id for p in self.repo.packs)  # 이번 판에서 고른 팩들 (여기서는 전부)
+        pk = next(p for p in self.repo.packs if any(g.name == "뜨거운 육즙 다리살" for g in p.gifts))
+        an.hint_pack_ids = frozenset({pk.pack_id}); an.hint_pack_id = pk.pack_id  # 지금 진행 중인 팩
+        r = an.analyze_frame(self.frame)
+        self.assertFalse(r.newly_acquired)  # 그림만으로는 한 프레임에 확정하지 않는다 (연속 두 번 같아야 함)
         r = an.analyze_frame(self.frame)
         names = {g.name for p in self.repo.packs for g in p.gifts if g.id in r.newly_acquired}
         self.assertEqual(names, {"뜨거운 육즙 다리살"})
@@ -598,6 +601,30 @@ class AcquireIconFallbackTest(unittest.TestCase):
 
         r = ScreenAnalyzer(self.repo, Ocr()).analyze_frame(self.frame)  # 고른 팩을 모르면 그림 비교로 팩 기프트를 만들지 않는다
         self.assertFalse(r.newly_acquired)
+
+    def test_icon_not_used_while_pack_changing(self):
+        class Ocr:
+            def recognize(self, img):
+                return "E.G.O 기프트를 획득했습니다." if img.height > 100 else ""
+
+        an = ScreenAnalyzer(self.repo, Ocr())
+        an.hint_pack_ids = frozenset(p.pack_id for p in self.repo.packs)  # 팩을 골랐어도 지금 진행 팩을 모르면(바뀌는 중) 그림으로 확정 안 함
+        for _ in range(3):
+            self.assertFalse(an.analyze_frame(self.frame).newly_acquired)
+        self.assertTrue(an.popup_seen)
+
+    def test_icon_not_used_for_other_pack_gift(self):
+        class Ocr:
+            def recognize(self, img):
+                return "E.G.O 기프트를 획득했습니다." if img.height > 100 else ""
+
+        an = ScreenAnalyzer(self.repo, Ocr())
+        other = next(p for p in self.repo.packs if not any(g.name == "뜨거운 육즙 다리살" for g in p.gifts))
+        an.hint_pack_ids = frozenset({other.pack_id}); an.hint_pack_id = other.pack_id  # 다른 팩을 진행 중이면 그 팩 기프트만 후보
+        for _ in range(3):
+            r = an.analyze_frame(self.frame)
+            names = {g.name for p in self.repo.packs for g in p.gifts if g.id in r.newly_acquired}
+            self.assertNotIn("뜨거운 육즙 다리살", names)
 
     def test_icon_not_used_without_acquire_header(self):
         class Ocr:

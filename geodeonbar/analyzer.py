@@ -4,6 +4,8 @@ OCR 엔진은 `recognize(PIL.Image) -> str` 만 구현하면 교체할 수 있�
 """
 from __future__ import annotations
 
+import time
+
 import re
 from dataclasses import dataclass, field
 from typing import List, Dict, Optional, Protocol, Set
@@ -38,6 +40,7 @@ class DetectionResult:
     icons: dict = field(default_factory=dict)  # 일반 기프트 id -> 화면에서 잘라 낸 그림 (처음 볼 때 한 번 저장)
     # 테마팩 선택 화면이면 (층, [(카드 Rect, 읽은 팩 id 또는 None), ...])
     pack_select: Optional[tuple] = None
+    acquire_evidence: Optional[dict] = None  # 획득을 확정한 프레임의 근거 (어떤 화면 / 읽은 글자 / 방법 / 읽은 영역) -> 진단 그림으로 남긴다
     difficulty: Optional[str] = None  # 테마팩 선택 화면 상단 표시에서 읽은 난이도: "hard" / "normal" (못 읽으면 None)
 
 
@@ -110,6 +113,8 @@ class ScreenAnalyzer:
         self._label_seen = False
         self.hint_pack_ids: frozenset = frozenset()  # 이번 판에서 고른 팩들 (보유 목록에는 이 팩들의 고유 기프트만 있을 수 있다)
         self.hint_pack_id: Optional[str] = None  # 지금 층의 팩 (추적기가 알려 준다). 획득 팝업 그림 비교의 후보를 이 팩으로 좁힌다
+        self.popup_seen = False
+        self._acq_pending = None  # 근거가 약한 획득을 한 번 본 기록 (gift_id, 시각)
 
     def _recognize(self, frame: Image.Image, rect: Rect, name: str, boost: bool = False) -> str:
         crop = frame.crop(tuple(rect))
@@ -219,29 +224,86 @@ class ScreenAnalyzer:
 
     def _read_acquired_name(self, frame: Image.Image, rect: Rect):
         """기프트 이름 배지는 배경색(초록, 보라 …)이 제각각이라 한 가지 방식으로는 못 읽을 때가 있다.
-        원본 -> 밝기 보정 -> 흑백 확대 -> 흑백 반전 순서로 바꿔 가며 이름이 맞을 때까지 시도한다."""
+        원본 -> 밝기 보정 -> 흑백 확대 -> 흑백 반전 순서로 바꿔 가며 이름이 맞을 때까지 시도한다.
+        (기프트, 방법, 근거 "exact"/"fuzzy", 그때 읽은 원문) 을 돌려준다. 못 찾으면 (None, "", "", 처음 읽은 글자)."""
         first = self._recognize(frame, rect, "acquire_name")
-        gift = self.repo.match_gift_from_ocr(first, general=True)
+        gift, kind = self.repo.match_gift_from_ocr_detail(first, general=True)
         if gift is not None:
-            return gift
+            return gift, "OCR 원본", kind, first
         crop = frame.crop(tuple(rect))
         gray = ImageOps.autocontrast(crop.convert("L"), cutoff=2)
         big = gray.resize((gray.width * 3, gray.height * 3), Image.Resampling.LANCZOS)
         variants = [
-            ("acquire_name_boost", enhance_for_ocr(crop)),
-            ("acquire_name_gray", ImageOps.expand(big, border=20, fill=int(np.asarray(big)[0, 0]))),
-            ("acquire_name_inv", ImageOps.expand(ImageOps.invert(big), border=20, fill=255 - int(np.asarray(big)[0, 0]))),
+            ("acquire_name_boost", "OCR 밝기 보정", enhance_for_ocr(crop)),
+            ("acquire_name_gray", "OCR 흑백 확대", ImageOps.expand(big, border=20, fill=int(np.asarray(big)[0, 0]))),
+            ("acquire_name_inv", "OCR 흑백 반전", ImageOps.expand(ImageOps.invert(big), border=20, fill=255 - int(np.asarray(big)[0, 0]))),
         ]
-        for key, img in variants:
+        for key, label, img in variants:
             try:
                 text = self.ocr.recognize(img) or ""
             except Exception:  # noqa: BLE001
                 text = ""
             self.trace[key] = text
-            gift = self.repo.match_gift_from_ocr(text, general=True)
+            gift, kind = self.repo.match_gift_from_ocr_detail(text, general=True)
             if gift is not None:
-                return gift
-        return None
+                return gift, label, kind, text
+        return None, "", "", first
+
+    def _confirm_twice(self, gid: str) -> bool:
+        """근거가 약할 때: 같은 기프트가 연속으로 두 번 읽혀야 확정한다 (한 프레임만 스친 엉뚱한 글자·그림을 걸러 낸다)."""
+        now = time.time()
+        p = self._acq_pending
+        if p is not None and p[0] == gid and now - p[1] < 3.0:
+            self._acq_pending = None
+            return True
+        self._acq_pending = (gid, now)
+        return False
+
+    def _acquire_popup(self, frame: Image.Image, rois, head: str):
+        """획득 팝업에서 기프트를 확정한다. 확정하지 못하면(근거가 약하면) None = 보류.
+        - 이름이 통째로 읽히면(exact) 실제 기프트로 기록한다. 이번 판의 팩이 아닌 팩 고유 기프트면 연속 두 번 읽혀야 한다.
+        - 비슷한 글자(fuzzy)나 그림만으로 찾은 건 연속 두 번 같게 나와야 한다.
+        - 그림은 지금 진행 중인 팩의 기프트로만 좁히고, 팩이 바뀌는 중(진행 팩을 모를 때)에는 그림으로 확정하지 않는다."""
+        gift, method, kind, raw = self._read_acquired_name(frame, rois.acquire_name)
+        if gift is None:
+            # 이름 글자를 못 읽어도 아이콘 그림이 거의 같으면 그 기프트로 본다 (E.G.O 합성 화면 등)
+            cur = getattr(self, "hint_pack_id", None)
+            if cur:
+                g = self.repo.match_gift_by_icon(frame.crop(tuple(rois.acquire_icon)), pack_hint=cur, margin=0.02)
+                if g is not None:
+                    self.trace["acquire_icon"] = g.name
+                    if not self._confirm_twice(g.id):
+                        self.trace["acquire_hold"] = f"그림만으로 찾은 {g.name}: 한 번 더 같게 나와야 확정"
+                        return None
+                    gift, method, kind = g, "아이콘", "icon"
+            elif self.hint_pack_ids:
+                self.trace["acquire_hold"] = "진행 팩을 몰라서(팩이 바뀌는 중) 그림으로는 확정하지 않음"
+            if gift is None:
+                return None
+        else:
+            weak = kind != "exact"
+            if not self.repo.is_general(gift.id):
+                known = self.hint_pack_ids
+                if known and not (self.repo.gift_packs(gift.id) & set(known)):
+                    weak = True  # 이번 판에서 고른 적 없는 팩의 고유 기프트
+            if weak and not self._confirm_twice(gift.id):
+                self.trace["acquire_hold"] = f"{gift.name}: 근거가 약해 한 번 더 같게 나와야 확정 ({kind}, 원문 {raw.strip()!r})"
+                return None
+        evidence = {
+            "screen": "기프트 획득 팝업",
+            "gift": gift.name, "gift_id": gift.id,
+            "raw": raw.strip(), "method": method, "kind": kind,
+            "rects": {"header": tuple(rois.acquire_header), "name": tuple(rois.acquire_name), "icon": tuple(rois.acquire_icon)},
+            "header_text": head.strip(),
+        }
+        if self.repo.is_general(gift.id):  # 일반 기프트: 기록에만 적고 그림도 한 번 저장
+            icons = {}
+            if not self.repo.has_user_icon(gift.id):
+                icons[gift.id] = frame.crop(tuple(rois.acquire_icon))
+            return DetectionResult(route_gifts={gift.id}, icons=icons, gift_source="acquire", hot=True,
+                                   summary=f"획득 감지: {gift.name}", acquire_evidence=evidence)
+        return DetectionResult(newly_acquired={gift.id}, gift_source="acquire", hot=True,
+                               summary=f"획득 감지: {gift.name}", acquire_evidence=evidence)
 
     def _read_floor_label(self, frame: Image.Image, rect: Rect) -> Optional[int]:
         """'N층 탐사 중' 글자는 어둡고 깜빡여서 한 번에 못 읽을 때가 많다. 그 줄만 잘라 대비를 확 키워서 다시 읽는다."""
@@ -411,21 +473,9 @@ class ScreenAnalyzer:
         head = self._recognize(frame, rois.acquire_header, "acquire_header")
         if "획득" in head and "기프트" in head:
             self.popup_seen = True
-            gift = self._read_acquired_name(frame, rois.acquire_name)
-            if gift is None:
-                # 이름 글자를 못 읽어도 아이콘 그림이 거의 같으면 그 기프트로 본다 (E.G.O 합성 화면 등)
-                # 이번 판에서 고른 팩에서 나오는 기프트만, 그리고 2등과 확실히 구분될 때만 (일반 기프트를 팩 기프트로 착각하지 않게)
-                gift = (self.repo.match_gift_by_icon(frame.crop(tuple(rois.acquire_icon)), pack_hint=self.hint_pack_ids, margin=0.02)
-                        if self.hint_pack_ids else None)
-                if gift is not None:
-                    self.trace["acquire_icon"] = gift.name
-            if gift is not None:
-                if self.repo.is_general(gift.id):  # 일반 기프트: 기록에만 적고 그림도 한 번 저장
-                    icons = {}
-                    if not self.repo.has_user_icon(gift.id):
-                        icons[gift.id] = frame.crop(tuple(rois.acquire_icon))
-                    return DetectionResult(route_gifts={gift.id}, icons=icons, gift_source="acquire", hot=True, summary=f"획득 감지: {gift.name}")
-                return DetectionResult(newly_acquired={gift.id}, gift_source="acquire", hot=True, summary=f"획득 감지: {gift.name}")
+            got = self._acquire_popup(frame, rois, head)
+            if got is not None:
+                return got
 
         # 1.5) 시작 가호 화면 ('시지프 별의 가호'): 카드 아래 + / ++ 버튼 색으로 단계를 읽는다
         from . import blessings as BL

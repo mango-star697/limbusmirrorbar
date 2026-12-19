@@ -13,7 +13,7 @@ import numpy as np
 
 from .analyzer import ScreenAnalyzer
 from .capture import mask_overlay
-from .diagnose import save_diagnostics
+from .diagnose import save_acquire_evidence, save_diagnostics
 from .ocr import OcrUnavailable
 from .repository import PackRepository
 from .schemadata import POOL
@@ -125,6 +125,32 @@ class Worker(threading.Thread):
             except Exception:  # noqa: BLE001
                 log.exception("화면 훑기 실패")
                 return None
+
+    def _save_acquire_evidence(self, image, result, tracker, analyzer) -> None:
+        """획득을 확정한 프레임을 근거(읽은 영역 사각형 + 화면·원문·방법·층·팩)와 함께 diag/acquire 에 남긴다.
+        같은 팝업이 계속 떠 있는 동안 같은 기프트는 8초에 한 번만 남긴다."""
+        ev = getattr(result, "acquire_evidence", None)
+        if not ev:
+            return
+        try:
+            gid = ev.get("gift_id")
+            now = time.time()
+            last = getattr(self, "_acq_saved", None)
+            if last and last[0] == gid and now - last[1] < 8.0:
+                return
+            self._acq_saved = (gid, now)
+            st = tracker.state
+            pk = self.repo.get_pack_by_id(st.pack_id)
+            ev = dict(ev)
+            ev["floor"] = st.floor
+            ev["pack"] = pk.pack_name if pk is not None else "(모름)"
+            seen = [self.repo.get_pack_by_id(i) for i in sorted(analyzer.hint_pack_ids)]
+            ev["packs_seen"] = ", ".join(p.pack_name for p in seen if p is not None) or "(없음)"
+            belongs = sorted(i for i in self.repo.gift_packs(gid) if self.repo.get_pack_by_id(i) is None)  # 이름들만
+            ev["belongs"] = ", ".join(belongs) if belongs else ("일반 기프트" if self.repo.is_general(gid) else "(모름)")
+            save_acquire_evidence(image, ev, self.diag_dir)
+        except Exception:  # noqa: BLE001
+            log.exception("획득 근거 저장 실패")
 
     # UI 에서 호출
     def command(self, name: str) -> None:
@@ -363,6 +389,7 @@ class Worker(threading.Thread):
                         self._bless = (list(result.blessings), time.time())
                     if result.observed:
                         self.out_q.put(Msg("observed", payload=set(result.observed)))
+                    self._save_acquire_evidence(frame.image, result, tracker, analyzer)
                     action = tracker.step(result)
                     for gid, im in (result.icons or {}).items():  # 일반 기프트 그림은 처음 볼 때 한 번 저장
                         try:
