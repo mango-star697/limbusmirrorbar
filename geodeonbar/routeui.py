@@ -221,7 +221,9 @@ class RouteView:
         for f in range(1, last + 1):
             self._row(f, f"{f}층", packs.get(f), secs.get(f), d["blessings"].get(f), gifts.get(f, []), f in packs, editable)
         if d["end"] and (self.which == 0 or d["end"]):
-            tk.Label(self.inner, text="탐사 완료 " + time.strftime("%m/%d %H:%M", time.localtime(d["end"])), bg=BG, fg=MUTED,
+            starts = [t for t in d["times"].values() if t]
+            total = f"  ·  총 소요 시간 {fmt_seconds(d['end'] - min(starts))}" if starts and d["end"] > min(starts) else "  ·  총 소요 시간 미측정"
+            tk.Label(self.inner, text="탐사 완료 " + time.strftime("%m/%d %H:%M", time.localtime(d["end"])) + total, bg=BG, fg=MUTED,
                      anchor="w").pack(fill="x", pady=(8, 0))
 
     def _bless_row(self, levels: List[int]) -> None:
@@ -234,18 +236,32 @@ class RouteView:
         box = tk.Frame(self.inner, bg=PANEL, highlightthickness=1, highlightbackground=GOLD if self._bless_edit else EDGE,
                        cursor="hand2" if editable else "")
         box.pack(fill="x", pady=(0, 6))
-        head = "시작 가호" + (" (눌러서 고치기)" if editable else "")
-        h = tk.Label(box, text=head, bg=PANEL, fg=GOLD, anchor="w")
-        h.pack(fill="x", padx=8, pady=(6, 0))
-        body = tk.Label(box, text=BL.label(levels) if levels else "아직 읽은 가호가 없어요", bg=PANEL,
-                        fg=TEXT if levels else MUTED, anchor="w", justify="left", wraplength=420)
-        body.pack(fill="x", padx=8, pady=(0, 6))
+        box.columnconfigure(0, weight=1)
+        h = tk.Label(box, text="시작 가호", bg=PANEL, fg=GOLD, anchor="w")
+        h.grid(row=0, column=0, sticky="w", padx=8, pady=(8, 0))
+        widgets = [box, h]
         if editable:
-            for w in (box, h, body):
+            eb = LimButton(box, "수정", self._toggle_bless)
+            eb.configure(padx=10, pady=3)
+            eb.grid(row=0, column=1, sticky="ne", padx=(4, 8), pady=(8, 0))
+            self._bless_btn = eb
+        summ = BL.summary(levels) if levels else ""
+        if summ:  # 모두 같은 단계: 한 줄 요약 (크게)
+            body = tk.Label(box, text=summ, bg=PANEL, fg=TEXT, anchor="w", justify="left",
+                            font=(self._font_name(), self._font_size() + 3, "bold"))
+        else:
+            body = tk.Label(box, text=BL.label(levels) if levels else "아직 읽은 가호가 없어요", bg=PANEL,
+                            fg=TEXT if levels else MUTED, anchor="w", justify="left", width=1)
+            body.bind("<Configure>", lambda e, b=body: b.configure(wraplength=max(60, e.width - 4)))  # 글자를 키우면 이름이 줄바꿈된다
+        body.grid(row=1, column=0, columnspan=2, sticky="ew", padx=8, pady=(6, 8))
+        widgets.append(body)
+        if editable:
+            for w in widgets:
                 w.bind("<Button-1>", lambda _e: self._toggle_bless())
+            box.configure(cursor="hand2")
         if editable and self._bless_edit:
             ed = tk.Frame(box, bg=PANEL)
-            ed.pack(fill="x", padx=8, pady=(0, 8))
+            ed.grid(row=2, column=0, columnspan=2, sticky="ew", padx=8, pady=(0, 8))
             lv = (list(levels) + [0] * 10)[:10]
             lv = [min(max(int(x), 0), 2) for x in lv]
             words = ["노강", "1강", "2강"]
@@ -288,6 +304,18 @@ class RouteView:
                 self.render()
 
             LimButton(ed, "저장", save, accent=True).pack(fill="x", pady=(8, 0))
+
+    @staticmethod
+    def _font_name() -> str:
+        import tkinter.font as tkfont
+
+        return tkfont.nametofont("TkDefaultFont").actual("family")
+
+    @staticmethod
+    def _font_size() -> int:
+        import tkinter.font as tkfont
+
+        return abs(int(tkfont.nametofont("TkDefaultFont").actual("size"))) or 10
 
     def _toggle_bless(self) -> None:
         self._bless_edit = not self._bless_edit
@@ -422,7 +450,6 @@ class RouteView:
         box.columnconfigure(1, weight=1)
         row = 0
         pack_var = tk.StringVar()
-        time_var = tk.StringVar()
         names = sorted({p.pack_name for p in self._packs_for(floor)}) if floor > 0 else []
         if floor > 0:
             tk.Label(box, text="팩", bg=BG, fg=MUTED).grid(row=row, column=0, sticky="w", padx=8, pady=(8, 0))
@@ -433,12 +460,11 @@ class RouteView:
             cb = ttk.Combobox(box, textvariable=pack_var, values=["(없음)", *names])
             cb.grid(row=row, column=1, sticky="ew", padx=8, pady=(8, 0))
             row += 1
-            tk.Label(box, text="걸린 시간", bg=BG, fg=MUTED).grid(row=row, column=0, sticky="w", padx=8, pady=(6, 0))
+            # 시간은 스톱워치·층 이동 기록에서 읽은 값을 보여 주기만 한다 (저장해도 기존 시간값은 그대로)
+            tk.Label(box, text="이 층 소요 시간", bg=BG, fg=MUTED).grid(row=row, column=0, sticky="w", padx=8, pady=(6, 0))
             cur_s = r.floor_seconds(0).get(floor)
-            time_var.set(fmt_seconds(cur_s) if cur_s is not None else "")
-            orig_time = time_var.get()
-            tk.Entry(box, textvariable=time_var, bg=PANEL2, fg=TEXT, insertbackground=GOLD, relief="flat", highlightthickness=1,
-                     highlightbackground=TAN, highlightcolor=GOLD).grid(row=row, column=1, sticky="ew", padx=8, pady=(6, 0), ipady=3)
+            tk.Label(box, text=fmt_seconds(cur_s) if cur_s is not None else "미측정", bg=BG, fg=TEXT if cur_s is not None else MUTED,
+                     anchor="w").grid(row=row, column=1, sticky="ew", padx=8, pady=(6, 0))
             row += 1
         # 먹은 기프트
         draft: List[str] = list(r.gifts.get(floor, []))
@@ -563,11 +589,6 @@ class RouteView:
 
         def commit() -> None:
             if floor > 0:
-                try:
-                    secs = parse_seconds(time_var.get())
-                except ValueError:
-                    note.set("시간은 1:23 처럼 분:초로 적어 주세요")
-                    return
                 name = pack_var.get().strip()
                 cur = r.current.get(floor)
                 if not name or name == "(없음)":
@@ -580,10 +601,6 @@ class RouteView:
                         return
                     if cur is None or cur.id != pk.pack_id:
                         r.set_floor_pack(floor, PackRef(pk.pack_id, pk.pack_name))
-                if time_var.get().strip() != orig_time:  # 시간 칸을 건드렸을 때만 반영
-                    r.set_floor_seconds(floor, secs)
-                    if secs is not None and r.floor_seconds(0).get(floor) is None:
-                        self.msg.set("지금 진행 중인 층의 시간은 아직 고칠 수 없어요 (다음 층이 시작되면 가능해요)")
             r.set_floor_gifts(floor, draft)
             self.editing = None
             self.render()

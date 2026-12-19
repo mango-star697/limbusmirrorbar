@@ -80,3 +80,12 @@ def label(levels: List[int]) -> str:
     """고른 가호만 '시작의 별++ · 성간여행+' 처럼."""
     parts = [f"{n}{SUFFIX[min(max(int(v), 0), 2)]}" for n, v in zip(NAMES, levels) if v]
     return " · ".join(parts) if parts else "고른 가호 없음"
+
+
+def summary(levels: List[int]) -> str:
+    """화면에 보여 줄 한 줄 요약. 10개 가호가 모두 같은 단계면 '모든 가호 기본/1강화/2강화', 아니면 ''.
+    표시할 때만 만든다 (저장·편집에는 가호별 단계를 그대로 쓴다)."""
+    lv = [min(max(int(v), 0), 2) for v in list(levels)[: len(NAMES)]]
+    if len(lv) != len(NAMES) or len(set(lv)) != 1:
+        return ""
+    return ("모든 가호 기본", "모든 가호 1강화", "모든 가호 2강화")[lv[0]]
