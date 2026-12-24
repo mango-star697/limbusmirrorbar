@@ -114,13 +114,13 @@ def test_codex_has_hidden_gift_icons():
         assert egoicons.tier_of(n) == "IV"
 
 
-def test_hidden_effects_in_codex_without_coin_power_correction():
+def test_hidden_effects_in_codex_keep_coin_power_correction():
     from geodeonbar import giftcatalog
     from geodeonbar.hiddendata import HIDDEN
     rows = {r["name"]: r for r in giftcatalog.from_repo(REPO)}
     for h in HIDDEN:
         r = rows[h["name"]]
         assert r["kind"] == "히든" and r["grade"] == 4 and r["limit"] == "11층 이상" and r["recipe"] == []
-        assert r["effect"].strip() and "코인 수에 따라" not in r["effect"] and "코인 위력" not in r["effect"], h["name"]
+        assert r["effect"].startswith("아군의 스킬은 코인 수에 따라 위력 보정을 받는다") and "코인 위력" in r["effect"], h["name"]
     assert "르루주 아군은 잃은 체력 1%마다" in rows["붉은 신의 사복검"]["effect"]  # 나머지 글은 그대로
-    assert rows["해방된 목소리"]["effect"].startswith("스테이지 시작 시 대기 인원을 포함한")
+    assert "스테이지 시작 시 대기 인원을 포함한" in rows["해방된 목소리"]["effect"]
