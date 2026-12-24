@@ -760,3 +760,15 @@ class GiftPanelTest(unittest.TestCase):
         self.assertEqual(b._read_gift_panel(self.obs).gift_source, "observe")
         c = self._analyzer({"gp_obs_header": "선택한 기프트", "gp_start_header": "선택한 기프트", "obs_title": ""})
         self.assertEqual(c._read_gift_panel(self.start).gift_source, "startpick")
+
+
+class FingerGiftsGeneralTest(unittest.TestCase):
+    def test_finger_gifts_are_general(self):
+        from pathlib import Path
+        from geodeonbar.repository import PackRepository
+        repo = PackRepository(Path(__file__).resolve().parent.parent / "LimbusOverlay")
+        names = {g.name for g in repo.general}
+        for n in ("불완전한 예지안", "남겨진 신탁", "앙갚음 장부 : 번외", "작품이 된 마에스트로 링"):
+            self.assertIn(n, names)
+            self.assertFalse(any(g.name == n for p in repo.packs for g in p.gifts), n)
+        self.assertEqual(len(repo.packs), 131)

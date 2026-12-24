@@ -400,4 +400,8 @@ def extra_number(name: str) -> int:
     return 0x80000000 | (zlib.crc32(name.encode("utf-8")) & 0x7FFFFFFF)
 
 
+# 거미집(엄지·검지·중지·약지) 팩의 기프트는 팩 고유가 아니라 일반 E.G.O 기프트로 바뀌었다.
+# 원 저장소 데이터에는 아직 팩 고유로 적혀 있어도 팩 기프트에서 빼고 일반 기프트로 다룬다.
+UNIQUE_TO_GENERAL = ["불완전한 예지안", "남겨진 신탁", "앙갚음 장부 : 번외", "작품이 된 마에스트로 링"]
+
 EXTRA = [(extra_number(n), n) for n in [*RANDOM, *OTHER]]

@@ -125,6 +125,11 @@ class PackRepository:
         except (OSError, ValueError, KeyError):
             self.version, self.packs = 0, []
         self.registry = packregistry.load(self.data_dir)
+        from .generalgifts import UNIQUE_TO_GENERAL
+
+        moved = {normalize(n) for n in UNIQUE_TO_GENERAL}
+        for p in self.packs:  # 일반 기프트로 바뀐 것은 팩 고유 목록에서 뺀다 (원본 데이터가 아직 팩 고유로 적어 둬도)
+            p.gifts = [g for g in p.gifts if normalize(g.name) not in moved]
         self._pack_cands = [
             (p, [c for c in (normalize(x) for x in [p.pack_name, *p.aliases]) if c])
             for p in self.packs
