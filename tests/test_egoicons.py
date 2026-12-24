@@ -11,8 +11,8 @@ def test_zip_index_and_images():
     with zipfile.ZipFile(ZIP) as z:
         names = json.loads(z.read("index.json"))["names"]
         members = set(z.namelist())
-    assert len(names) == 440  # 이름은 440개
-    assert len(members) - 1 == 265  # 같은 그림은 한 번만 들어 있다
+    assert len(names) == 444  # 이름은 444개 (히든 기프트 4종 포함)
+    assert len(members) - 1 == 269  # 같은 그림은 한 번만 들어 있다
     assert set(names.values()) <= members
     assert egoicons.load("지옥나비의 꿈").size == (256, 256)  # 원본 크기 그대로
 

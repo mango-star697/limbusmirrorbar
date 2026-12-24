@@ -104,3 +104,11 @@ def test_icon_candidates_depend_on_floor():
         assert got is not None and got.name == g.name, g.name
         low = REPO.match_gift_by_icon(slot, pack_hint=a.pack_id, margin=0.02, floor=10)
         assert low is None or low.name != g.name
+
+
+def test_codex_has_hidden_gift_icons():
+    from geodeonbar import egoicons
+    for n in NAMES:
+        img = egoicons.load(n)
+        assert img is not None and img.size == (160, 160), n
+        assert egoicons.tier_of(n) == "IV"
