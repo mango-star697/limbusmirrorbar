@@ -112,6 +112,7 @@ class ScreenAnalyzer:
         self._lock: Optional[tuple] = None
         self._label_seen = False
         self.hint_pack_ids: frozenset = frozenset()  # 이번 판에서 고른 팩들 (보유 목록에는 이 팩들의 고유 기프트만 있을 수 있다)
+        self.hint_floor: Optional[int] = None  # 지금 층 (추적기가 알려 준다). 11층부터 히든 기프트가 후보에 들어간다
         self.hint_pack_id: Optional[str] = None  # 지금 층의 팩 (추적기가 알려 준다). 획득 팝업 그림 비교의 후보를 이 팩으로 좁힌다
         self.popup_seen = False
         self._acq_pending = None  # 근거가 약한 획득을 한 번 본 기록 (gift_id, 시각)
@@ -217,7 +218,7 @@ class ScreenAnalyzer:
             except Exception:  # noqa: BLE001
                 text = ""
             self.trace[name] = text
-            gift = self.repo.match_gift_from_ocr(text, general=True)
+            gift = self.repo.match_gift_from_ocr(text, general=True, floor=self.hint_floor)
             if gift is not None:
                 return gift
         return None
@@ -227,7 +228,7 @@ class ScreenAnalyzer:
         원본 -> 밝기 보정 -> 흑백 확대 -> 흑백 반전 순서로 바꿔 가며 이름이 맞을 때까지 시도한다.
         (기프트, 방법, 근거 "exact"/"fuzzy", 그때 읽은 원문) 을 돌려준다. 못 찾으면 (None, "", "", 처음 읽은 글자)."""
         first = self._recognize(frame, rect, "acquire_name")
-        gift, kind = self.repo.match_gift_from_ocr_detail(first, general=True)
+        gift, kind = self.repo.match_gift_from_ocr_detail(first, general=True, floor=self.hint_floor)
         if gift is not None:
             return gift, "OCR 원본", kind, first
         crop = frame.crop(tuple(rect))
@@ -244,7 +245,7 @@ class ScreenAnalyzer:
             except Exception:  # noqa: BLE001
                 text = ""
             self.trace[key] = text
-            gift, kind = self.repo.match_gift_from_ocr_detail(text, general=True)
+            gift, kind = self.repo.match_gift_from_ocr_detail(text, general=True, floor=self.hint_floor)
             if gift is not None:
                 return gift, label, kind, text
         return None, "", "", first
@@ -269,7 +270,7 @@ class ScreenAnalyzer:
             # 이름 글자를 못 읽어도 아이콘 그림이 거의 같으면 그 기프트로 본다 (E.G.O 합성 화면 등)
             cur = getattr(self, "hint_pack_id", None)
             if cur:
-                g = self.repo.match_gift_by_icon(frame.crop(tuple(rois.acquire_icon)), pack_hint=cur, margin=0.02)
+                g = self.repo.match_gift_by_icon(frame.crop(tuple(rois.acquire_icon)), pack_hint=cur, margin=0.02, floor=self.hint_floor)
                 if g is not None:
                     self.trace["acquire_icon"] = g.name
                     if not self._confirm_twice(g.id):
@@ -298,7 +299,7 @@ class ScreenAnalyzer:
         }
         if self.repo.is_general(gift.id):  # 일반 기프트: 기록에만 적고 그림도 한 번 저장
             icons = {}
-            if not self.repo.has_user_icon(gift.id):
+            if not gift.icon and not self.repo.has_user_icon(gift.id):  # 그림이 따로 있는 히든 기프트는 저장하지 않는다
                 icons[gift.id] = frame.crop(tuple(rois.acquire_icon))
             return DetectionResult(route_gifts={gift.id}, icons=icons, gift_source="acquire", hot=True,
                                    summary=f"획득 감지: {gift.name}", acquire_evidence=evidence)

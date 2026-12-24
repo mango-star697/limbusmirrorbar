@@ -144,6 +144,11 @@ class PackRepository:
         taken = {c for _g, cs in self._gift_cands for c in cs}
         self.general = [Gift(general_id(i), n) for i, n in [*GENERAL, *EXTRA] if normalize(n) not in taken]
         self._general_cands = [(g, [normalize(g.name)]) for g in self.general if normalize(g.name)]
+        from .generalgifts import HIDDEN_GIFTS
+
+        self.hidden = [Gift(general_id(int(n)), name, icon=f"icons/egogift_{n}.png") for n, name in HIDDEN_GIFTS]  # 11층부터 어느 팩에서나
+        self._hidden_cands = [(g, [normalize(g.name)]) for g in self.hidden]
+        self._hidden_vectors = None
 
     def get_pack_by_id(self, pack_id: Optional[str]) -> Optional[Pack]:
         if pack_id is None:
@@ -246,11 +251,22 @@ class PackRepository:
                         best = pack
         return best
 
-    def match_gift_from_ocr(self, ocr_text: str, general: bool = False) -> Optional[Gift]:
-        """글자로 기프트를 찾는다. general=True 면 테마팩 고유 기프트를 먼저, 없으면 일반 기프트에서 찾는다."""
-        return self.match_gift_from_ocr_detail(ocr_text, general)[0]
+    def hidden_pool(self, floor: Optional[int]) -> List[Gift]:
+        """이 층에서 히든 기프트 후보. 층을 모르면 없음. 11층 이상: 히든 기프트 4종(어느 팩에서든). 10층까지: 히든 팩(뽕.황)의 고유 기프트뿐."""
+        from .generalgifts import HIDDEN_FROM_FLOOR, HIDDEN_PACK
 
-    def match_gift_from_ocr_detail(self, ocr_text: str, general: bool = False):
+        if floor is None or floor < 1:
+            return []
+        if floor >= HIDDEN_FROM_FLOOR:
+            return list(self.hidden)
+        pk = next((p for p in self.packs if normalize(p.pack_name) == normalize(HIDDEN_PACK)), None)
+        return list(pk.gifts) if pk else []
+
+    def match_gift_from_ocr(self, ocr_text: str, general: bool = False, floor: Optional[int] = None) -> Optional[Gift]:
+        """글자로 기프트를 찾는다. general=True 면 테마팩 고유 기프트를 먼저, 없으면 일반 기프트에서 찾는다."""
+        return self.match_gift_from_ocr_detail(ocr_text, general, floor)[0]
+
+    def match_gift_from_ocr_detail(self, ocr_text: str, general: bool = False, floor: Optional[int] = None):
         """(기프트, 근거) 를 돌려준다. 근거: "exact"(글자에 이름이 통째로 들어 있음) / "fuzzy"(비슷한 글자) / "" (못 찾음).
         두 글자짜리 짧은 이름은 한 줄이 그 이름과 똑같을 때만 통째로 친다 (다른 글자 속에 우연히 들어 있는 경우를 막는다)."""
         norm_full = normalize(ocr_text)
@@ -258,7 +274,10 @@ class PackRepository:
             return None, ""
         lines = [n for n in (normalize(l) for l in ocr_text.splitlines()) if len(n) >= 2]
 
-        for pool, is_general in ((self._gift_cands, False), (self._general_cands if general else [], True)):
+        from .generalgifts import HIDDEN_FROM_FLOOR
+
+        hidden = self._hidden_cands if (general and floor is not None and floor >= HIDDEN_FROM_FLOOR) else []  # 10층까지는 후보에서 뺀다
+        for pool, is_general in ((self._gift_cands, False), (self._general_cands if general else [], True), (hidden, True)):
             best: Optional[Gift] = None
             best_score = 10**9
             # 글자에 이름이 통째로 들어 있는 기프트가 여럿이면(짧은 이름이 긴 이름 안에 들어 있는 경우 등) 가장 긴 이름이 맞다
@@ -321,10 +340,10 @@ class PackRepository:
             for g in _p.gifts:
                 if g.id == gift_id:
                     return g
-        return next((g for g in self.general if g.id == gift_id), None)
+        return next((g for g in [*self.general, *self.hidden] if g.id == gift_id), None)
 
     def is_general(self, gift_id: str) -> bool:
-        return any(g.id == gift_id for g in self.general)
+        return any(g.id == gift_id for g in self.general) or any(g.id == gift_id for g in self.hidden)
 
     # ---------- 일반 기프트 그림 (화면에서 잘라 저장) ----------
     def user_icon_path(self, gift_id: str) -> Optional[Path]:
@@ -423,7 +442,19 @@ class PackRepository:
         self._icon_vectors = (gifts, spm, hsm)
         return self._icon_vectors
 
-    def match_gift_by_icon(self, slot_img: Image.Image, pack_hint=None, margin: float = 0.0) -> Optional[Gift]:
+    def _get_hidden_vectors(self):
+        if self._hidden_vectors is None:
+            gifts, sp, hs = [], [], []
+            for g in self.hidden:
+                icon = self.load_gift_icon(g)
+                feat = self._extract_feature(icon, is_slot=False) if icon is not None else None
+                if feat is not None:
+                    gifts.append(g); sp.append(feat[0]); hs.append(feat[1])
+            self._hidden_vectors = (gifts, np.stack(sp) if sp else np.zeros((0, 192), dtype=np.float32),
+                                    np.stack(hs) if hs else np.zeros((0, 64), dtype=np.float32))
+        return self._hidden_vectors
+
+    def match_gift_by_icon(self, slot_img: Image.Image, pack_hint=None, margin: float = 0.0, floor: Optional[int] = None) -> Optional[Gift]:
         """그림이 가장 닮은 팩 고유 기프트. pack_hint(지금 층의 팩 id)가 있으면 그 팩에서 나오는 기프트만 후보로 삼고,
         margin 이 있으면 2등과 점수 차이가 그만큼 나야 인정한다. (일반 기프트는 이 후보에 없어서, 못 찾은 일반 기프트가
         엉뚱한 팩 기프트로 잘못 잡히는 걸 막는다)"""
@@ -431,15 +462,21 @@ class PackRepository:
         if feat is None:
             return None
         gifts, spm, hsm = self._get_icon_vectors()
-        if not gifts:
+        from .generalgifts import HIDDEN_FROM_FLOOR
+
+        hg, hsp, hhs = self._get_hidden_vectors() if (floor is not None and floor >= HIDDEN_FROM_FLOOR) else ([], None, None)
+        if not gifts and not hg:
             return None
         scores = (spm @ feat[0]) * 0.55 + (hsm @ feat[1]) * 0.45
         if pack_hint:
             hints = {pack_hint} if isinstance(pack_hint, str) else set(pack_hint)  # 팩 id 하나 또는 여러 개
-            keep = np.array([bool(hints & self.gift_packs(g.id)) for g in gifts])
-            if not keep.any():
+            keep = np.array([bool(hints & self.gift_packs(g.id)) for g in gifts], dtype=bool)
+            if not keep.any() and not hg:
                 return None
             scores = np.where(keep, scores, -1.0)
+        if hg:  # 11층부터는 히든 기프트 4종도 (팩과 상관없이) 후보
+            scores = np.concatenate([scores, (hsp @ feat[0]) * 0.55 + (hhs @ feat[1]) * 0.45])
+            gifts = [*gifts, *hg]
         i = int(np.argmax(scores))
         if scores[i] <= ICON_MATCH_THRESHOLD:
             return None
