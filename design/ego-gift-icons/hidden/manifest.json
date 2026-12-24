@@ -1,0 +1,68 @@
+{
+  "items": [
+    {
+      "name_ko": "통제를 따르세요",
+      "file": "통제를 따르세요.png",
+      "source_webp": "source/통제를 따르세요.webp",
+      "source_url": "https://www.limbuscompany.tools/img/gift/9314.webp",
+      "page_url": "https://www.limbuscompany.tools/kr/ego-gifts/obey-my-oversight-please",
+      "size": [
+        160,
+        160
+      ],
+      "tier": "IV",
+      "keyword": "타격",
+      "min_floor": 11,
+      "hidden": true,
+      "pack_id": null
+    },
+    {
+      "name_ko": "붉은 신의 사복검",
+      "file": "붉은 신의 사복검.png",
+      "source_webp": "source/붉은 신의 사복검.webp",
+      "source_url": "https://www.limbuscompany.tools/img/gift/9315.webp",
+      "page_url": "https://www.limbuscompany.tools/kr/ego-gifts/whip-sword-of-the-crimson-god",
+      "size": [
+        160,
+        160
+      ],
+      "tier": "IV",
+      "keyword": "관통",
+      "min_floor": 11,
+      "hidden": true,
+      "pack_id": null
+    },
+    {
+      "name_ko": "해방된 목소리",
+      "file": "해방된 목소리.png",
+      "source_webp": "source/해방된 목소리.webp",
+      "source_url": "https://www.limbuscompany.tools/img/gift/9316.webp",
+      "page_url": "https://www.limbuscompany.tools/kr/ego-gifts/liberated-voice",
+      "size": [
+        160,
+        160
+      ],
+      "tier": "IV",
+      "keyword": "충전",
+      "min_floor": 11,
+      "hidden": true,
+      "pack_id": null
+    },
+    {
+      "name_ko": "시지프 바이블",
+      "file": "시지프 바이블.png",
+      "source_webp": "source/시지프 바이블.webp",
+      "source_url": "https://www.limbuscompany.tools/img/gift/9317.webp",
+      "page_url": "https://www.limbuscompany.tools/kr/ego-gifts/sisyphean-bible",
+      "size": [
+        160,
+        160
+      ],
+      "tier": "IV",
+      "keyword": "진동",
+      "min_floor": 11,
+      "hidden": true,
+      "pack_id": null
+    }
+  ]
+}
