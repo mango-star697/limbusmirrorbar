@@ -7,9 +7,10 @@ from __future__ import annotations
 from typing import Dict, Iterable, List
 
 from . import egoicons, keywordicons
+from .hiddendata import HIDDEN
 from .synthdata import SYNTH
 
-KINDS = ("일반", "합성", "특수팩", "EX")  # 도감 분류 (검색창에 적거나 분류 목록에서 고른다)
+KINDS = ("일반", "합성", "히든", "특수팩", "EX")  # 도감 분류 (검색창에 적거나 분류 목록에서 고른다)
 _TIER_NUM = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5}
 
 
@@ -34,6 +35,9 @@ def build(general_names: Iterable[str] = (), pack_gifts: Iterable[tuple] = ()) -
         rr = dict(r, kind="합성", pack="")
         seen[_key(r["name"])] = len(rows)
         rows.append(rr)
+    for h in HIDDEN:  # 히든 기프트: 효과는 있고 조합식은 없다
+        seen[_key(h["name"])] = len(rows)
+        rows.append(dict(_row(h["name"], "히든", h["grade"]), keyword=h["keyword"], limit=h["limit"], effect=h["effect"], kw=[]))
     ex: List[dict] = []
     gen: List[dict] = []
     for n in general_names:

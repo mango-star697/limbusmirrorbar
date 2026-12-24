@@ -710,6 +710,12 @@ class SynthWindow:
         meta = [x for x in (kind if kind != "합성" else "", r["keyword"], grade, r.get("pack", ""), r["limit"]) if x]  # 분류 · 키워드 · 등급 · 속한 팩 · 한정 팩
         if meta:
             t.insert("end", "  ·  ".join(meta) + "\n", "meta")
+        if kind == "히든":  # 조합식 없이 효과만
+            t.insert("end", "효과\n", "head")
+            self._body(r["effect"] or "-")
+            t.configure(state="disabled")
+            t.yview_moveto(0)
+            return
         if kind != "합성":  # 효과·조합식이 없는 기프트: 이 기프트가 재료로 들어가는 합성 기프트를 알려 준다
             users = used_in(r["name"], self.rows)
             t.insert("end", "합성 재료로 쓰이는 곳\n", "head")

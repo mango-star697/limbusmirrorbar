@@ -32,7 +32,7 @@ def _catalog():
 def test_catalog_has_all_kinds_and_ex():
     rows = _catalog()
     kinds = {r["kind"] for r in rows}
-    assert kinds == {"합성", "일반", "특수팩", "EX"}
+    assert kinds == {"합성", "일반", "특수팩", "EX", "히든"}
     assert {r["name"] for r in rows if r["kind"] == "EX"} == {"부", "어떤 철학"}
     assert len({r["name"] for r in rows}) == len(rows)  # 이름이 겹치지 않는다
 
