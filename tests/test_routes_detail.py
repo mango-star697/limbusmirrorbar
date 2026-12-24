@@ -238,7 +238,7 @@ class GiftGroupTest(unittest.TestCase):
         self.assertIsNone(GG.groups_of("LCB 정기검진"))  # 키워드 기프트 팩은 그룹 표기가 없다
         self.assertEqual(GG.keywords_of("심야청소 BokGak"), ["파열"])
         repo = PackRepository(Path(__file__).resolve().parent.parent / "LimbusOverlay")
-        have = {normalize(g.name) for g in repo.general}
+        have = {normalize(g.name) for g in repo.general} | {normalize(g.name) for p in repo.packs for g in p.gifts}  # 팩 고유 기프트가 된 이름도 인정
         for letter, names in GG.GROUPS.items():  # 그룹 목록의 이름이 전부 일반 기프트 데이터에 있어야 한다
             for n in names:
                 self.assertIn(normalize(n), have, (letter, n))

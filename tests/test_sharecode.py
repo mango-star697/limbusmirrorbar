@@ -216,6 +216,7 @@ class RegistrySyncTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             data = Path(d) / "LimbusOverlay"
             shutil.copytree(Path(__file__).resolve().parents[1] / "LimbusOverlay", data)
+            (data / "pack_registry.json").unlink(missing_ok=True)  # 내장 번호표(120개)에서 시작하는 상황
             repo = PackRepository(data)
             good = list(R.BUILTIN) + ["pack_newone01"]
             orig = sync._get
@@ -262,11 +263,16 @@ class Gdb3ReadTest(unittest.TestCase):
     def test_vector3_needs_newer_registry(self):
         import copy
         code = ("GDB3:DhfqsbDrr7jsp5Eg7Lac7ZiIIOujqO2KuA8AEd1EAyI9zjV2CSOUwpukDRSkexAlHSYVixM2q8nN-3PdFhc9FBkoAcozkxw5vUJwvEuwHxqbbyIraSQMISU8NklnOK-MKB29Qisu9wkKTX0PA6pG4UjLRgrDALVAAAAKTVA")
-        with self.assertRaises(sc.ShareCodeError) as cm:  # 125번 팩을 모르는 앱 (번호표 120개)
-            sc.decode(code, self.repo)
+        from geodeonbar import packregistry as R
+        old = copy.copy(self.repo)  # 125번 팩을 모르는 앱 (번호표 120개)
+        old.registry = list(R.BUILTIN)
+        with self.assertRaises(sc.ShareCodeError) as cm:
+            sc.decode(code, old)
         self.assertEqual(cm.exception.kind, "UNSUPPORTED_VERSION")
+        full = sc.decode(code, self.repo)  # 데이터에 실린 최신 번호표(131개)로는 그대로 읽힌다
+        self.assertEqual(full.packs[-1].id, "pack_5d7e68b9")
         r2 = copy.copy(self.repo)  # 126개짜리 번호표 -> 관측·스킬 구간까지 건너뛰고 끝까지 읽힌다
-        r2.registry = list(self.repo.registry) + ["pack_17e74de7", "pack_x1", "pack_x2", "pack_x3", "pack_x4", "pack_5d7e68b9"]
+        r2.registry = list(R.BUILTIN) + ["pack_17e74de7", "pack_x1", "pack_x2", "pack_x3", "pack_x4", "pack_5d7e68b9"]
         pl = sc.decode(code, r2)
         self.assertEqual(pl.name, "거미집 출혈 루트")
         self.assertEqual(len(pl.packs), 15)
