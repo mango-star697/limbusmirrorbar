@@ -133,7 +133,9 @@ class KeywordListTest(unittest.TestCase):
                   "로보토미 E.G.O::호넷【변조】", "오트쿠튀르::르루주 B2F 타래둥지"):
             self.assertIn(n, names)
         self.assertNotIn("로보토미 E.G.O::호넷", names)  # 【변조】 를 빼거나 두 표기를 합치지 않는다
-        self.assertEqual(P.UNVERIFIED_ID, {(3, -1), (8, -1), (10, -1)})  # 번호표에 아직 없는 인격
+        self.assertEqual(P.UNVERIFIED_ID, {(8, -1)})  # 번호표에 아직 없는 인격
+        self.assertEqual((TABLE[3][16], TABLE[10][17]), ("쐐기 사무소 해결사", "쐐기 사무소 해결사"))
+        self.assertEqual(P.NAMES[(1, 13)], "N사 E.G.O::흉탄")
         self.assertIn((6, 16), P.members("화상"))
         self.assertEqual(TABLE[6][16], "동부 섕크 협회 3과")
 
