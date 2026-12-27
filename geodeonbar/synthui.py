@@ -12,7 +12,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 from PIL import Image, ImageTk
 
-from . import dwmglass
+from . import dwmglass, imecomp
 from . import skinpng as SP
 from .synthdata import SYNTH
 from . import egoicons, keywordicons
@@ -310,6 +310,8 @@ class SynthWindow:
         self._manual = False  # 사용자가 직접 검색칸에 쳤으면 자동 검색을 멈춘다 (칸을 비우면 다시 켜진다)
         self._auto_set = False
         self._q_job = None
+        self._comp = ""  # 한글 IME 가 조합 중인 (아직 칸에 안 들어간) 글자
+        self._ime_job = None
 
         self.lb = GlassList(cv, (FONT, self.fs + 1), row_h=round(38 * s))  # 목록 이름은 행 높이 안에서 한 단계 키운다
         self.w_lb = cv.create_window(0, 0, window=self.lb, anchor="nw")
@@ -337,6 +339,7 @@ class SynthWindow:
         self.txt.configure(state="disabled")
 
         self.q.trace_add("write", self._q_changed)
+        self._ime_poll()
         cv.bind("<Configure>", self._on_configure)
         cv.bind("<ButtonPress-1>", self._canvas_click)
         win.update_idletasks()
@@ -352,6 +355,7 @@ class SynthWindow:
         if self._auto_set:  # 게임에서 먹은 기프트로 자동 검색: 바로 갱신
             self.refresh()
             return
+        self._comp = ""  # 글자가 확정돼 칸에 들어갔으면 조합 글자는 비운다 (칸의 글자에 이미 포함)
         self._manual = bool(self.q.get().strip())  # 사람이 친 글자
         # 한글은 글자를 조합하는 동안에도 값이 계속 바뀐다. 그때마다 목록·본문을 다시 만들면 입력이 끊겨 보이므로 잠깐 모아서 갱신한다
         if self._q_job is not None:
@@ -363,6 +367,27 @@ class SynthWindow:
             self._q_job = self.win.after(40, self._q_refresh)
         except tk.TclError:
             self._q_job = None
+
+    def _query(self) -> str:
+        """검색어: 칸의 글자 + 조합 중인 한글 한 글자 (확정 전에도 바로 검색되게)."""
+        return imecomp.merge(self.q.get(), self.entry.index("insert"), self._comp)
+
+    def _ime_poll(self) -> None:
+        """한글 조합 중인 글자를 40ms 마다 읽어 검색에 반영한다 (Windows 에서만)."""
+        self._ime_job = None
+        if not self.alive():
+            return
+        try:
+            if imecomp.AVAILABLE:
+                comp = imecomp.composing() if self.win.focus_get() is self.entry else ""
+                if comp != self._comp:
+                    self._comp = comp
+                    if comp:
+                        self._manual = True
+                    self.refresh()
+            self._ime_job = self.win.after(40, self._ime_poll)
+        except tk.TclError:
+            self._ime_job = None
 
     def _q_refresh(self) -> None:
         self._q_job = None
@@ -708,7 +733,7 @@ class SynthWindow:
 
     # ---------- 내용 ----------
     def refresh(self) -> None:
-        self.shown = search(self.rows, self.q.get(), self.kw.get())
+        self.shown = search(self.rows, self._query(), self.kw.get())
         self.lb.delete(0, "end")
         for r in self.shown:
             self.lb.insert("end", self._label(r))

@@ -243,7 +243,7 @@ class DeckWindow:
         w.columnconfigure(0, weight=1)
         w.rowconfigure(0, weight=1)
         view.grid(row=0, column=0, sticky="nsew")
-        view.columnconfigure(1, weight=1)  # 팩 고르는 서랍: 평소엔 숨겨 두었다가, 열면 창이 오른쪽으로 늘어나며 보인다
+        view.columnconfigure(1, weight=1)  # 팩 고르는 서랍(왼쪽 칸 0): 평소엔 숨겨 두었다가, 열면 창이 왼쪽으로 늘어나며 보인다
         view.rowconfigure(1, weight=1)
 
         top = ttk.Frame(view, padding=(12, 10, 12, 0))
@@ -252,13 +252,14 @@ class DeckWindow:
         ttk.Label(top, text="덱 메모 · 공유 코드", style="Section.TLabel").pack(side="left", padx=14)
 
         root = ttk.Frame(view, padding=12)
-        root.grid(row=1, column=0, sticky="nsew")
+        root.grid(row=1, column=1, sticky="nsew")
         self.drawer = tk.Frame(view, bg=BG)
         self._picker: Optional[PackPicker] = None
         self._leaving: Optional[PackPicker] = None  # 닫히는 중인 서랍
         self._shown = False  # 서랍이 (열리는 중이거나) 열려 있음
         self._anim = None
         self._w0 = self._h0 = self._dw = 0
+        self._right = self._gy = 0  # 서랍이 열려 있는 동안 창의 오른쪽 끝(고정)과 위쪽 위치
         self._esc = w.bind("<Escape>", lambda _e: self._close_picker(), add="+")
 
         root.columnconfigure(1, weight=1)  # 글자는 창 너비에 맞춰 줄바꿈된다 (글자 길이에 창이 맞춰지지 않게)
@@ -655,7 +656,8 @@ class DeckWindow:
                 return
             state["t"] += 1
             k = 1 - (1 - state["t"] / steps) ** 3  # ease-out
-            self.win.geometry(f"{round(start + (end - start) * k)}x{self._h0}")
+            nw = round(start + (end - start) * k)
+            self.win.geometry(f"{nw}x{self._h0}+{self._right - nw}+{self._gy}")  # 오른쪽 끝을 붙잡고 왼쪽으로 늘어난다
             if state["t"] < steps:
                 self._anim = self.win.after(1, tick)
             else:
@@ -683,17 +685,20 @@ class DeckWindow:
             self._w0, self._h0 = gw, max(gh, round(430 * self.scale))
             sw = w.winfo_screenwidth()
             self._dw = max(360, min(round(450 * self.scale), sw - self._w0 - 20))
-            if gx + self._w0 + self._dw > sw:  # 화면 밖으로 나가면 창을 왼쪽으로 옮긴다
-                gx = max(0, sw - self._w0 - self._dw - 10)
+            gx = min(gx, max(0, sw - self._w0 - 10))
+            self._right, self._gy = gx + self._w0, gy
+            if self._right - self._w0 - self._dw < 0:  # 왼쪽에 자리가 모자라면 창을 오른쪽으로 옮겨 서랍 자리를 낸다
+                self._right = self._w0 + self._dw
             w.geometry(f"{self._w0}x{self._h0}+{gx}+{gy}")
-            self.drawer.grid(row=1, column=1, sticky="nsew")
+            self.drawer.configure(width=self._dw, height=self._h0)
+            self.drawer.grid(row=1, column=0, sticky="nsew")
             self._shown = True
         pk = PackPicker(self.drawer, title, packs, cur, multi, self.icons, self.covers, self.scale, on_done, hint,
                         limit=limit, limit_text=limit_text, on_close=self._close_picker)
         pk.frame.place(x=0, y=0, width=self._dw, relheight=1)
         self._picker = pk
         if replacing:
-            w.geometry(f"{self._w0 + self._dw}x{self._h0}")
+            w.geometry(f"{self._w0 + self._dw}x{self._h0}+{self._right - self._w0 - self._dw}+{self._gy}")
         else:
             self._slide(self._w0, self._w0 + self._dw)
 
@@ -714,6 +719,10 @@ class DeckWindow:
                 self.win.geometry("")  # 내용에 맞게 다시 줄인다
 
         if animate and self.alive():
+            try:  # 서랍이 열려 있는 동안 창을 옮겼으면 지금 위치의 오른쪽 끝을 기준으로 닫는다
+                self._right, self._gy = self.win.winfo_x() + self.win.winfo_width(), self.win.winfo_y()
+            except tk.TclError:
+                pass
             self._slide(self.win.winfo_width(), self._w0, fin)
         else:
             fin()
