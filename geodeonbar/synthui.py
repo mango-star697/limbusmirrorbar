@@ -775,8 +775,9 @@ class SynthWindow:
     def _curse_detail(self, r: dict) -> None:
         """저주 E.G.O 기프트: 저주 효과, 전투 6회 승리 시 바뀌는 기프트(그 효과). 저주가 풀려 얻는 기프트면 어느 저주 기프트에서 오는지."""
         t = self.txt
-        t.insert("end", "효과\n", "head")
-        self._body(r["effect"])
+        if r["effect"]:
+            t.insert("end", "효과\n", "head")
+            self._body(r["effect"])
         by_name = {x["name"]: x for x in self.rows}
         other = by_name.get(r.get("curse_to") or r.get("curse_from") or "")
         if other is None:
@@ -784,7 +785,7 @@ class SynthWindow:
         t.insert("end", "저주 해제 후 바뀌는 기프트\n" if r.get("curse_to") else "이 기프트로 바뀌기 전 (저주 상태)\n", "head")
         self._put_icon(other["name"], round(26 * self.s), other["keyword"])
         t.insert("end", f" {ROMAN.get(other['grade'], '')} {other['name']}\n".replace("  ", " "), "kwname")
-        if r.get("curse_to"):
+        if r.get("curse_to") and other["effect"]:
             self._body(other["effect"])
 
     def _ingredient_effects(self, r: dict) -> None:

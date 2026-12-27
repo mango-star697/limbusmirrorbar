@@ -54,3 +54,6 @@ class CursedGiftTest(unittest.TestCase):
             self.assertIn("전투를 6회 승리할 시", rows[cur]["effect"])
             self.assertTrue(rows[rel]["effect"])
         self.assertIn("호흡 위력 20 얻음 (턴당 1회)", rows["가능성"]["effect"])
+        self.assertEqual(rows["볼품없는 긍지"]["curse_to"], "기사의 긍지")  # 팩 기프트도 같은 방식
+        self.assertEqual(rows["기사의 긍지"]["curse_from"], "볼품없는 긍지")
+        self.assertIn("절망의 시험 부여", rows["볼품없는 긍지"]["effect"])

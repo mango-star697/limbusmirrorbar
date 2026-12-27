@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Dict, Iterable, List
 
 from . import egoicons, keywordicons
-from .cursedgifts import BEFORE, CURSED, RELEASED, TRIGGER
+from .cursedgifts import BEFORE, CURSED, RELEASED
 from .hiddendata import HIDDEN
 from .synthdata import SYNTH
 
@@ -50,14 +50,7 @@ def build(general_names: Iterable[str] = (), pack_gifts: Iterable[tuple] = ()) -
         if t == "EX":
             ex.append(_row(n, "EX"))
         else:
-            row = _row(n, "일반", _TIER_NUM.get(t, 0))
-            if n in CURSED:  # 저주 상태 기프트: 저주 효과 + 해제 후 기프트
-                row["effect"] = TRIGGER + "\n" + CURSED[n][0]
-                row["curse_to"] = CURSED[n][1]
-            elif n in RELEASED:  # 저주가 풀려 얻는 기프트
-                row["effect"] = RELEASED[n]
-                row["curse_from"] = BEFORE[n]
-            gen.append(row)
+            gen.append(_row(n, "일반", _TIER_NUM.get(t, 0)))
     pk: List[dict] = []
     for pack, n, tier in pack_gifts:
         k = _key(n.rstrip("+"))
@@ -65,7 +58,15 @@ def build(general_names: Iterable[str] = (), pack_gifts: Iterable[tuple] = ()) -
             continue
         seen[k] = -1
         pk.append(_row(n, "특수팩", _TIER_NUM.get(egoicons.tier_of(n), 0) or int(tier or 0), pack))
-    return rows + ex + gen + pk
+    allrows = rows + ex + gen + pk
+    for row in allrows:  # 저주 E.G.O 기프트: 저주 효과 + 해제 후 기프트 (일반 · 특수팩 어디에 있어도)
+        n = row["name"]
+        if n in CURSED:
+            row["effect"], row["curse_to"] = CURSED[n]
+        elif n in BEFORE:
+            row["curse_from"] = BEFORE[n]
+            row["effect"] = RELEASED.get(n, "")
+    return allrows
 
 
 def from_repo(repo) -> List[dict]:
