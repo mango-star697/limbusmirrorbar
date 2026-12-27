@@ -816,7 +816,6 @@ class SynthWindow:
                 if ph is not None:
                     t.image_create("end", image=ph, align="center", padx=3)
             t.insert("end", " " + pack_name, "packname")
-            t.insert("end", "  ·  " + ", ".join(names), "packtag")
         t.insert("end", "\n")
 
     def _put_icon(self, name: str, px: int, keyword: Optional[str] = None) -> None:
