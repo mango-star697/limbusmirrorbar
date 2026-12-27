@@ -130,10 +130,10 @@ class KeywordListTest(unittest.TestCase):
     def test_names_verbatim(self):
         names = set(P.NAMES.values())
         for n in ("N사 E.G.O::경멸, 경외", "로보토미 E.G.O::적안·참회", "료.고.파. 주방장", "료.고.파. 조수",
-                  "로보토미 E.G.O::호넷【변조】", "오트쿠튀르::르루주 B2F 타래둥지"):
+                  "로보토미 E.G.O::호넷【변조】", "오트쿠튀르::르루주 B2F 타래동지"):
             self.assertIn(n, names)
         self.assertNotIn("로보토미 E.G.O::호넷", names)  # 【변조】 를 빼거나 두 표기를 합치지 않는다
-        self.assertEqual(P.UNVERIFIED_ID, set())
+        self.assertEqual(P.UNVERIFIED_ID, {(3, -1), (8, -1), (10, -1)})  # 번호표에 아직 없는 인격
         self.assertIn((6, 16), P.members("화상"))
         self.assertEqual(TABLE[6][16], "동부 섕크 협회 3과")
 
@@ -148,3 +148,55 @@ class KeywordListTest(unittest.TestCase):
         self.assertIn(g, P.members("출혈"))
         self.assertNotIn("출혈", P.base_keywords(g))
         self.assertEqual(P.has_keyword(g, "출혈"), "unknown")
+
+
+class VibrationSinkingTest(unittest.TestCase):
+    def per(self, ids):
+        return [sum(1 for s, _ in ids if s == no) for no in range(1, 13)]
+
+    def test_counts(self):
+        vib, sink = P.members("진동"), P.members("침잠")
+        self.assertEqual((len(vib), len(set(vib))), (47, 47))
+        self.assertEqual((len(sink), len(set(sink))), (32, 32))
+        self.assertEqual(self.per(vib), [5, 2, 4, 5, 3, 2, 3, 7, 4, 5, 4, 3])
+        self.assertEqual(self.per(sink), [5, 2, 3, 1, 2, 3, 2, 4, 4, 1, 3, 2])
+        self.assertEqual(len(P.members("탄환 획득·소모")), 14)
+        self.assertEqual((len(P.members("화상")), len(P.members("출혈"))), (29, 58))
+
+    def test_one_id_two_judgements(self):
+        for pid in (P.find_by_name(1, "개화 E.G.O::동백")[0], (1, 10), (4, 14), (11, 14)):
+            self.assertIn(pid, P.members("침잠"))
+        both = [p for p in P.members("진동") if p in P.members("침잠")]
+        self.assertIn((4, 14), both)
+        self.assertIn((11, 14), both)
+        self.assertIn((1, 10), both)
+        self.assertEqual(len(P.NAMES), len(set(P.NAMES)))
+
+    def test_spaced_middle_dot_is_same_persona(self):
+        self.assertEqual(len([n for n in P.NAMES.values() if "잔향" in n]), 1)
+        self.assertEqual(P.find_by_name(4, "로보토미 E.G.O::잔향·외로움"), [(4, 14)])
+        self.assertEqual(P.base_keywords((4, 14)), ["진동", "침잠"])
+
+    def test_mourning_vibration_conditional(self):
+        pid = (1, 10)
+        self.assertEqual(P.base_keywords(pid), ["침잠"])  # 진동은 기본이 아니다
+        self.assertEqual(P.has_keyword(pid, "침잠"), "yes")
+        self.assertEqual(P.has_keyword(pid, "진동", {"엄숙한 애도": 1}), "no")
+        self.assertEqual(P.has_keyword(pid, "진동", {"엄숙한 애도": 2}), "yes")
+        self.assertEqual(P.has_keyword(pid, "진동"), "unknown")
+        self.assertIn(pid, P.members("탄환 획득·소모"))  # 해석 단계와 관계없이 탄환 사용
+
+    def test_same_name_per_sinner(self):
+        a, b = P.find_by_name(8, "어금니 보트 센터 해결사")[0], P.find_by_name(10, "어금니 보트 센터 해결사")[0]
+        self.assertNotEqual(a, b)
+        self.assertIn(a, P.members("진동"))
+        self.assertIn(b, P.members("진동"))
+        self.assertIn(a, P.members("침잠"))
+        self.assertNotIn(b, P.members("침잠"))
+        self.assertNotEqual(P.find_by_name(1, "LCB 수감자"), P.find_by_name(6, "LCB 수감자"))
+
+    def test_consistency_with_base_keywords(self):
+        for kw in P.KEYWORD_CONDITIONS:
+            for pid, kws in P.KEYWORDS.items():
+                if kw in kws:
+                    self.assertIn(pid, P.members(kw), (kw, pid))

@@ -83,6 +83,19 @@ assert "수감자 12명, 인격 29개" in t, t[:300]
 assert t.count("새벽 사무소 해결사") == 2 and t.count("남부 리우 협회 4과") == 3  # 료슈, 이스마엘, 로쟈(부장 포함 부분 일치)
 assert str(w.txt.tag_cget("kw_화상", "foreground")).upper() == synthui.KW_COLOR["화상"].upper() == "#FF9898"
 assert str(w.txt.tag_cget("kw_출혈", "foreground")).upper() == "#FFB56B"
+# 진동 47 · 침잠 32, 엄숙한 애도는 진동에서 조건부
+w.set_mode("persona", "진동"); pump(0.3)
+t = w.txt.get("1.0", "end")
+assert "수감자 12명, 인격 47개" in t, t[:200]
+line = [l for l in t.splitlines() if l.startswith("로보토미 E.G.O::엄숙한 애도")][0]
+assert "조건부 진동 ※ 엄숙한 애도 E.G.O 2해석 이상 장착 시" in line, line
+assert t.count("로보토미 E.G.O::잔향·외로움") == 1
+w.set_mode("persona", "침잠"); pump(0.3)
+t = w.txt.get("1.0", "end")
+assert "수감자 12명, 인격 32개" in t, t[:200]
+line = [l for l in t.splitlines() if l.startswith("로보토미 E.G.O::엄숙한 애도")][0]
+assert "조건부" not in line and "침잠" in line, line
+assert t.count("로보토미 E.G.O::잔향·외로움") == 1
 # 탄환 목록에서는 검계 우두머리가 빠진다
 w.set_mode("persona", "탄환 획득·소모"); pump(0.3)
 assert "검계 우두머리" not in w.txt.get("1.0", "end") and "인격 14개" in w.txt.get("1.0", "end")
