@@ -124,3 +124,13 @@ def test_hidden_effects_in_codex_keep_coin_power_correction():
         assert r["effect"].startswith("아군의 스킬은 코인 수에 따라 위력 보정을 받는다") and "코인 위력" in r["effect"], h["name"]
     assert "르루주 아군은 잃은 체력 1%마다" in rows["붉은 신의 사복검"]["effect"]  # 나머지 글은 그대로
     assert "스테이지 시작 시 대기 인원을 포함한" in rows["해방된 목소리"]["effect"]
+
+
+def test_moon_memory_recipe():
+    from geodeonbar.synthdata import SYNTH
+    from geodeonbar.synthfind import recipe_text, search
+    r = next(x for x in SYNTH if x["name"] == "달의 기억")
+    assert r["recipe"][1:] == ["구멍난 기억", "바스라진 기억", "잘려나간 기억"]
+    assert "하드 강화 상점" in r["limit"]
+    assert "키워드 조각 2종" in recipe_text(r, SYNTH)
+    assert r in search(SYNTH, "구멍난 기억")
