@@ -146,21 +146,53 @@ def _render_panel(
     return img
 
 
-def render_reco_marks(size, rects, label: str = "★ 추천 팩") -> Image.Image:
-    """게임 화면 크기의 투명(KEY) 그림 위에, 추천 카드마다 굵은 금색 테두리와 이름표를 그린다."""
+BRASS = (224, 190, 125)  # 추천 책갈피 글자/모서리 황동색
+BRASS_DIM = (107, 91, 64)  # 책갈피 테두리
+INK = (23, 23, 21)  # 책갈피 먹색 바탕
+_REF_H = 760  # 시안 기준 게임 화면 높이
+
+
+def render_reco_marks(size, rects, label: str = "추천") -> Image.Image:
+    """게임 화면 크기의 투명(KEY) 그림 위에, 추천 카드마다 좌상단 바로 위 먹색 '추천' 책갈피와
+    네 모서리의 짧은 황동색 선(2px)을 그린다. 책갈피·글자 크기는 화면 높이 배율만 따르고,
+    카드 크기에는 영향받지 않는다. 모서리 선은 카드 경계에 맞춘다."""
     w, h = size
+    s = h / _REF_H
     img = Image.new("RGB", (w, h), KEY)
     d = ImageDraw.Draw(img)
-    bw = max(4, round(h * 0.007))
-    f = _font(max(14, round(h * 0.03)))
+    th = max(2, round(2 * s))
+    ln = max(8, round(16 * s))
+    f = _font(max(11, round(15 * s)))
     l, t, r, b = f.getbbox(label)
-    tw, th = (r - l) + 24, (b - t) + 14
+    tab_h = max(18, round(25 * s))
+    pad = round(9 * s)
+    ic_w, ic_h = max(5, round(8 * s)), max(8, round(12 * s))
+    gap = round(8 * s)
+    tab_w = pad + ic_w + gap + (r - l) + pad
+    cut = max(4, round(7 * s))
     for (x1, y1, x2, y2) in rects:
-        out = bw
-        box = (x1 - out, y1 - out, x2 + out, y2 + out)
-        d.rounded_rectangle(box, radius=round(h * 0.012), outline=RECO, width=bw)
-        cx = (x1 + x2) / 2
-        ty = max(0, box[1] - th - 2)
-        d.rounded_rectangle((cx - tw / 2, ty, cx + tw / 2, ty + th), radius=8, fill=RECO)
-        d.text((cx - (r - l) / 2 - l, ty + (th - (b - t)) / 2 - t), label, font=f, fill=RECO_TEXT)
+        x2 -= 1
+        y2 -= 1
+        for (cx, cy, dx, dy) in ((x1, y1, 1, 1), (x2, y1, -1, 1), (x1, y2, 1, -1), (x2, y2, -1, -1)):
+            for col, grow in (((12, 11, 10), 1), (BRASS, 0)):
+                g = grow
+                # 가로선
+                xa, xb = sorted((cx, cx + dx * ln))
+                ya = cy if dy > 0 else cy - th + 1
+                d.rectangle((xa - g, ya - g, xb + g, ya + th - 1 + g), fill=col)
+                # 세로선
+                ya2, yb2 = sorted((cy, cy + dy * ln))
+                xa2 = cx if dx > 0 else cx - th + 1
+                d.rectangle((xa2 - g, ya2 - g, xa2 + th - 1 + g, yb2 + g), fill=col)
+        tx0 = x1 - round(3 * s)
+        ty1 = y1 - round(2 * s)
+        ty0 = ty1 - tab_h
+        if ty0 < 0:
+            ty0, ty1 = 0, tab_h
+        tx1 = tx0 + tab_w
+        d.polygon([(tx0, ty0), (tx1 - cut, ty0), (tx1, ty0 + cut), (tx1, ty1), (tx0, ty1)], fill=INK, outline=BRASS_DIM)
+        ix = tx0 + pad
+        iy = ty0 + (tab_h - ic_h) // 2
+        d.polygon([(ix, iy), (ix + ic_w, iy), (ix + ic_w, iy + ic_h), (ix + ic_w / 2, iy + ic_h * 0.7), (ix, iy + ic_h)], fill=BRASS)
+        d.text((ix + ic_w + gap - l, ty0 + (tab_h - (b - t)) / 2 - t), label, font=f, fill=(236, 226, 205))
     return img
