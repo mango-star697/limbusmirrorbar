@@ -338,6 +338,7 @@ class SynthWindow:
         self.txt.tag_configure("eff", spacing1=0, spacing2=0, spacing3=max(3, self._f_eff.metrics("linespace") // 2))
         self.txt.tag_configure("note", foreground=SOFT)
         self.txt.tag_configure("packtag", foreground=SOFT, font=(FONT, self.fs - 1))
+        self.txt.tag_configure("packname", foreground=INK, font=(FONT, self.fs, "bold"))
         self.txt.tag_configure("gap", font=(FONT, max(3, self.fs // 2)), spacing1=0, spacing3=0)
         self.txt.tag_configure("kwname", font=(FONT, self.fb, "bold"), foreground=TITLE)
         self.txt.configure(state="disabled")
@@ -455,6 +456,7 @@ class SynthWindow:
         t.tag_configure("title", font=(FONT, self.fs + 7, "bold"))
         t.tag_configure("meta", font=(FONT, self.fs))
         t.tag_configure("packtag", font=(FONT, self.fs - 1))
+        t.tag_configure("packname", font=(FONT, self.fs, "bold"))
         t.tag_configure("head", font=(FONT, self.fb + 1, "bold"))
         t.tag_configure("gap", font=(FONT, max(3, self.fs // 2)))
         t.tag_configure("kwname", font=(FONT, self.fb, "bold"))
@@ -785,15 +787,23 @@ class SynthWindow:
             t.insert("end", " " + name + "\n", "kwname")
             self._body(eff)
 
-    def _put_packs(self, name: str) -> None:
-        """조합 재료가 특정 팩에서만 나오는 기프트면, 그 팩 표지와 이름을 재료 옆에 붙인다."""
-        try:
-            packs = self.pack_of(name) if self.pack_of else []
-        except Exception:  # noqa: BLE001
-            packs = []
-        h = round(34 * self.s)
-        for pack_name, cover in packs:
-            ph = None
+    def _put_packs(self, r: dict) -> None:
+        """조합식 바로 밑에, 특정 팩에서만 나오는 재료가 어느 팩 것인지 팩 표지 + 팩 이름 + 재료 이름으로 보여 준다."""
+        groups: Dict[str, Tuple[Optional[Image.Image], List[str]]] = {}
+        for name in r["recipe"]:
+            try:
+                packs = self.pack_of(name) if self.pack_of else []
+            except Exception:  # noqa: BLE001
+                packs = []
+            for pack_name, cover in packs:
+                groups.setdefault(pack_name, (cover, []))[1].append(name)
+        if not groups:
+            return
+        t = self.txt
+        h = round(40 * self.s)
+        for k, (pack_name, (cover, names)) in enumerate(groups.items()):
+            if k:
+                t.insert("end", "\n")
             if cover is not None:
                 key = ("pack:" + pack_name, h)
                 if key not in self._icons:
@@ -803,10 +813,11 @@ class SynthWindow:
                     except Exception:  # noqa: BLE001
                         self._icons[key] = None
                 ph = self._icons[key]
-            self.txt.insert("end", " ")
-            if ph is not None:
-                self.txt.image_create("end", image=ph, align="center", padx=2)
-            self.txt.insert("end", pack_name, "packtag")
+                if ph is not None:
+                    t.image_create("end", image=ph, align="center", padx=3)
+            t.insert("end", " " + pack_name, "packname")
+            t.insert("end", "  ·  " + ", ".join(names), "packtag")
+        t.insert("end", "\n")
 
     def _put_icon(self, name: str, px: int, keyword: Optional[str] = None) -> None:
         ph = self._icon(name, px, keyword)
@@ -865,9 +876,8 @@ class SynthWindow:
                 if kind == "name":
                     self._put_icon(piece, round(26 * self.s), kw_of.get(piece))  # 재료가 합성 기프트면 그 키워드 (아니면 이름으로 찾은 키워드)
                 t.insert("end", piece)
-                if kind == "name":
-                    self._put_packs(piece)
             t.insert("end", "\n")
+            self._put_packs(r)
         else:
             t.insert("end", "조합식 없음 (직접 얻거나 강화 상점에서 합성)\n")
         t.insert("end", "효과\n", "head")
