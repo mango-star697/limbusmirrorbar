@@ -13,6 +13,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 from PIL import Image, ImageTk
 
 from . import dwmglass, imecomp
+from .packgifteffects import EFFECTS as PACK_EFFECTS
 from . import skinpng as SP
 from .synthdata import SYNTH
 from . import egoicons, keywordicons
@@ -258,9 +259,11 @@ class SynthWindow:
                  alpha: float = 0.93, topmost: bool = True, on_prefs: Optional[Callable[[float, bool], None]] = None,
                  glass: bool = False, glass_level: float = 0.25, on_glass: Optional[Callable[[bool, float], None]] = None,
                  icon_of: Optional[Callable[[str], Optional[Image.Image]]] = None,
-                 rows: Optional[List[dict]] = None):
+                 rows: Optional[List[dict]] = None,
+                 pack_of: Optional[Callable[[str], List[Tuple[str, Optional[Image.Image]]]]] = None):
         self.on_close, self.on_prefs, self.on_glass = on_close, on_prefs, on_glass
         self.icon_of = icon_of or egoicons.load  # 기프트 이름 -> 그림 (없으면 None)
+        self.pack_of = pack_of  # 기프트 이름 -> 이 기프트가 나오는 팩들 [(팩 이름, 표지 그림)]  (팩에서만 나오는 기프트만, 아니면 [])
         self._icons: Dict[Tuple[str, int], Optional[ImageTk.PhotoImage]] = {}
         self.rows = rows if rows is not None else SYNTH  # 합성 기프트만, 또는 일반 · 특수팩 · EX 까지 들어 있는 전체 목록
         self.shown: List[dict] = []
@@ -334,6 +337,7 @@ class SynthWindow:
         # 효과 문단: 한 문단이 줄바꿈될 때는 촘촘하게(spacing2=0), 문단(발동 조건이 바뀌는 효과) 사이에는 반 줄
         self.txt.tag_configure("eff", spacing1=0, spacing2=0, spacing3=max(3, self._f_eff.metrics("linespace") // 2))
         self.txt.tag_configure("note", foreground=SOFT)
+        self.txt.tag_configure("packtag", foreground=SOFT, font=(FONT, self.fs - 1))
         self.txt.tag_configure("gap", font=(FONT, max(3, self.fs // 2)), spacing1=0, spacing3=0)
         self.txt.tag_configure("kwname", font=(FONT, self.fb, "bold"), foreground=TITLE)
         self.txt.configure(state="disabled")
@@ -450,6 +454,7 @@ class SynthWindow:
         t.configure(padx=round(10 * s), pady=round(6 * s))
         t.tag_configure("title", font=(FONT, self.fs + 7, "bold"))
         t.tag_configure("meta", font=(FONT, self.fs))
+        t.tag_configure("packtag", font=(FONT, self.fs - 1))
         t.tag_configure("head", font=(FONT, self.fb + 1, "bold"))
         t.tag_configure("gap", font=(FONT, max(3, self.fs // 2)))
         t.tag_configure("kwname", font=(FONT, self.fb, "bold"))
@@ -747,7 +752,7 @@ class SynthWindow:
     def _label(r: dict) -> str:
         """목록 한 줄: '등급 이름 · 키워드' (EX 는 등급 대신 EX, 특수팩은 키워드가 없으면 속한 팩)."""
         tier = "EX" if r.get("kind") == "EX" else ROMAN.get(r["grade"], "")
-        tail = r["keyword"] or (r.get("pack") or "") if r.get("kind") == "특수팩" else r["keyword"]
+        tail = (r.get("pack") or r["keyword"]) if r.get("kind") == "특수팩" else r["keyword"]
         return f"{tier} {r['name']}".strip() + (f" · {tail}" if tail else "")
 
     def _icon(self, name: str, px: int, keyword: Optional[str] = None) -> Optional[ImageTk.PhotoImage]:
@@ -764,6 +769,44 @@ class SynthWindow:
                 ph = None
             self._icons[key] = ph
         return self._icons[key]
+
+    def _ingredient_effects(self, r: dict) -> None:
+        """조합 재료 중 특정 팩에서만 나오는 기프트의 효과 (글이 있는 것만)."""
+        t = self.txt
+        shown = False
+        for name in r["recipe"]:
+            eff = PACK_EFFECTS.get(name)
+            if not eff:
+                continue
+            if not shown:
+                t.insert("end", "재료 효과\n", "head")
+                shown = True
+            self._put_icon(name, round(26 * self.s))
+            t.insert("end", " " + name + "\n", "kwname")
+            self._body(eff)
+
+    def _put_packs(self, name: str) -> None:
+        """조합 재료가 특정 팩에서만 나오는 기프트면, 그 팩 표지와 이름을 재료 옆에 붙인다."""
+        try:
+            packs = self.pack_of(name) if self.pack_of else []
+        except Exception:  # noqa: BLE001
+            packs = []
+        h = round(34 * self.s)
+        for pack_name, cover in packs:
+            ph = None
+            if cover is not None:
+                key = ("pack:" + pack_name, h)
+                if key not in self._icons:
+                    try:
+                        w = max(1, round(cover.width * h / cover.height))
+                        self._icons[key] = ImageTk.PhotoImage(cover.convert("RGBA").resize((w, h), Image.LANCZOS))
+                    except Exception:  # noqa: BLE001
+                        self._icons[key] = None
+                ph = self._icons[key]
+            self.txt.insert("end", " ")
+            if ph is not None:
+                self.txt.image_create("end", image=ph, align="center", padx=2)
+            self.txt.insert("end", pack_name, "packtag")
 
     def _put_icon(self, name: str, px: int, keyword: Optional[str] = None) -> None:
         ph = self._icon(name, px, keyword)
@@ -800,6 +843,9 @@ class SynthWindow:
             t.configure(state="disabled")
             t.yview_moveto(0)
             return
+        if kind == "특수팩" and PACK_EFFECTS.get(r["name"]):  # 효과 글이 있는 팩 기프트
+            t.insert("end", "효과\n", "head")
+            self._body(PACK_EFFECTS[r["name"]])
         if kind != "합성":  # 효과·조합식이 없는 기프트: 이 기프트가 재료로 들어가는 합성 기프트를 알려 준다
             users = used_in(r["name"], self.rows)
             t.insert("end", "합성 재료로 쓰이는 곳\n", "head")
@@ -817,13 +863,16 @@ class SynthWindow:
             kw_of = {x["name"]: x["keyword"] for x in self.rows}
             for kind, piece in recipe_tokens(r, self.rows):
                 if kind == "name":
-                    self._put_icon(piece, round(26 * self.s), kw_of.get(piece))  # 재료가 합성 기프트면 그 키워드
+                    self._put_icon(piece, round(26 * self.s), kw_of.get(piece))  # 재료가 합성 기프트면 그 키워드 (아니면 이름으로 찾은 키워드)
                 t.insert("end", piece)
+                if kind == "name":
+                    self._put_packs(piece)
             t.insert("end", "\n")
         else:
             t.insert("end", "조합식 없음 (직접 얻거나 강화 상점에서 합성)\n")
         t.insert("end", "효과\n", "head")
         self._body(r["effect"] or "-")
+        self._ingredient_effects(r)
         if r["kw"]:
             t.insert("end", "전용 키워드\n", "head")
             for name, desc in r["kw"]:

@@ -1,0 +1,43 @@
+import unittest
+from pathlib import Path
+
+from PIL import Image
+
+from geodeonbar import keywordicons
+from geodeonbar.synthdata import SYNTH
+
+
+class RecipePackInfoTest(unittest.TestCase):
+    def test_pack_gift_keywords(self):
+        for name, kw in [("굴절 유리관", "침잠"), ("분홍 꽃잎", "침잠"), ("부리 모양 목걸이", "출혈"),
+                         ("귀신 들린 신발", "침잠"), ("얼어붙은 아우성", "침잠"), ("찢어진 밴돌리어", "관통")]:
+            self.assertEqual(keywordicons.keyword_of(name), kw, name)
+        self.assertIsNone(keywordicons.keyword_of("도착증"))  # 범용은 키워드 없음
+
+    def test_desperado_ingredients_have_keywords(self):
+        r = next(x for x in SYNTH if x["name"] == "데스페라도")
+        for n in r["recipe"]:
+            self.assertTrue(keywordicons.keyword_of(n), n)
+
+
+
+class AttackIconBrightTest(unittest.TestCase):
+    def test_attack_type_fill_is_brighter_but_outline_stays_dark(self):
+        import numpy as np
+        from PIL import Image
+        from geodeonbar.stopwatch_assets import asset_path
+        for k in keywordicons.ATTACK_TYPES:
+            raw = np.asarray(Image.open(asset_path(f"keyword_icons/{k}.png")).convert("RGBA")).astype(float)
+            new = np.asarray(keywordicons.icon(k)).astype(float)
+            lum = lambda a: (a[..., :3] @ [.299, .587, .114])
+            m = raw[..., 3] > 40
+            fill = m & (lum(raw) > 100)  # 속살
+            self.assertGreater(lum(new)[fill].mean(), lum(raw)[fill].mean() + 25, k)
+            dark = m & (lum(raw) < 30)
+            self.assertLess(abs(lum(new)[dark].mean() - lum(raw)[dark].mean()), 8, k)
+            self.assertTrue((new[..., 3] == raw[..., 3]).all())  # 투명도는 그대로
+        self.assertEqual(keywordicons.icon("화상").tobytes(), Image.open(asset_path("keyword_icons/화상.png")).convert("RGBA").tobytes())
+
+
+if __name__ == "__main__":
+    unittest.main()

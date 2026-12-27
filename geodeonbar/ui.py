@@ -670,7 +670,30 @@ class App:
         self._synth_win = SynthWindow(self.root, float(self.settings.ui_scale), alpha=self.settings.synth_alpha,
                                       topmost=self.settings.synth_topmost, on_prefs=prefs,
                                       glass=self.settings.synth_glass, glass_level=self.settings.synth_glass_level,
-                                      on_glass=glass_prefs, icon_of=self._synth_icon, rows=giftcatalog.from_repo(self.repo))
+                                      on_glass=glass_prefs, icon_of=self._synth_icon, rows=giftcatalog.from_repo(self.repo),
+                                      pack_of=self._synth_packs)
+
+    def _synth_packs(self, name: str):
+        """조합 재료 이름 -> 그 기프트가 나오는 팩들 [(팩 이름, 표지 그림)]. 일반 기프트나 합성 기프트면 빈 목록
+        (특정 팩에서만 나오는 기프트만). '~ BokGak' 팩은 기본 팩과 같은 것으로 보고 하나로 묶는다."""
+        from .repository import normalize
+        from .synthdata import SYNTH
+        key = normalize(name.rstrip("+"))
+        if any(normalize(r["name"]) == key for r in SYNTH) or any(normalize(g.name.rstrip("+")) == key for g in self.repo.general):
+            return []
+        out, seen = [], set()
+        for p in self.repo.packs:
+            if any(normalize(g.name.rstrip("+")) == key for g in p.gifts):
+                base = p.pack_name.replace(" BokGak", "").strip()
+                if base in seen:
+                    continue
+                seen.add(base)
+                try:
+                    cover = self.repo.load_pack_cover(p)
+                except Exception:  # noqa: BLE001
+                    cover = None
+                out.append((base, cover))
+        return out
 
     def _synth_icon(self, name: str):
         """기프트 도감에 보일 그림: 위키 원본(assets/ego_icons) -> 없으면 팩 기프트 그림 (이름이 같은 것)."""

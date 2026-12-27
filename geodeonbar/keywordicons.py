@@ -29,7 +29,40 @@ def keyword_of(name: str) -> Optional[str]:
         for kw in KEYWORDS:
             for n in KEYWORD_GIFTS.get(kw, []):
                 _by_name.setdefault(_key(n), kw)
-    return _by_name.get(_key(name.rstrip("+")))  # 강화형(+, ++)도 같은 키워드
+    k = _key(name.rstrip("+"))  # 강화형(+, ++)도 같은 키워드
+    return _by_name.get(k) or _pack_kw().get(k)  # 일반 기프트 -> 없으면 팩에서만 나오는 기프트
+
+
+ATTACK_TYPES = ("참격", "관통", "타격")
+_FILL_TARGET = (232, 200, 160)  # 게임 화면의 공격 유형 아이콘 속살 색 (밝은 살구색)
+_FILL_MIX = 0.6
+
+
+def _brighten_fill(img: Image.Image) -> Image.Image:
+    """공격 유형 아이콘(갈색)의 속살만 게임 화면처럼 밝게 한다. 어두운 윤곽선은 그대로 둔다 (파일은 바꾸지 않고 불러올 때만)."""
+    import numpy as np
+
+    a = np.asarray(img.convert("RGBA")).astype(np.float32)
+    rgb = a[..., :3]
+    lum = rgb @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+    fill = np.clip((lum - 45.0) / 55.0, 0.0, 1.0)[..., None]  # 윤곽(어두움)은 0, 속살은 1
+    target = np.array(_FILL_TARGET, dtype=np.float32)
+    # 원래 명암(점무늬)은 남기려고 목표색에 밝기 비율을 곱한다
+    shade = np.clip(lum / 120.0, 0.6, 1.15)[..., None]
+    rgb2 = rgb + (np.clip(target * shade, 0, 255) - rgb) * (_FILL_MIX * fill)
+    a[..., :3] = rgb2
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")
+
+
+_pack_by_name: Optional[Dict[str, str]] = None
+
+
+def _pack_kw() -> Dict[str, str]:
+    global _pack_by_name
+    if _pack_by_name is None:
+        from .packgiftkw import PACK_GIFT_KW
+        _pack_by_name = {_key(n): kw for n, kw in PACK_GIFT_KW.items() if kw in KEYWORDS}
+    return _pack_by_name
 
 
 def icon(keyword: str) -> Optional[Image.Image]:
@@ -37,6 +70,8 @@ def icon(keyword: str) -> Optional[Image.Image]:
         img = None
         try:
             img = Image.open(asset_path(f"keyword_icons/{keyword}.png")).convert("RGBA")
+            if keyword in ATTACK_TYPES:
+                img = _brighten_fill(img)
         except OSError:
             img = None
         _cache[keyword] = img
