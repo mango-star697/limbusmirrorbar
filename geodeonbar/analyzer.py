@@ -431,7 +431,7 @@ class ScreenAnalyzer:
             floor=floor,
             pack_id=pack.pack_id if pack else None,
             is_dungeon_map=True,
-            summary=f"{floor}층 · {pack.pack_name if pack else '고유에깊 없음'} (탐사 현황)",
+            summary=f"{floor}층 · {pack.pack_name if pack else '고유 기프트 없음'} (탐사 현황)",
         )
 
     def reset_lock(self) -> None:
@@ -557,7 +557,7 @@ class ScreenAnalyzer:
                 floor=floor,
                 pack_id=pack.pack_id if pack else None,
                 is_dungeon_map=True,
-                summary=f"{floor if floor is not None else '?'}층 · {pack.pack_name if pack else '고유에깊 없음'}",
+                summary=f"{floor if floor is not None else '?'}층 · {pack.pack_name if pack else '고유 기프트 없음'}",
             )
         if "상점" in map_text or "쉼터" in map_text or "합성" in map_text:
             return DetectionResult(is_shop_or_rest=True, summary="상점/쉼터 화면")

@@ -24,7 +24,7 @@ def check(scale):
     # 덱 메모 탭에서 덱 관리·공유 버튼이 첫 화면(스크롤 없이)에 보인다
     app.tabs.select("deck"); app.root.update(); app.root.update_idletasks()
     sf = app._tab_scrolls["deck"]
-    mgr = [b for b in app._buttons if b.cget("text") == "덱 관리 · 공유 코드 열기"]
+    mgr = [b for b in app._buttons if b.cget("text") == "덱 관리 및 공유 코드 열기"]
     assert mgr, "덱 관리·공유 버튼이 없다"
     top = mgr[0].winfo_rooty() - sf.cv.winfo_rooty()
     assert 0 <= top and top + mgr[0].winfo_height() <= sf.cv.winfo_height(), (scale, top, sf.cv.winfo_height())

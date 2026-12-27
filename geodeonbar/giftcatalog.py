@@ -84,7 +84,7 @@ def build(general_names: Iterable[str] = (), pack_gifts: Iterable[tuple] = ()) -
         if n in STATUS:
             row["kw"] = [list(x) for x in STATUS[n]]
         if n in PACK_ONLY:
-            row["pack"] = PACK_ONLY[n] + " 한정"
+            row["pack"] = PACK_ONLY[n]
     return allrows
 
 

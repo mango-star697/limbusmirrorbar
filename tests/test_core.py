@@ -674,7 +674,7 @@ class BlessingScreenTest(unittest.TestCase):
         lv = BL.read_levels(mixed)
         self.assertEqual(lv[0], 2)
         self.assertEqual(lv[4], 1)
-        self.assertEqual(BL.label([0, 1, 2] + [0] * 7), "쌓여가는 별무리+ · 성간여행++")
+        self.assertEqual(BL.label([0, 1, 2] + [0] * 7), "쌓여가는 별무리+, 성간여행++")
         self.assertEqual(BL.label([0] * 10), "고른 가호 없음")
 
     def test_analyzer_branch(self):

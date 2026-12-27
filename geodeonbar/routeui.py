@@ -71,7 +71,7 @@ class RouteView:
         top = ttk.Frame(view, padding=(12, 10, 12, 0))
         top.grid(row=0, column=0, sticky="ew")
         LimButton(top, "← 돌아가기", self.close).pack(side="left")
-        ttk.Label(top, text="팩 기록 · 층별 상세", style="Section.TLabel").pack(side="left", padx=14)
+        ttk.Label(top, text="팩 기록 및 층별 상세", style="Section.TLabel").pack(side="left", padx=14)
 
         bar = ttk.Frame(view, padding=(12, 8, 12, 0))
         bar.grid(row=1, column=0, sticky="ew")
@@ -222,7 +222,7 @@ class RouteView:
             self._row(f, f"{f}층", packs.get(f), secs.get(f), d["blessings"].get(f), gifts.get(f, []), f in packs, editable)
         if d["end"] and (self.which == 0 or d["end"]):
             starts = [t for t in d["times"].values() if t]
-            total = f"  ·  총 소요 시간 {fmt_seconds(d['end'] - min(starts))}" if starts and d["end"] > min(starts) else "  ·  총 소요 시간 미측정"
+            total = f"   총 소요 시간 {fmt_seconds(d['end'] - min(starts))}" if starts and d["end"] > min(starts) else "   총 소요 시간 미측정"
             tk.Label(self.inner, text="탐사 완료 " + time.strftime("%m/%d %H:%M", time.localtime(d["end"])) + total, bg=BG, fg=MUTED,
                      anchor="w").pack(fill="x", pady=(8, 0))
 

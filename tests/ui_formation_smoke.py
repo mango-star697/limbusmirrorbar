@@ -38,7 +38,7 @@ w.win.clipboard_clear(); w.win.clipboard_append(C3); w.win.update()
 w._form_paste(); app.root.update()
 assert app.decks.decks[0].formation == C3
 n = len([x for x in repo_names(app) if x])
-assert w.form_toggle.cget("text") == f"인격 {n}개 · 구성 보기 ▾", w.form_toggle.cget("text")
+assert w.form_toggle.cget("text") == f"인격 {n}개 구성 보기 ▾", w.form_toggle.cget("text")
 assert not w.form_list.winfo_ismapped() and w.form_list_var.get() == "", "처음에는 접혀 있어야 한다"
 assert w.form_copy._accent and not w.form_paste._accent and w.form_paste.cget("text") == "새 코드 붙여넣기"
 assert w.form_copy.grid_info()["column"] == 0 and w.form_paste.grid_info()["column"] == 1 and str(w.form_clear.cget("state")) == "normal"

@@ -249,7 +249,7 @@ class DeckWindow:
         top = ttk.Frame(view, padding=(12, 10, 12, 0))
         top.grid(row=0, column=0, columnspan=2, sticky="ew")
         LimButton(top, "← 돌아가기", self.close).pack(side="left")
-        ttk.Label(top, text="덱 메모 · 공유 코드", style="Section.TLabel").pack(side="left", padx=14)
+        ttk.Label(top, text="덱 메모 및 공유 코드", style="Section.TLabel").pack(side="left", padx=14)
 
         root = ttk.Frame(view, padding=12)
         root.grid(row=1, column=1, sticky="nsew")
@@ -528,7 +528,7 @@ class DeckWindow:
         else:
             self.form_note.grid_remove()
         if names:
-            self.form_toggle.configure(text=f"인격 {len(names)}개 · " + ("접기 ▴" if self._form_open else "구성 보기 ▾"))
+            self.form_toggle.configure(text=f"인격 {len(names)}개 " + ("접기 ▴" if self._form_open else "구성 보기 ▾"))
             self.form_toggle.grid()
         else:
             self.form_toggle.grid_remove()

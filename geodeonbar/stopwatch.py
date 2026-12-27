@@ -185,7 +185,7 @@ class StopwatchPanel(tk.Frame):
         self._on_auto = on_auto_change
         self._on_stop = on_stop
         self.auto_chk = Check(
-            mid, text="화면 인식으로 자동 시작 · 종료", variable=self.auto_var, command=self._auto_changed,
+            mid, text="화면 인식으로 자동 시작 및 종료", variable=self.auto_var, command=self._auto_changed,
             bg=bg, fg=READ, activebackground=bg, activeforeground=GOLD_HI, selectcolor=PANEL2,
             highlightthickness=0, bd=0, anchor="w", cursor="hand2",
         )

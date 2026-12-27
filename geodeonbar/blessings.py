@@ -77,9 +77,9 @@ def read_levels(img: Image.Image) -> List[int]:
 
 
 def label(levels: List[int]) -> str:
-    """고른 가호만 '시작의 별++ · 성간여행+' 처럼."""
+    """고른 가호만 '시작의 별++, 성간여행+' 처럼."""
     parts = [f"{n}{SUFFIX[min(max(int(v), 0), 2)]}" for n, v in zip(NAMES, levels) if v]
-    return " · ".join(parts) if parts else "고른 가호 없음"
+    return ", ".join(parts) if parts else "고른 가호 없음"
 
 
 def summary(levels: List[int]) -> str:

@@ -320,7 +320,7 @@ class Worker(threading.Thread):
                     if cmd == "reset":
                         tracker.reset()
                         self._post("overlay", action=Action("hide"))
-                        self._post("status", "새 판 초기화 완료 · 1층 진입 대기 중")
+                        self._post("status", "새 판 초기화 완료, 1층 진입 대기 중")
                     elif cmd == "reload":
                         self.repo.reload()
                         self._post("overlay", action=tracker.current_show_action(), geometry=geometry)

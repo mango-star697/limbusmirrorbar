@@ -6,6 +6,7 @@ Glass Overlay 에셋 팩(assets/ui_glass, *_compat)을 그대로 쓴다: 창 바
 """
 from __future__ import annotations
 
+import re
 import tkinter as tk
 import tkinter.font as tkfont
 from typing import Callable, Dict, List, Optional, Tuple
@@ -125,17 +126,24 @@ class GlassScrollbar(tk.Canvas):
 
 
 class GlassList(tk.Canvas):
-    """항목 목록. 선택 항목은 glass_list_selected, 마우스를 올린 항목은 glass_list_hover 에셋. tk.Listbox 처럼 쓰는 최소한의 메서드를 갖췄다."""
+    """항목 목록. 선택 항목은 glass_list_selected, 마우스를 올린 항목은 glass_list_hover 에셋. tk.Listbox 처럼 쓰는 최소한의 메서드를 갖췄다.
+
+    항목은 왼쪽 글(이름)과, 있으면 오른쪽 보조 글(aux, 보조색)로 이루어진다. 보조 글은 모든 줄이 같은 세로 열에 맞춰 서고,
+    이름이 길면 줄바꿈해서 (최대 3줄) 행 높이가 그만큼 늘어난다."""
+
+    MAX_LINES = 3
 
     def __init__(self, master, font, row_h: int, bg: str = PANEL, yscrollcommand: Optional[Callable] = None):
         super().__init__(master, bg=bg, highlightthickness=0, bd=0, takefocus=1)
         self.font, self.row_h, self.yscrollcommand = font, row_h, yscrollcommand
         self.items: List[str] = []
+        self.aux: List[str] = []
         self.sel: Optional[int] = None
         self.top = 0.0  # 맨 위 픽셀
         self.px = Photos()
         self.hover: Optional[int] = None
         self.sfx = "_compat"  # 유리 효과일 때 "_rgba"
+        self._lay = None  # (폭, 글꼴, 행 높이, 항목 수) -> (줄 목록들, 누적 y 위치)
         self.bind("<Motion>", self._motion)
         self.bind("<Leave>", lambda _e: self._set_hover(None))
         self.bind("<Configure>", lambda _e: self._draw())
@@ -155,12 +163,27 @@ class GlassList(tk.Canvas):
 
     def delete(self, a, b=None) -> None:  # delete(0, "end") 만 쓴다
         self.items = []
+        self.aux = []
+        self._lay = None
         self.sel = None
         self.top = 0.0
-        self._draw()
+        self._draw_later()
 
-    def insert(self, _where, text: str) -> None:
+    def insert(self, _where, text: str, aux: str = "") -> None:
         self.items.append(text)
+        self.aux.append(aux)
+        self._lay = None
+        self._draw_later()  # 몇백 줄을 연달아 넣어도 한 번만 그린다
+
+    def _draw_later(self) -> None:
+        if getattr(self, "_dl", None) is None:
+            try:
+                self._dl = self.after_idle(self._draw_now)
+            except tk.TclError:
+                self._dl = None
+
+    def _draw_now(self) -> None:
+        self._dl = None
         self._draw()
 
     def curselection(self):
@@ -172,15 +195,87 @@ class GlassList(tk.Canvas):
 
     def selection_set(self, i: int) -> None:
         self.sel = i if 0 <= i < len(self.items) else None
-        self._draw()
+        self._draw_later()
+
+    # --- 줄바꿈 · 행 높이 ---
+    def _fonts(self):
+        key = tuple(self.font) if not isinstance(self.font, str) else self.font
+        if getattr(self, "_fkey", None) != key:
+            self._fkey = key
+            self._mfont = tkfont.Font(font=self.font)
+            self._afont = tkfont.Font(font=self.font)
+            try:
+                self._afont.configure(size=max(7, abs(int(self._afont.cget("size"))) - 1) * (1 if int(self._afont.cget("size")) > 0 else -1))
+            except (tk.TclError, ValueError):
+                pass
+        return self._mfont, self._afont
+
+    def _wrap(self, text: str, max_w: int) -> List[str]:
+        f = self._fonts()[0]
+        if f.measure(text) <= max_w:
+            return [text]
+        lines: List[str] = []
+        cur = ""
+        for word in text.split(" "):
+            trial = (cur + " " + word) if cur else word
+            if f.measure(trial) <= max_w:
+                cur = trial
+                continue
+            if cur:
+                lines.append(cur)
+                cur = ""
+            while f.measure(word) > max_w and len(word) > 1:  # 한 낱말이 한 줄보다 길면 글자 단위로 자른다
+                k = len(word)
+                while k > 1 and f.measure(word[:k]) > max_w:
+                    k -= 1
+                lines.append(word[:k])
+                word = word[k:]
+            cur = word
+        if cur:
+            lines.append(cur)
+        if len(lines) > self.MAX_LINES:
+            lines = lines[: self.MAX_LINES]
+            lines[-1] = self._fit(lines[-1] + " …", max_w)
+        return lines
+
+    def _layout(self):
+        """(줄 목록, 행 시작 y 목록, 보조 열 x, 전체 높이). 폭 · 글꼴 · 항목이 그대로면 다시 계산하지 않는다."""
+        w = max(self.winfo_width(), 10)
+        mf, af = self._fonts()
+        key = (w, self._fkey, self.row_h, len(self.items))
+        if self._lay is not None and self._lay[0] == key:
+            return self._lay[1]
+        aux_w = max((af.measure(a) for a in self.aux if a), default=0)
+        gap = 10 if aux_w else 0
+        text_w = max(40, w - 18 - 8 - aux_w - gap)
+        ls = mf.metrics("linespace")
+        pad = max(8, self.row_h - ls)
+        lines_all, ys, y = [], [], 0
+        for t in self.items:
+            ln = self._wrap(t, text_w)
+            lines_all.append(ln)
+            ys.append(y)
+            y += max(self.row_h, len(ln) * ls + pad)
+        ys.append(y)
+        res = (lines_all, ys, w - 8 - aux_w, y)
+        self._lay = (key, res)
+        return res
+
+    def _index_at(self, y: float) -> int:
+        from bisect import bisect_right
+        ys = self._layout()[1]
+        return bisect_right(ys, y) - 1
 
     # --- 스크롤 ---
+    def _total(self) -> float:
+        return float(self._layout()[3]) if self.items else 0.0
+
     def _max_top(self) -> float:
-        return max(0.0, len(self.items) * self.row_h - max(self.winfo_height(), 1))
+        return max(0.0, self._total() - max(self.winfo_height(), 1))
 
     def yview(self, *args) -> None:
         h = max(self.winfo_height(), 1)
-        total = max(len(self.items) * self.row_h, 1)
+        total = max(self._total(), 1)
         if args and args[0] == "moveto":
             self.top = float(args[1]) * total
         elif args and args[0] == "scroll":
@@ -198,12 +293,12 @@ class GlassList(tk.Canvas):
             self._draw()
 
     def _motion(self, e) -> None:
-        i = int((e.y + self.top) // self.row_h)
+        i = self._index_at(e.y + self.top) if self.items else -1
         self._set_hover(i if 0 <= i < len(self.items) else None)
 
     def _click(self, e) -> None:
         self.focus_set()
-        i = int((e.y + self.top) // self.row_h)
+        i = self._index_at(e.y + self.top) if self.items else -1
         if 0 <= i < len(self.items):
             self.sel = i
             self._draw()
@@ -214,20 +309,18 @@ class GlassList(tk.Canvas):
             return
         i = min(max((self.sel if self.sel is not None else -1) + d, 0), len(self.items) - 1)
         self.sel = i
-        y = i * self.row_h
+        ys = self._layout()[1]
+        y, bottom = ys[i], ys[i + 1]
         if y < self.top:
             self.top = float(y)
-        elif y + self.row_h > self.top + self.winfo_height():
-            self.top = float(y + self.row_h - self.winfo_height())
+        elif bottom > self.top + self.winfo_height():
+            self.top = float(bottom - self.winfo_height())
         self._draw()
         self.event_generate("<<ListboxSelect>>")
 
     def _fit(self, text: str, max_w: int) -> str:
-        """글자를 키워도 행 밖으로 잘리지 않게, 넘치면 끝을 … 로 줄인다 (목록의 원래 글은 그대로)."""
-        try:
-            f = self._mfont
-        except AttributeError:
-            f = self._mfont = tkfont.Font(font=self.font)
+        """넘치면 끝을 … 로 줄인다 (목록의 원래 글은 그대로)."""
+        f = self._fonts()[0]
         if f.measure(text) <= max_w:
             return text
         while text and f.measure(text + "…") > max_w:
@@ -237,17 +330,28 @@ class GlassList(tk.Canvas):
     def _draw(self) -> None:
         self.delete_all()
         w, h = max(self.winfo_width(), 10), max(self.winfo_height(), 10)
+        if not self.items:
+            if self.yscrollcommand:
+                self.yscrollcommand(0.0, 1.0)
+            return
+        lines_all, ys, aux_x, total = self._layout()
         self.top = min(max(self.top, 0.0), self._max_top())
-        first = int(self.top // self.row_h)
-        for i in range(first, min(len(self.items), first + h // self.row_h + 2)):
-            y = i * self.row_h - self.top
+        first = max(0, self._index_at(self.top))
+        mf, af = self._fonts()
+        for i in range(first, len(self.items)):
+            y = ys[i] - self.top
+            if y > h:
+                break
+            rh = ys[i + 1] - ys[i]
             if i == self.sel or i == self.hover:
                 kind = ("glass_list_selected" if i == self.sel else "glass_list_hover") + self.sfx
-                self.create_image(1, round(y) + 1, anchor="nw", image=self.px.nine(kind, w - 2, self.row_h - 2))
-            self.create_text(18, y + self.row_h / 2, text=self._fit(self.items[i], w - 18 - 8), fill=INK, font=self.font, anchor="w")
+                self.create_image(1, round(y) + 1, anchor="nw", image=self.px.nine(kind, w - 2, rh - 2))
+            self.create_text(18, y + rh / 2, text="\n".join(lines_all[i]), fill=INK, font=self.font, anchor="w")
+            if self.aux[i]:
+                self.create_text(aux_x, y + rh / 2, text=self.aux[i], fill=SOFT, font=af, anchor="w")
         if self.yscrollcommand:
-            total = max(len(self.items) * self.row_h, 1)
-            self.yscrollcommand(self.top / total, min(1.0, (self.top + h) / total))
+            tot = max(total, 1)
+            self.yscrollcommand(self.top / tot, min(1.0, (self.top + h) / tot))
 
     def delete_all(self) -> None:
         tk.Canvas.delete(self, "all")
@@ -338,6 +442,7 @@ class SynthWindow:
         self.txt.tag_configure("note", foreground=SOFT)
         self.txt.tag_configure("packtag", foreground=SOFT, font=(FONT, self.fs - 1))
         self.txt.tag_configure("packname", foreground=INK, font=(FONT, self.fs, "bold"))
+        self.txt.tag_configure("packhead", foreground=SOFT, font=(FONT, self.fs - 1), spacing1=6)
         self.txt.tag_configure("gap", font=(FONT, max(3, self.fs // 2)), spacing1=0, spacing3=0)
         self.txt.tag_configure("kwname", font=(FONT, self.fb, "bold"), foreground=TITLE)
         self.txt.configure(state="disabled")
@@ -456,6 +561,7 @@ class SynthWindow:
         t.tag_configure("meta", font=(FONT, self.fs))
         t.tag_configure("packtag", font=(FONT, self.fs - 1))
         t.tag_configure("packname", font=(FONT, self.fs, "bold"))
+        t.tag_configure("packhead", font=(FONT, self.fs - 1))
         t.tag_configure("head", font=(FONT, self.fb + 1, "bold"))
         t.tag_configure("gap", font=(FONT, max(3, self.fs // 2)))
         t.tag_configure("kwname", font=(FONT, self.fb, "bold"))
@@ -742,7 +848,7 @@ class SynthWindow:
         self.shown = search(self.rows, self._query(), self.kw.get())
         self.lb.delete(0, "end")
         for r in self.shown:
-            self.lb.insert("end", self._label(r))
+            self.lb.insert("end", *self._label(r))
         self.count.set(f"{len(self.shown)}개")
         self.cv.itemconfigure("count", text=self.count.get())
         if self.shown:
@@ -750,11 +856,10 @@ class SynthWindow:
         self.show()
 
     @staticmethod
-    def _label(r: dict) -> str:
-        """목록 한 줄: '등급 이름 · 키워드' (EX 는 등급 대신 EX, 특수팩은 키워드가 없으면 속한 팩)."""
+    def _label(r: dict) -> Tuple[str, str]:
+        """목록 한 줄: (왼쪽 '등급 이름', 오른쪽 보조 글 '키워드'). EX 는 등급 대신 EX. 구분 기호(·)는 붙이지 않고 열로 나눈다."""
         tier = "EX" if r.get("kind") == "EX" else ROMAN.get(r["grade"], "")
-        tail = (r.get("pack") or r["keyword"]) if r.get("kind") == "특수팩" else r["keyword"]
-        return f"{tier} {r['name']}".strip() + (f" · {tail}" if tail else "")
+        return f"{tier} {r['name']}".strip(), r["keyword"] or ""
 
     def _icon(self, name: str, px: int, keyword: Optional[str] = None) -> Optional[ImageTk.PhotoImage]:
         """상세 글 안에 넣을 작은 그림 (원본 파일은 그대로, 보여 줄 때만 줄인다). 키워드 기프트는 우측 하단에 키워드 표시. 없으면 None."""
@@ -813,6 +918,30 @@ class SynthWindow:
             self._icons[key] = ph
         return self._icons[key]
 
+    @staticmethod
+    def _limit_text(limit: str) -> str:
+        """'호박색 어스름의 시련' 한정  ->  호박색 어스름의 시련 한정 (이름을 감싼 따옴표만 뺀다)."""
+        return re.sub(r"'([^'\n]+)'", r"\1", limit or "").strip()
+
+    def _meta_lines(self, r: dict, kind: str) -> List[str]:
+        """상세 제목 아래 줄들. 제목에 이미 등급이 있으니 등급은 안 쓴다. 구분 기호(·)로 한 줄에 잇지 않고 줄을 나눈다."""
+        out: List[str] = []
+        head = r["keyword"] or (kind if kind != "합성" else "")
+        if head:
+            out.append(head)
+        enh = {"가능": "강화 가능", "불가": "강화 불가"}.get(r.get("enh", ""), "")
+        if enh:
+            out.append(enh)
+        if kind == "특수팩" and r.get("pack"):
+            out.append(f"{r['pack']} 한정")
+        elif r.get("pack"):
+            out.append(r["pack"])
+        if r["limit"]:
+            lim = self._limit_text(r["limit"])
+            if lim and lim not in out:
+                out.append(lim)
+        return out
+
     def _ingredient_effects(self, r: dict) -> None:
         """조합 재료 중 특정 팩에서만 나오는 기프트의 효과 (효과 글이 있는 것만)."""
         t = self.txt
@@ -830,8 +959,9 @@ class SynthWindow:
             self._body(row["effect"])
 
     def _put_packs(self, r: dict) -> None:
-        """조합식 바로 밑에, 특정 팩에서만 나오는 재료의 출처를 보여 준다.
-        팩 표지 오른쪽에 팩 이름(굵게), 다음 줄에 그 팩의 재료 이름(작은 글씨). 두 줄의 글자 시작 위치를 맞춘다. 구분 기호는 덧붙이지 않는다."""
+        """조합식 바로 밑에 두 열 표: 왼쪽 '획득 팩'(표지 + 이름), 오른쪽 '이 팩에서 얻는 재료'(아이콘 + 이름).
+        짝은 순서가 아니라 각 팩의 실제 기프트 목록에 이 재료가 있는지로 정한다. 같은 팩에서 재료 둘을 얻으면 팩 이름은 한 번만 쓴다.
+        두 열은 여백(탭)으로만 나누고 구분 기호는 넣지 않는다."""
         groups: Dict[str, Tuple[Optional[Image.Image], List[str]]] = {}
         for name in r["recipe"]:
             try:
@@ -845,7 +975,10 @@ class SynthWindow:
         t = self.txt
         h = round(40 * self.s)
         pad = round(4 * self.s)
-        for k, (pack_name, (cover, names)) in enumerate(groups.items()):
+        bold = tkfont.Font(family=FONT, size=self.fs, weight="bold")
+        covers: Dict[str, Optional[ImageTk.PhotoImage]] = {}
+        left_w = 0
+        for pack_name, (cover, _names) in groups.items():
             ph = None
             if cover is not None:
                 key = ("pack:" + pack_name, h)
@@ -856,13 +989,23 @@ class SynthWindow:
                     except Exception:  # noqa: BLE001
                         self._icons[key] = None
                 ph = self._icons[key]
-            indent = (ph.width() + 2 * pad) if ph is not None else 0  # 이름이 시작하는 x 위치
-            tag = f"packsub{k}"
-            t.tag_configure(tag, foreground=SOFT, font=(FONT, self.fs - 1), lmargin1=indent, lmargin2=indent)
+            covers[pack_name] = ph
+            left_w = max(left_w, (ph.width() + 2 * pad if ph is not None else 0) + bold.measure(pack_name))
+        colx = left_w + round(32 * self.s)  # 오른쪽 열이 시작하는 x (두 열 사이 여백)
+        t.tag_configure("packrow", tabs=(str(colx),), tabstyle="tabular")
+        start = t.index("end-1c")
+        t.insert("end", "획득 팩\t이 팩에서 얻는 재료\n", ("packhead", "packrow"))
+        for pack_name, (_cover, names) in groups.items():
+            ph = covers[pack_name]
             if ph is not None:
                 t.image_create("end", image=ph, align="center", padx=pad)
-            t.insert("end", pack_name + "\n", "packname")
-            t.insert("end", ", ".join(names) + "\n", tag)
+            t.insert("end", pack_name, ("packname", "packrow"))
+            for k, name in enumerate(names):
+                t.insert("end", "\t" if k == 0 else "\n\t", "packrow")
+                self._put_icon(name, round(26 * self.s))
+                t.insert("end", " " + name, "packrow")
+            t.insert("end", "\n", "packrow")
+        t.tag_add("packrow", start, "end-1c")  # 줄 첫 글자가 그림이어도 탭 위치가 모든 줄에 똑같이 적용되도록 표 전체에 건다
 
     def _put_icon(self, name: str, px: int, keyword: Optional[str] = None) -> None:
         ph = self._icon(name, px, keyword)
@@ -889,11 +1032,8 @@ class SynthWindow:
         kind = r.get("kind", "합성")
         tier = "EX" if kind == "EX" else ROMAN.get(r["grade"], "")
         t.insert("end", f"{tier} {r['name']}\n".lstrip(), "title")
-        grade = "" if kind == "EX" else (f"{r['grade']}등급" if r["grade"] else "")  # EX 는 분류 이름이 곧 등급
-        enh = {"가능": "강화 가능", "불가": "강화 불가"}.get(r.get("enh", ""), "")
-        meta = [x for x in (kind if kind != "합성" else "", r["keyword"], grade, enh, r.get("pack", ""), r["limit"]) if x]  # 분류 · 키워드 · 등급 · 속한 팩 · 한정 팩
-        if meta:
-            t.insert("end", "  ·  ".join(meta) + "\n", "meta")
+        for line in self._meta_lines(r, kind):  # 제목(등급 이름) 아래: 키워드만, 강화 여부, 팩 한정은 각각 따로 한 줄
+            t.insert("end", line + "\n", "meta")
         if kind == "히든":  # 조합식 없이 효과만
             t.insert("end", "효과\n", "head")
             self._body(r["effect"] or "-")

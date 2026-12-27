@@ -58,7 +58,7 @@ class RunTracker:
     def status_text(self) -> str:
         pack = self.repo.get_pack_by_id(self.state.pack_id)
         floor = self.state.floor if self.state.floor is not None else "?"
-        name = pack.pack_name if pack else "고유에깊 없음"
+        name = pack.pack_name if pack else "고유 기프트 없음"
         return f"{floor}층 · {name} (보유 {len(self.state.acquired)}개)"
 
     def step(self, result: DetectionResult) -> Optional[Action]:

@@ -14,7 +14,7 @@ from typing import Callable, Optional
 
 from PIL import ImageTk
 
-from . import giftcatalog, __version__, updater
+from . import displaytext, giftcatalog, __version__, updater
 from . import mascot, screenfit, winutil
 from .paths import app_dir
 from .decks import DeckStore
@@ -179,16 +179,20 @@ class App:
         self.status_var = tk.StringVar(value="시작하는 중…")
         lb = ttk.Label(txt, textvariable=self.status_var, justify="left", style="Card.TLabel")
         lb.pack(anchor="w")
+        self.sub_var = tk.StringVar(value="")  # 보조 문구: 고유 기프트 · 보유 개수
+        lbs = ttk.Label(txt, textvariable=self.sub_var, justify="left", style="CardMuted.TLabel")
+        lbs.pack(anchor="w", pady=(1, 0))
         self.info_var = tk.StringVar(value="")
         lb2 = ttk.Label(txt, textvariable=self.info_var, justify="left", style="CardMuted.TLabel")
         lb2.pack(anchor="w", pady=(2, 0))
         # 줄바꿈 폭은 고정값이 아니라 실제 칸 너비를 따라간다 (고정하면 오른쪽 글자가 잘린다)
-        txt.bind("<Configure>", lambda e, a=lb, b=lb2: [x.configure(wraplength=max(120, e.width - 6)) for x in (a, b)])
+        txt.bind("<Configure>", lambda e, a=lb, b=lb2, c=lbs: [x.configure(wraplength=max(120, e.width - 6)) for x in (a, b, c)])
         # 상태 글이 한 줄 <-> 두 줄로 바뀔 때마다 창이 늘었다 줄었다 하지 않도록, 글 칸 높이는 지금까지 필요했던 가장 큰 값으로 고정한다
         self._txt_box = txt
         self._txt_h = 0
         txt.pack_propagate(False)
         self.status_var.trace_add("write", lambda *_a: self.root.after_idle(self._reserve_status_height))
+        self.sub_var.trace_add("write", lambda *_a: self.root.after_idle(self._reserve_status_height))
         self.info_var.trace_add("write", lambda *_a: self.root.after_idle(self._reserve_status_height))
         tk.Frame(st.inner, bg=LINE, height=1).pack(fill="x", pady=(8, 6))
         self.stopwatch = StopwatchPanel(
@@ -286,7 +290,7 @@ class App:
         dh.grid(row=0, column=0, sticky="ew")
         dh.columnconfigure(0, weight=1)
         ttk.Label(dh, textvariable=self.deck_count_var).grid(row=0, column=0, sticky="w")
-        b3 = LimButton(dh, "덱 관리 · 공유 코드 열기", self.open_decks, accent=True)
+        b3 = LimButton(dh, "덱 관리 및 공유 코드 열기", self.open_decks, accent=True)
         b3.grid(row=0, column=1, sticky="e")
         self._buttons.append(b3)
         self.route_var = tk.StringVar()
@@ -303,7 +307,7 @@ class App:
         sb = ttk.Scrollbar(lf, orient="vertical", command=self.route_list.yview)
         sb.grid(row=0, column=1, sticky="ns")
         self.route_list.configure(yscrollcommand=sb.set)
-        b4 = LimButton(t, "층별 상세 · 기프트 · 시간 · 고치기", self.open_routes, accent=True)
+        b4 = LimButton(t, "층별 상세, 기프트, 시간 고치기", self.open_routes, accent=True)
         b4.grid(row=4, column=0, sticky="ew", pady=(8, 0))
         rb = ttk.Frame(t)
         rb.grid(row=5, column=0, sticky="ew", pady=(6, 0))
@@ -575,18 +579,13 @@ class App:
         except tk.TclError:
             pass
 
-    _FLOOR_RE = re.compile(r"^(?P<state>.*?)\s*(?:\|\s*)?(?P<floor>\d+|\?)층 · (?P<rest>.*)$")
-
     def _set_status(self, text: str) -> None:
-        """'상태  |  5층 · 팩 이름 (보유 N개)' 에서 층은 큰 글자로, 나머지는 상태 줄로 나눈다."""
-        m = self._FLOOR_RE.match(text.strip())
-        if not m:
-            self.status_var.set(text)
-            return
-        self.floor_var.set(f"{m.group('floor')}층")
-        state = m.group("state").strip(" |")
-        rest = m.group("rest").strip()
-        self.status_var.set(f"{state} · {rest}" if state else rest)
+        """'상태  |  5층 · 팩 이름 (보유 N개)' 를 층(큰 글자) / 주 상태 / 보조 문구로 나눠 보여 준다."""
+        parts = displaytext.split_status(text)
+        if parts.floor:
+            self.floor_var.set(parts.floor)
+        self.status_var.set(parts.main)
+        self.sub_var.set(parts.sub)
 
     def _auto_new_run(self, why: str) -> None:
         """한 판이 끝났을 때 새 판 시작을 대신 눌러 준다 (팩 기록은 지난 판으로 넘어간다)."""
@@ -743,7 +742,7 @@ class App:
                 win.say(long)  # 고난 화면을 보고 있으면 메인 창의 안내 줄은 가려져 있으니 자세한 설명은 여기에
 
         if not rows or not any(r.L or r.any() or r.snapped for r in rows):
-            say(f"{label} 화면 인식 · 글자 못 읽음", f"{label} 고난 화면({n}장)은 찾았지만 글자를 읽지 못했어요. '현재 화면에서 읽기'를 눌러 보세요.")
+            say(f"{label} 화면 인식: 글자 못 읽음", f"{label} 고난 화면({n}장)은 찾았지만 글자를 읽지 못했어요. '현재 화면에서 읽기'를 눌러 보세요.")
             return
         known = bool(floor_hint) and 1 <= floor_hint <= 4
         if known:
@@ -762,7 +761,7 @@ class App:
             where = "지금 보고 있는 층"
             note = "자동으로 읽어서 지금 보고 있는 층에 넣었어요. 층이 다르면 맞는 층을 고르고 '방금 읽은 값 입력'을 눌러 주세요."
         else:
-            say(f"{label} 화면 인식 · 층 확인 필요", f"{label} 고난 화면({n}장)을 읽었는데 층을 몰라서 넣지 못했어요. 고난 탭에서 층을 고르고 '방금 읽은 값 입력'을 눌러 주세요.")
+            say(f"{label} 화면 인식: 층 확인 필요", f"{label} 고난 화면({n}장)을 읽었는데 층을 몰라서 넣지 못했어요. 고난 탭에서 층을 고르고 '방금 읽은 값 입력'을 눌러 주세요.")
             return
         if alive:
             win.auto_apply(mode_key, page_key, rows, note)
@@ -775,7 +774,7 @@ class App:
             st.mode = mode_key
             st.page[mode_key] = page_key
             S.save(path, st)
-        self.info_var.set(f"{label} 화면 인식 · {n}장 입력")
+        self.info_var.set(f"{label} 화면 인식: {n}장 입력")
 
     def _schema_closed(self) -> None:
         self._schema_win = None
@@ -936,11 +935,11 @@ class App:
             self._toast = None
 
     def _update_download(self, info) -> None:
-        self.info_var.set(f"개선된 거던바 {info.tag} 받는 중…")
+        self.info_var.set(f"개선된 거던바 {info.tag} 받는 중")
 
         def progress(done: int, total: int) -> None:
             if total:
-                self._post("info", f"개선된 거던바 {info.tag} 받는 중… {done * 100 // total}%")
+                self._post("info", f"개선된 거던바 {info.tag} " + displaytext.progress("받는 중", done, total))
 
         def job():
             try:
@@ -1125,6 +1124,7 @@ class App:
             self.close()
         elif msg.kind == "fatal":
             self.status_var.set("OCR 를 사용할 수 없습니다")
+            self.sub_var.set("")
             self.info_var.set(msg.text)
             if not self._fatal_shown:
                 self._fatal_shown = True

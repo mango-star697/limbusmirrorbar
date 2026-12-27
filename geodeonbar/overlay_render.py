@@ -67,7 +67,7 @@ def render_overlay(
 def _add_recommend(img: Image.Image, icon_px: int) -> Image.Image:
     """'덱 추천' 이름표를 위에 붙이고 패널에 굵은 금색 테두리를 두른다."""
     f = _font(max(11, round(icon_px * 0.30)))
-    label = "★ 덱 추천 · 이 팩으로 진입"
+    label = "★ 이 팩으로 진입 (덱 추천)"
     l, t, r, b = f.getbbox(label)
     tag_h = (b - t) + 10
     w = max(img.width, (r - l) + 20)

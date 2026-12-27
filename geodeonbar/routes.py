@@ -522,7 +522,7 @@ class RouteLog:
             return ""
         h = self.history[idx]
         when = time.strftime("%m/%d %H:%M", time.localtime(h["at"]))
-        return f"지난 판 {which} · {when} ({len(h['packs'])}개)"
+        return f"지난 판 {which} {when} ({len(h['packs'])}개)"
 
     def labels(self) -> List[str]:
         return [self.label(i) for i in range(len(self.history) + 1)]

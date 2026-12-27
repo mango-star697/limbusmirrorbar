@@ -15,7 +15,7 @@ class Dummy:
 d = pathlib.Path(tempfile.mkdtemp())
 app = ui.App(PackRepository(ROOT / "LimbusOverlay"), Settings(path=d / "settings.json"), lambda: Dummy(), lambda: Dummy(), d)
 app.root.update()
-short = "화면 대기 중  |  ?층 · 고유에깊 없음 (보유 0개)"
+short = "화면 대기 중  |  ?층 · 고유 기프트 없음 (보유 0개)"
 long = "화면 대기 중  |  ?층 · 탐식의 재림 구멍이 아주 긴 팩 이름이 들어간 경우 (보유 12개)"
 msgs = [short, long, short, long]
 heights = []
