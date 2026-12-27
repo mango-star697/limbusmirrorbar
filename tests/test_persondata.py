@@ -130,7 +130,7 @@ class KeywordListTest(unittest.TestCase):
     def test_names_verbatim(self):
         names = set(P.NAMES.values())
         for n in ("N사 E.G.O::경멸, 경외", "로보토미 E.G.O::적안·참회", "료.고.파. 주방장", "료.고.파. 조수",
-                  "로보토미 E.G.O::호넷【변조】", "오트쿠튀르::르루주 B2F 타래동지"):
+                  "로보토미 E.G.O::호넷【변조】", "오트쿠튀르::르루주 B2F 타래둥지"):
             self.assertIn(n, names)
         self.assertNotIn("로보토미 E.G.O::호넷", names)  # 【변조】 를 빼거나 두 표기를 합치지 않는다
         self.assertEqual(P.UNVERIFIED_ID, {(3, -1), (8, -1), (10, -1)})  # 번호표에 아직 없는 인격
