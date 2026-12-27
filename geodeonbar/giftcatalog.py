@@ -9,6 +9,7 @@ from typing import Dict, Iterable, List
 from . import egoicons, keywordicons
 from .cursedgifts import BEFORE, CURSED, PACK_ONLY, RELEASED, STATUS
 from .hiddendata import HIDDEN
+from .packgiftdata import info as pack_info
 from .synthdata import SYNTH
 
 KINDS = ("일반", "합성", "히든", "특수팩", "EX")  # 도감 분류 (검색창에 적거나 분류 목록에서 고른다)
@@ -52,12 +53,26 @@ def build(general_names: Iterable[str] = (), pack_gifts: Iterable[tuple] = ()) -
         else:
             gen.append(_row(n, "일반", _TIER_NUM.get(t, 0)))
     pk: List[dict] = []
+    pack_gifts = list(pack_gifts)  # 두 번 훑으니 목록으로
+    packs_of: Dict[str, List[str]] = {}  # 같은 기프트가 나오는 팩들 (BokGak 팩은 기본 팩과 하나로)
+    for pack, n, tier in pack_gifts:
+        base = pack.replace(" BokGak", "").strip()
+        lst = packs_of.setdefault(_key(n.rstrip("+")), [])
+        if base not in lst:
+            lst.append(base)
     for pack, n, tier in pack_gifts:
         k = _key(n.rstrip("+"))
         if n.endswith("+") or k in seen:
             continue
         seen[k] = -1
-        pk.append(_row(n, "특수팩", _TIER_NUM.get(egoicons.tier_of(n), 0) or int(tier or 0), pack))
+        row = _row(n, "특수팩", _TIER_NUM.get(egoicons.tier_of(n), 0) or int(tier or 0), ", ".join(packs_of[k]))
+        pi = pack_info(n)
+        if pi:  # 나무위키에서 옮긴 등급 · 강화 가능 여부 · 효과 · 전용 키워드
+            row["grade"] = pi["grade"] or row["grade"]
+            row["effect"] = pi["effect"]
+            row["kw"] = [list(x) for x in pi["kw"]]
+            row["enh"] = pi["enh"]
+        pk.append(row)
     allrows = rows + ex + gen + pk
     for row in allrows:  # 저주 E.G.O 기프트: 저주 효과 + 해제 후 기프트 (일반 · 특수팩 어디에 있어도)
         n = row["name"]

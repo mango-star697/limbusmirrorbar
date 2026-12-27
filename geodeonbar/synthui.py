@@ -13,7 +13,6 @@ from typing import Callable, Dict, List, Optional, Tuple
 from PIL import Image, ImageTk
 
 from . import dwmglass, imecomp
-from .packgifteffects import EFFECTS as PACK_EFFECTS
 from . import skinpng as SP
 from .synthdata import SYNTH
 from . import egoicons, keywordicons
@@ -815,22 +814,24 @@ class SynthWindow:
         return self._icons[key]
 
     def _ingredient_effects(self, r: dict) -> None:
-        """조합 재료 중 특정 팩에서만 나오는 기프트의 효과 (글이 있는 것만)."""
+        """조합 재료 중 특정 팩에서만 나오는 기프트의 효과 (효과 글이 있는 것만)."""
         t = self.txt
+        by_name = {x["name"]: x for x in self.rows if x.get("kind") == "특수팩"}
         shown = False
         for name in r["recipe"]:
-            eff = PACK_EFFECTS.get(name)
-            if not eff:
+            row = by_name.get(name)
+            if not row or not row["effect"]:
                 continue
             if not shown:
                 t.insert("end", "재료 효과\n", "head")
                 shown = True
             self._put_icon(name, round(26 * self.s))
             t.insert("end", " " + name + "\n", "kwname")
-            self._body(eff)
+            self._body(row["effect"])
 
     def _put_packs(self, r: dict) -> None:
-        """조합식 바로 밑에, 특정 팩에서만 나오는 재료가 어느 팩 것인지 팩 표지 + 팩 이름 + 재료 이름으로 보여 준다."""
+        """조합식 바로 밑에, 특정 팩에서만 나오는 재료의 출처를 보여 준다.
+        팩 표지 오른쪽에 팩 이름(굵게), 다음 줄에 그 팩의 재료 이름(작은 글씨). 두 줄의 글자 시작 위치를 맞춘다. 구분 기호는 덧붙이지 않는다."""
         groups: Dict[str, Tuple[Optional[Image.Image], List[str]]] = {}
         for name in r["recipe"]:
             try:
@@ -843,9 +844,9 @@ class SynthWindow:
             return
         t = self.txt
         h = round(40 * self.s)
+        pad = round(4 * self.s)
         for k, (pack_name, (cover, names)) in enumerate(groups.items()):
-            if k:
-                t.insert("end", "\n")
+            ph = None
             if cover is not None:
                 key = ("pack:" + pack_name, h)
                 if key not in self._icons:
@@ -855,10 +856,13 @@ class SynthWindow:
                     except Exception:  # noqa: BLE001
                         self._icons[key] = None
                 ph = self._icons[key]
-                if ph is not None:
-                    t.image_create("end", image=ph, align="center", padx=3)
-            t.insert("end", " " + pack_name, "packname")
-        t.insert("end", "\n")
+            indent = (ph.width() + 2 * pad) if ph is not None else 0  # 이름이 시작하는 x 위치
+            tag = f"packsub{k}"
+            t.tag_configure(tag, foreground=SOFT, font=(FONT, self.fs - 1), lmargin1=indent, lmargin2=indent)
+            if ph is not None:
+                t.image_create("end", image=ph, align="center", padx=pad)
+            t.insert("end", pack_name + "\n", "packname")
+            t.insert("end", ", ".join(names) + "\n", tag)
 
     def _put_icon(self, name: str, px: int, keyword: Optional[str] = None) -> None:
         ph = self._icon(name, px, keyword)
@@ -886,7 +890,8 @@ class SynthWindow:
         tier = "EX" if kind == "EX" else ROMAN.get(r["grade"], "")
         t.insert("end", f"{tier} {r['name']}\n".lstrip(), "title")
         grade = "" if kind == "EX" else (f"{r['grade']}등급" if r["grade"] else "")  # EX 는 분류 이름이 곧 등급
-        meta = [x for x in (kind if kind != "합성" else "", r["keyword"], grade, r.get("pack", ""), r["limit"]) if x]  # 분류 · 키워드 · 등급 · 속한 팩 · 한정 팩
+        enh = {"가능": "강화 가능", "불가": "강화 불가"}.get(r.get("enh", ""), "")
+        meta = [x for x in (kind if kind != "합성" else "", r["keyword"], grade, enh, r.get("pack", ""), r["limit"]) if x]  # 분류 · 키워드 · 등급 · 속한 팩 · 한정 팩
         if meta:
             t.insert("end", "  ·  ".join(meta) + "\n", "meta")
         if kind == "히든":  # 조합식 없이 효과만
@@ -895,9 +900,10 @@ class SynthWindow:
             t.configure(state="disabled")
             t.yview_moveto(0)
             return
-        if kind == "특수팩" and PACK_EFFECTS.get(r["name"]):  # 효과 글이 있는 팩 기프트
+        if kind == "특수팩" and r["effect"] and not (r.get("curse_to") or r.get("curse_from")):  # 효과 글이 있는 팩 기프트
             t.insert("end", "효과\n", "head")
-            self._body(PACK_EFFECTS[r["name"]])
+            self._body(r["effect"])
+            self._status_kw(r)
         if kind != "합성" and (r.get("curse_to") or r.get("curse_from")):  # 저주 기프트: 효과 + 저주 해제 전/후
             self._curse_detail(r)
         if kind != "합성":  # 효과·조합식이 없는 기프트: 이 기프트가 재료로 들어가는 합성 기프트를 알려 준다

@@ -64,3 +64,18 @@ class CursedGiftTest(unittest.TestCase):
         self.assertTrue(asset_path("status_icons/절망을 넘어선 자.png").is_file())
         self.assertEqual(rows["볼품없는 긍지"]["kw"][0][0], "절망의 시험")
         self.assertTrue(asset_path("status_icons/절망의 시험.png").is_file())
+
+
+class PackGiftDataTest(unittest.TestCase):
+    def test_info_and_catalog(self):
+        from geodeonbar import giftcatalog, packgiftdata
+        from geodeonbar.repository import PackRepository
+        i = packgiftdata.info("롤모델")
+        self.assertEqual((i["grade"], i["enh"]), (3, "불가"))
+        self.assertEqual(i["kw"][0][0], "본받는 자세")
+        self.assertEqual(packgiftdata.info("덕목 - 지(智)")["grade"], 2)  # 한자 괄호가 달라도 같은 기프트
+        rows = {r["name"]: r for r in giftcatalog.from_repo(PackRepository(Path(__file__).resolve().parents[1] / "LimbusOverlay"))}
+        self.assertGreater(len(rows), 440)
+        self.assertEqual(rows["롤모델"]["enh"], "불가")
+        self.assertIn("새벽 뒤 꿰뚫어 오는 쐐기", rows["롤모델"]["pack"])
+        self.assertIn("침잠 횟수 3", rows["귀신 들린 신발"]["effect"])
