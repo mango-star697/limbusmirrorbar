@@ -62,3 +62,5 @@ class CursedGiftTest(unittest.TestCase):
         self.assertIn("새벽 뒤 꿰뚫어 오는 쐐기 한정", rows["기사의 긍지"]["pack"])
         from geodeonbar.stopwatch_assets import asset_path
         self.assertTrue(asset_path("status_icons/절망을 넘어선 자.png").is_file())
+        self.assertEqual(rows["볼품없는 긍지"]["kw"][0][0], "절망의 시험")
+        self.assertTrue(asset_path("status_icons/절망의 시험.png").is_file())
