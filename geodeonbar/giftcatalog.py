@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Dict, Iterable, List
 
 from . import egoicons, keywordicons
-from .cursedgifts import BEFORE, CURSED, RELEASED
+from .cursedgifts import BEFORE, CURSED, PACK_ONLY, RELEASED, STATUS
 from .hiddendata import HIDDEN
 from .synthdata import SYNTH
 
@@ -66,6 +66,10 @@ def build(general_names: Iterable[str] = (), pack_gifts: Iterable[tuple] = ()) -
         elif n in BEFORE:
             row["curse_from"] = BEFORE[n]
             row["effect"] = RELEASED.get(n, "")
+        if n in STATUS:
+            row["kw"] = [list(x) for x in STATUS[n]]
+        if n in PACK_ONLY:
+            row["pack"] = PACK_ONLY[n] + " 한정"
     return allrows
 
 

@@ -57,3 +57,8 @@ class CursedGiftTest(unittest.TestCase):
         self.assertEqual(rows["볼품없는 긍지"]["curse_to"], "기사의 긍지")  # 팩 기프트도 같은 방식
         self.assertEqual(rows["기사의 긍지"]["curse_from"], "볼품없는 긍지")
         self.assertIn("절망의 시험 부여", rows["볼품없는 긍지"]["effect"])
+        self.assertIn("모든 흐트러짐 구간 제거", rows["기사의 긍지"]["effect"])
+        self.assertEqual(rows["기사의 긍지"]["kw"][0][0], "절망을 넘어선 자")
+        self.assertIn("새벽 뒤 꿰뚫어 오는 쐐기 한정", rows["기사의 긍지"]["pack"])
+        from geodeonbar.stopwatch_assets import asset_path
+        self.assertTrue(asset_path("status_icons/절망을 넘어선 자.png").is_file())

@@ -778,6 +778,7 @@ class SynthWindow:
         if r["effect"]:
             t.insert("end", "효과\n", "head")
             self._body(r["effect"])
+            self._status_kw(r)
         by_name = {x["name"]: x for x in self.rows}
         other = by_name.get(r.get("curse_to") or r.get("curse_from") or "")
         if other is None:
@@ -787,6 +788,31 @@ class SynthWindow:
         t.insert("end", f" {ROMAN.get(other['grade'], '')} {other['name']}\n".replace("  ", " "), "kwname")
         if r.get("curse_to") and other["effect"]:
             self._body(other["effect"])
+            self._status_kw(other)
+
+    def _status_kw(self, r: dict) -> None:
+        """효과 글에 나오는 전용 키워드(상태): 그림 + 이름 + 설명."""
+        t = self.txt
+        for name, desc in (r.get("kw") or []):
+            t.insert("end", "전용 키워드\n", "head") if name == r["kw"][0][0] else None
+            ph = self._status_icon(name, round(26 * self.s))
+            if ph is not None:
+                t.image_create("end", image=ph, align="center", padx=3)
+            t.insert("end", name + "\n", "kwname")
+            self._body(desc)
+
+    def _status_icon(self, name: str, px: int):
+        key = ("status:" + name, px)
+        if key not in self._icons:
+            ph = None
+            try:
+                from .stopwatch_assets import asset_path
+                im = Image.open(asset_path(f"status_icons/{name}.png")).convert("RGBA").resize((px, px), Image.LANCZOS)
+                ph = ImageTk.PhotoImage(im)
+            except Exception:  # noqa: BLE001
+                ph = None
+            self._icons[key] = ph
+        return self._icons[key]
 
     def _ingredient_effects(self, r: dict) -> None:
         """조합 재료 중 특정 팩에서만 나오는 기프트의 효과 (글이 있는 것만)."""
