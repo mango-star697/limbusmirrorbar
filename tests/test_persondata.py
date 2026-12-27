@@ -52,3 +52,30 @@ class PersonDataTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GeomuTest(unittest.TestCase):
+    pid = (5, 8)
+
+    def test_data(self):
+        self.assertEqual(P.NAMES[self.pid], "검계 우두머리")
+        self.assertEqual(P.KEYWORDS[self.pid], ("호흡",))
+        self.assertEqual(len(P.members("탄환 획득·소모")), 14)  # 탄환 목록은 그대로
+        self.assertNotIn(self.pid, P.members("탄환 획득·소모"))
+        self.assertIn(self.pid, P.members("출혈"))
+        self.assertTrue(TABLE[5][8].startswith("검계 우두머리"))
+
+    def test_keyword_judgement(self):
+        ego = "착영휘도[着影揮刀]"
+        self.assertEqual(P.has_keyword(self.pid, "호흡"), "yes")
+        self.assertEqual(P.has_keyword(self.pid, "출혈"), "unknown")  # 장착 정보를 읽을 수 없다
+        self.assertEqual(P.has_keyword(self.pid, "출혈", {}), "no")  # 미장착
+        self.assertEqual(P.has_keyword(self.pid, "출혈", {ego: 1}), "no")
+        self.assertEqual(P.has_keyword(self.pid, "출혈", {ego: 2}), "yes")
+        self.assertEqual(P.has_keyword(self.pid, "호흡", {ego: 2}), "yes")  # 호흡은 그대로
+        self.assertEqual(P.has_keyword(self.pid, "출혈", {"착영휘도": 3}), "yes")  # 한자 표기 없이도 같은 E.G.O
+        self.assertEqual(P.keywords_of(self.pid, {ego: 2}), ["호흡", "출혈"])
+        self.assertEqual(P.count_keyword("출혈", [self.pid], lambda p: {ego: 2}), (1, []))
+        self.assertEqual(P.count_keyword("출혈", [self.pid], lambda p: {ego: 1}), (0, []))
+        self.assertEqual(P.count_keyword("출혈", [self.pid], lambda p: None), (0, [self.pid]))
+        self.assertEqual(P.count_keyword("호흡", [self.pid], lambda p: None), (1, []))

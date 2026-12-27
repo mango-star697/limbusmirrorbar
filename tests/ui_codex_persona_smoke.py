@@ -36,7 +36,7 @@ assert w.mode == "persona"
 t = w.txt.get("1.0", "end")
 assert "← 데스페라도 기프트로 돌아가기" in t, t[:200]
 assert "수감자 10명, 인격 14개" in t, t[:300]
-for n in persondata.NAMES.values():
+for n in [persondata.NAMES[p] for p in persondata.members("탄환 획득·소모")]:
     assert n in t, n
 assert t.count("LCCB 대리") == 2  # 료슈, 이스마엘 각각
 assert "조건부 진동 — 엄숙한 애도 E.G.O 2해석 이상 장착 시" in t and "조건 확인 필요" in t
@@ -58,4 +58,22 @@ assert w.mode == "persona" and "탄환 획득·소모" in w.txt.get("1.0", "end"
 assert w.lb.items and str(w.lb.items[0]).startswith("탄환 획득·소모")
 w.set_mode("gift"); pump(0.3)
 assert w.mode == "gift"
+# 출혈 기프트에서도 인격 보기: 검계 우두머리가 장착 조건과 함께 나온다
+w.q.set("수술용 메스"); w._q_refresh(); pump(0.2)
+w.kw.set("출혈"); w.q.set(""); w._q_refresh(); pump(0.3)
+assert w.shown and w.shown[0]["keyword"] == "출혈", w.shown[:1]
+w.lb.selection_set(0); w.show(); pump(0.1)
+assert "조건에 맞는 인격 보기" in w.txt.get("1.0", "end")
+name = w.shown[0]["name"]
+w._link_persona(); pump(0.3)
+t = w.txt.get("1.0", "end")
+assert f"← {name} 기프트로 돌아가기" in t
+line = [l for l in t.splitlines() if l.startswith("검계 우두머리")][0]
+assert "호흡" in line and "조건부 출혈 — 착영휘도[着影揮刀] E.G.O 2해석 이상 장착 시" in line and "조건 확인 필요" in line, line
+assert "로보토미 E.G.O::호넷" in t  # 기본 키워드 출혈 인격도 나온다
+w.back_to_gift(); pump(0.3)
+assert w.mode == "gift" and w.shown[w.lb.curselection()[0]]["name"] == name
+# 탄환 목록에서는 검계 우두머리가 빠진다
+w.set_mode("persona", "탄환 획득·소모"); pump(0.3)
+assert "검계 우두머리" not in w.txt.get("1.0", "end") and "인격 14개" in w.txt.get("1.0", "end")
 print("OK")

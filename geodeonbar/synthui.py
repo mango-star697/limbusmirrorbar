@@ -798,6 +798,11 @@ class SynthWindow:
         else:
             self._persona_list()
 
+    @staticmethod
+    def _gift_persona_cond(r: dict) -> Optional[str]:
+        """기프트가 세는 인격 조건: 이름으로 정해진 것(데스페라도) 먼저, 아니면 기프트 키워드(출혈)."""
+        return persondata.condition_of_gift(r["name"]) or persondata.condition_for_gift_keyword(r.get("keyword") or "")
+
     def _link_persona(self) -> None:
         sel = self.lb.curselection()
         if sel and sel[0] < len(self.shown):
@@ -805,7 +810,8 @@ class SynthWindow:
 
     def open_persona_for(self, gift: str) -> None:
         """기프트 상세의 '조건에 맞는 인격 보기'."""
-        cond = persondata.condition_of_gift(gift)
+        row = next((r for r in self.shown if r["name"] == gift), None) or next((r for r in self.rows if r["name"] == gift), None)
+        cond = self._gift_persona_cond(row) if row else None
         if not cond:
             return
         try:
@@ -820,7 +826,7 @@ class SynthWindow:
             self.set_mode("gift")
 
     def _persona_list(self) -> None:
-        conds = list(persondata.CONDITIONS)
+        conds = list(persondata.CONDITIONS) + list(persondata.KEYWORD_CONDITIONS)
         self._pconds = conds
         self.lb.delete(0, "end")
         for c in conds:
@@ -830,6 +836,19 @@ class SynthWindow:
         if conds:
             self.lb.selection_set(conds.index(self._pcond) if self._pcond in conds else 0)
         self.show()
+
+    def _put_conditional(self, pid, c, inline: bool = False) -> None:
+        """'조건부 진동 — 엄숙한 애도 E.G.O 2해석 이상 장착 시   조건 확인 필요' (인격 도감에서는 장착 정보를 읽을 수 없다)."""
+        t = self.txt
+        tags = ("kw_" + c.keyword,) if c.keyword in KW_COLOR else ()
+        t.insert("end", "   " if inline else "", "note")
+        t.insert("end", "조건부 ", "note")
+        t.insert("end", c.keyword, tags)
+        t.insert("end", f" — {c.when}", "note")
+        if persondata.conditional_status(pid)[c.keyword] == "unknown":
+            t.insert("end", "   조건 확인 필요", "note")
+        if not inline:
+            t.insert("end", "\n")
 
     def _show_persona(self) -> None:
         t = self.txt
@@ -851,21 +870,24 @@ class SynthWindow:
         t.insert("end", f"수감자 {len(groups)}명, 인격 {n}개\n", "meta")
         if cond == "탄환 획득·소모":
             t.insert("end", "장착한 E.G.O 와 관계없이 이 인격이면 탄환을 쓰는 인격으로 셉니다. 한 인격은 한 명으로만 셉니다.\n", "note")
+        if cond in persondata.KEYWORD_CONDITIONS:
+            t.insert("end", "기본 키워드나 조건부 키워드로 이 키워드를 가진 인격입니다. 도감에 등록된 인격만 나옵니다.\n", "note")
         for no, sname, ids in groups:
             t.insert("end", f"{sname}\n", "head")
             for pid in ids:
                 t.insert("end", persondata.NAMES[pid] + "   ", "pname")
                 for i, kw in enumerate(persondata.KEYWORDS.get(pid, ())):
                     t.insert("end", ("  " if i else "") + kw, ("kw_" + kw,) if kw in KW_COLOR else ())
+                if cond in persondata.KEYWORD_CONDITIONS:
+                    # 키워드 조건 목록에서는 장착 조건을 이름 옆에 바로 보여 준다
+                    for c in persondata.CONDITIONAL.get(pid, ()):
+                        if c.keyword == cond:
+                            self._put_conditional(pid, c, inline=True)
+                    t.insert("end", "\n")
+                    continue
                 t.insert("end", "\n")
                 for c in persondata.CONDITIONAL.get(pid, ()):
-                    tags = ("kw_" + c.keyword,) if c.keyword in KW_COLOR else ()
-                    t.insert("end", "조건부 ", "note")
-                    t.insert("end", c.keyword, tags)
-                    t.insert("end", f" — {c.when}", "note")
-                    if persondata.conditional_status(pid)[c.keyword] == "unknown":
-                        t.insert("end", "   조건 확인 필요", "note")
-                    t.insert("end", "\n")
+                    self._put_conditional(pid, c)
         t.configure(state="disabled")
         t.yview_moveto(0)
 
@@ -1237,7 +1259,7 @@ class SynthWindow:
         t.insert("end", f"{tier} {r['name']}\n".lstrip(), "title")
         for line in self._meta_lines(r, kind):  # 제목(등급 이름) 아래: 키워드만, 강화 여부, 팩 한정은 각각 따로 한 줄
             t.insert("end", line + "\n", ("meta", "kw_" + line) if line in KW_COLOR else "meta")
-        if persondata.condition_of_gift(r["name"]):  # 이 기프트가 세는 인격 조건이 있으면 바로 볼 수 있게
+        if self._gift_persona_cond(r):  # 이 기프트가 세는 인격 조건이 있으면 바로 볼 수 있게
             t.insert("end", "조건에 맞는 인격 보기\n", ("link", "persona_link"))
         if kind == "히든":  # 조합식 없이 효과만
             t.insert("end", "효과\n", "head")
