@@ -838,15 +838,13 @@ class SynthWindow:
         self.show()
 
     def _put_conditional(self, pid, c, inline: bool = False) -> None:
-        """'조건부 진동 — 엄숙한 애도 E.G.O 2해석 이상 장착 시   조건 확인 필요' (인격 도감에서는 장착 정보를 읽을 수 없다)."""
+        """'조건부 진동 ※ 엄숙한 애도 E.G.O 2해석 이상 장착 시'."""
         t = self.txt
         tags = ("kw_" + c.keyword,) if c.keyword in KW_COLOR else ()
         t.insert("end", "   " if inline else "", "note")
         t.insert("end", "조건부 ", "note")
         t.insert("end", c.keyword, tags)
-        t.insert("end", f" — {c.when}", "note")
-        if persondata.conditional_status(pid)[c.keyword] == "unknown":
-            t.insert("end", "   조건 확인 필요", "note")
+        t.insert("end", f" ※ {c.when}", "note")  # 도감은 알려 주는 화면이라 '조건 확인 필요'는 쓰지 않는다
         if not inline:
             t.insert("end", "\n")
 

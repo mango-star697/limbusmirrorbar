@@ -39,7 +39,7 @@ assert "수감자 10명, 인격 14개" in t, t[:300]
 for n in [persondata.NAMES[p] for p in persondata.members("탄환 획득·소모")]:
     assert n in t, n
 assert t.count("LCCB 대리") == 2  # 료슈, 이스마엘 각각
-assert "조건부 진동 — 엄숙한 애도 E.G.O 2해석 이상 장착 시" in t and "조건 확인 필요" in t
+assert "조건부 진동 ※ 엄숙한 애도 E.G.O 2해석 이상 장착 시" in t and "조건 확인 필요" not in t and "—" not in t
 assert not [l for l in t.splitlines() if "·" in l.replace("잔향·외로움", "").replace("탄환 획득·소모", "")]  # 우리가 덧붙인 가운뎃점은 없다
 # 키워드 색: 기프트 도감과 같은 색표
 for kw in ("침잠", "진동", "충전", "화상", "출혈", "파열", "호흡"):
@@ -69,7 +69,7 @@ w._link_persona(); pump(0.3)
 t = w.txt.get("1.0", "end")
 assert f"← {name} 기프트로 돌아가기" in t
 line = [l for l in t.splitlines() if l.startswith("검계 우두머리")][0]
-assert "호흡" in line and "조건부 출혈 — 착영휘도[着影揮刀] E.G.O 2해석 이상 장착 시" in line and "조건 확인 필요" in line, line
+assert "호흡" in line and "조건부 출혈 ※ 착영휘도[着影揮刀] E.G.O 2해석 이상 장착 시" in line and "조건 확인 필요" not in line, line
 assert "로보토미 E.G.O::호넷" in t  # 기본 키워드 출혈 인격도 나온다
 w.back_to_gift(); pump(0.3)
 assert w.mode == "gift" and w.shown[w.lb.curselection()[0]]["name"] == name
