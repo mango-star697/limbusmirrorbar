@@ -41,3 +41,16 @@ class AttackIconBrightTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CursedGiftTest(unittest.TestCase):
+    def test_cursed_pairs_in_catalog(self):
+        from geodeonbar import giftcatalog
+        from geodeonbar.repository import PackRepository
+        rows = {r["name"]: r for r in giftcatalog.from_repo(PackRepository(Path(__file__).resolve().parents[1] / "LimbusOverlay"))}
+        for cur, rel in [("귀기 서린 환도", "신검합일"), ("빛바랜 건틀릿", "황금빛 시간"), ("그날의 기록", "가능성")]:
+            self.assertEqual(rows[cur]["curse_to"], rel)
+            self.assertEqual(rows[rel]["curse_from"], cur)
+            self.assertIn("전투를 6회 승리할 시", rows[cur]["effect"])
+            self.assertTrue(rows[rel]["effect"])
+        self.assertIn("호흡 위력 20 얻음 (턴당 1회)", rows["가능성"]["effect"])

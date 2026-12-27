@@ -772,6 +772,21 @@ class SynthWindow:
             self._icons[key] = ph
         return self._icons[key]
 
+    def _curse_detail(self, r: dict) -> None:
+        """저주 E.G.O 기프트: 저주 효과, 전투 6회 승리 시 바뀌는 기프트(그 효과). 저주가 풀려 얻는 기프트면 어느 저주 기프트에서 오는지."""
+        t = self.txt
+        t.insert("end", "효과\n", "head")
+        self._body(r["effect"])
+        by_name = {x["name"]: x for x in self.rows}
+        other = by_name.get(r.get("curse_to") or r.get("curse_from") or "")
+        if other is None:
+            return
+        t.insert("end", "저주 해제 후 바뀌는 기프트\n" if r.get("curse_to") else "이 기프트로 바뀌기 전 (저주 상태)\n", "head")
+        self._put_icon(other["name"], round(26 * self.s), other["keyword"])
+        t.insert("end", f" {ROMAN.get(other['grade'], '')} {other['name']}\n".replace("  ", " "), "kwname")
+        if r.get("curse_to"):
+            self._body(other["effect"])
+
     def _ingredient_effects(self, r: dict) -> None:
         """조합 재료 중 특정 팩에서만 나오는 기프트의 효과 (글이 있는 것만)."""
         t = self.txt
@@ -856,6 +871,8 @@ class SynthWindow:
         if kind == "특수팩" and PACK_EFFECTS.get(r["name"]):  # 효과 글이 있는 팩 기프트
             t.insert("end", "효과\n", "head")
             self._body(PACK_EFFECTS[r["name"]])
+        if kind != "합성" and (r.get("curse_to") or r.get("curse_from")):  # 저주 기프트: 효과 + 저주 해제 전/후
+            self._curse_detail(r)
         if kind != "합성":  # 효과·조합식이 없는 기프트: 이 기프트가 재료로 들어가는 합성 기프트를 알려 준다
             users = used_in(r["name"], self.rows)
             t.insert("end", "합성 재료로 쓰이는 곳\n", "head")

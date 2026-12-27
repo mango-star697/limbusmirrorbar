@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import Dict, Iterable, List
 
 from . import egoicons, keywordicons
+from .cursedgifts import BEFORE, CURSED, RELEASED, TRIGGER
 from .hiddendata import HIDDEN
 from .synthdata import SYNTH
 
@@ -49,7 +50,14 @@ def build(general_names: Iterable[str] = (), pack_gifts: Iterable[tuple] = ()) -
         if t == "EX":
             ex.append(_row(n, "EX"))
         else:
-            gen.append(_row(n, "일반", _TIER_NUM.get(t, 0)))
+            row = _row(n, "일반", _TIER_NUM.get(t, 0))
+            if n in CURSED:  # 저주 상태 기프트: 저주 효과 + 해제 후 기프트
+                row["effect"] = TRIGGER + "\n" + CURSED[n][0]
+                row["curse_to"] = CURSED[n][1]
+            elif n in RELEASED:  # 저주가 풀려 얻는 기프트
+                row["effect"] = RELEASED[n]
+                row["curse_from"] = BEFORE[n]
+            gen.append(row)
     pk: List[dict] = []
     for pack, n, tier in pack_gifts:
         k = _key(n.rstrip("+"))
