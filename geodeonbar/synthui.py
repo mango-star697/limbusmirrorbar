@@ -265,6 +265,9 @@ class SynthWindow:
         self.rows = rows if rows is not None else SYNTH  # 합성 기프트만, 또는 일반 · 특수팩 · EX 까지 들어 있는 전체 목록
         self.shown: List[dict] = []
         s = max(0.8, float(scale))
+        self.s0 = s  # 설정의 글자 배율. 창을 키우면 이 값에 창 크기 배율(_zoom)을 곱해 쓴다
+        self._zoom = 1.0
+        self._zoom_job = None
         self.s = s
         self.fs = max(9, round(10 * s))
         win = tk.Toplevel(parent)
@@ -274,6 +277,7 @@ class SynthWindow:
         win.configure(bg=WINDOW)
         gw, gh = screenfit.clamp_size(win, round(880 * s), round(620 * s))
         win.geometry(f"{gw}x{gh}")
+        self._base = (max(1, gw), max(1, gh))  # 처음 창 크기: 이보다 커진 비율만큼 글자와 그림을 키운다
         win.minsize(min(round(620 * s), gw), min(round(380 * s), gh))
         win.protocol("WM_DELETE_WINDOW", self.close)
         win.columnconfigure(0, weight=1)
@@ -333,7 +337,7 @@ class SynthWindow:
         self.txt.configure(state="disabled")
 
         self.q.trace_add("write", self._q_changed)
-        cv.bind("<Configure>", lambda _e: self._layout())
+        cv.bind("<Configure>", self._on_configure)
         cv.bind("<ButtonPress-1>", self._canvas_click)
         win.update_idletasks()
         if glass and self.glass_ok and dwmglass.enable(win):
@@ -375,6 +379,61 @@ class SynthWindow:
         finally:
             self._auto_set = False
         return True
+
+    # ---------- 창 크기에 맞춘 글자 배율 ----------
+    def _on_configure(self, _e=None) -> None:
+        self._layout()
+        if self._zoom_job is not None:
+            try:
+                self.win.after_cancel(self._zoom_job)
+            except tk.TclError:
+                pass
+        try:
+            self._zoom_job = self.win.after(120, self._fit_zoom)  # 끌어서 키우는 동안에는 모았다가 한 번만 바꾼다
+        except tk.TclError:
+            self._zoom_job = None
+
+    @staticmethod
+    def zoom_for(w: int, h: int, base: Tuple[int, int]) -> float:
+        """창이 처음 크기보다 커진 비율 (가로 · 세로 중 작은 쪽, 1.0~2.4배, 0.05 단위). 작아져도 1.0 아래로는 안 내려간다."""
+        z = min(w / max(1, base[0]), h / max(1, base[1]))
+        return min(2.4, max(1.0, round(z * 20) / 20))
+
+    def _fit_zoom(self) -> None:
+        self._zoom_job = None
+        if not self.alive():
+            return
+        z = self.zoom_for(self.cv.winfo_width(), self.cv.winfo_height(), self._base)
+        if abs(z - self._zoom) >= 0.049:
+            self._apply_zoom(z)
+
+    def _apply_zoom(self, z: float) -> None:
+        self._zoom = z
+        s = self.s0 * z
+        self.s = s
+        self.fs = max(9, round(10 * s))
+        self.fb = max(self.fs + 1, round(self.fs * BODY_GROW))
+        self._f_small.configure(size=self.fs - 1)
+        self._f_body.configure(size=self.fs)
+        self._f_eff.configure(size=self.fb)
+        self.entry.configure(font=(FONT, self.fs))
+        lb = self.lb
+        lb.font, lb.row_h = (FONT, self.fs + 1), round(38 * s)
+        if hasattr(lb, "_mfont"):
+            del lb._mfont
+        t = self.txt
+        t.configure(padx=round(10 * s), pady=round(6 * s))
+        t.tag_configure("title", font=(FONT, self.fs + 7, "bold"))
+        t.tag_configure("meta", font=(FONT, self.fs))
+        t.tag_configure("head", font=(FONT, self.fb + 1, "bold"))
+        t.tag_configure("gap", font=(FONT, max(3, self.fs // 2)))
+        t.tag_configure("kwname", font=(FONT, self.fb, "bold"))
+        t.tag_configure("eff", spacing3=max(3, self._f_eff.metrics("linespace") // 2))
+        self._icons.clear()
+        self._layout()
+        lb.yview("scroll", 0, "units")  # 행 높이가 바뀌었으니 스크롤 위치를 범위 안으로
+        lb._draw()
+        self.show()
 
     # ---------- 그리기 · 배치 ----------
     def _layout(self) -> None:
