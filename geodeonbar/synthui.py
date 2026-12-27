@@ -16,7 +16,7 @@ from PIL import Image, ImageTk
 from . import dwmglass, imecomp
 from . import skinpng as SP
 from .synthdata import SYNTH
-from . import egoicons, keywordicons
+from . import egoicons, keywordicons, persondata
 from .giftcatalog import used_in
 from .synthfind import ALL, keywords, recipe_tokens, search
 from . import screenfit
@@ -234,6 +234,19 @@ class GlassList(tk.Canvas):
         self.sel = i if 0 <= i < len(self.items) else None
         self._draw_later()
 
+    def see(self, i: int) -> None:
+        """i 번 항목이 보이게 스크롤한다."""
+        if not 0 <= i < len(self.items):
+            return
+        _lines, ys, _ax, total = self._layout()
+        h = max(self.winfo_height(), 1)
+        if ys[i] < self.top:
+            self.top = ys[i]
+        elif ys[i + 1] > self.top + h:
+            self.top = ys[i + 1] - h
+        self.top = max(0.0, min(self.top, max(0.0, total - h)))
+        self._draw_later()
+
     # --- 줄바꿈 · 행 높이 ---
     def _fonts(self):
         key = tuple(self.font) if not isinstance(self.font, str) else self.font
@@ -415,7 +428,7 @@ class SynthWindow:
         self.fs = max(9, round(10 * s))
         win = tk.Toplevel(parent)
         self.win = win
-        win.title("기프트 도감")
+        win.title("도감")
         apply_titlebar(win)
         win.configure(bg=WINDOW)
         gw, gh = screenfit.clamp_size(win, round(880 * s), round(620 * s))
@@ -434,6 +447,9 @@ class SynthWindow:
         self._f_body = tkfont.Font(family=FONT, size=self.fs)
         self._popup: Optional[tk.Toplevel] = None
 
+        self.mode = "gift"  # 도감 탭: "gift"(기프트) / "persona"(인격)
+        self._ret: Optional[dict] = None  # 기프트에서 인격으로 넘어왔을 때 돌아갈 자리 {name, top}
+        self._pcond = ""  # 인격 탭에서 고른 조건 (예: 탄환 획득·소모)
         self.q = tk.StringVar()
         self.kw = tk.StringVar(value=ALL)
         self.count = tk.StringVar()
@@ -479,7 +495,14 @@ class SynthWindow:
         self.txt.tag_configure("note", foreground=SOFT)
         for _k, _c in KW_COLOR.items():  # 제목 아래 키워드 줄만 (효과 본문의 같은 단어는 본문색 그대로)
             self.txt.tag_configure("kw_" + _k, foreground=_c)
+        self.txt.tag_configure("link", foreground=SKY, underline=True, spacing3=6)
+        self.txt.tag_bind("persona_link", "<Button-1>", lambda _e: self._link_persona())
+        self.txt.tag_bind("back", "<Button-1>", lambda _e: self.back_to_gift())
+        for _tg in ("persona_link", "back"):
+            self.txt.tag_bind(_tg, "<Enter>", lambda _e: self.txt.configure(cursor="hand2"))
+            self.txt.tag_bind(_tg, "<Leave>", lambda _e: self.txt.configure(cursor="arrow"))
         self.txt.tag_configure("packtag", foreground=SOFT, font=(FONT, self.fs - 1))
+        self.txt.tag_configure("pname", foreground=INK, font=(FONT, self.fb, "bold"))
         self.txt.tag_configure("packname", foreground=INK, font=(FONT, self.fs, "bold"))
         self.txt.tag_configure("packhead", foreground=SOFT, font=(FONT, self.fs - 1), spacing1=6)
         self.txt.tag_configure("gap", font=(FONT, max(3, self.fs // 2)), spacing1=0, spacing3=0)
@@ -490,6 +513,8 @@ class SynthWindow:
         self._ime_poll()
         cv.bind("<Configure>", self._on_configure)
         cv.bind("<ButtonPress-1>", self._canvas_click)
+        win.bind("<Alt-Left>", lambda _e: self.back_to_gift())
+        win.bind("<Escape>", lambda _e: self.back_to_gift() if (self.mode == "persona" and self._ret) else None)
         win.update_idletasks()
         if glass and self.glass_ok and dwmglass.enable(win):
             self.glass.set(True)
@@ -600,6 +625,7 @@ class SynthWindow:
         t.tag_configure("meta", font=(FONT, self.fs))
         t.tag_configure("packtag", font=(FONT, self.fs - 1))
         t.tag_configure("packname", font=(FONT, self.fs, "bold"))
+        t.tag_configure("pname", font=(FONT, self.fb, "bold"))
         t.tag_configure("packhead", font=(FONT, self.fs - 1))
         t.tag_configure("head", font=(FONT, self.fb + 1, "bold"))
         t.tag_configure("gap", font=(FONT, max(3, self.fs // 2)))
@@ -627,7 +653,8 @@ class SynthWindow:
         m = round(10 * s)
         pad = round(14 * s)
         ix1, ix2 = m + pad, W - m - pad
-        by = m + pad
+        tab_h = round(34 * s)
+        by = m + pad + tab_h
         bh = round(38 * s)
         gap = round(12 * s)
         box = max(18, round(18 * s))
@@ -641,7 +668,7 @@ class SynthWindow:
         find_w = self._f_small.measure("찾기")
         # 오른쪽 묶음(항상 위 · 유리 효과 · 투명도 슬라이더 · 개수) 폭 + 왼쪽(찾기 칸 최소폭 + 분류 드롭다운)이 한 줄에 안 들어가면 두 줄로
         right_w = tw + 8 + box + (gap + gw + 8 + box if self.glass_ok else 0) + gap + 4 + slw + 14 + lab + gap + cnt_w
-        left_w = find_w + 12 + round(150 * s) + gap + dw + gap
+        left_w = (find_w + 12 + round(150 * s) + gap + dw + gap) if self.mode == "gift" else 0
         two_rows = (ix2 - ix1) < left_w + right_w
         cy = by + bh / 2
         cy2 = cy + (bh + round(8 * s) if two_rows else 0)  # 오른쪽 묶음이 놓이는 줄
@@ -667,10 +694,22 @@ class SynthWindow:
         cv.create_text(sx1 - 14, cy2, text="투명도", fill=SOFT, font=self._f_small, anchor="e", tags="ctl")
         cx = sx1 - 14 - lab - gap
         cv.create_text(cx, cy2, text=self.count.get(), fill=SOFT, font=self._f_small, anchor="e", tags=("ctl", "count"))
-        # 왼쪽: 찾기 칸 + 분류 드롭다운 (한 줄이면 묶음 왼쪽, 두 줄이면 첫 줄 전체)
+        self._draw_tabs(ix1, m + pad // 2, tab_h)
+        # 왼쪽: 찾기 칸 + 분류 드롭다운 (한 줄이면 묶음 왼쪽, 두 줄이면 첫 줄 전체). 인격 탭에서는 쓰지 않는다
         dx2 = (ix2 if two_rows else cx - cnt_w - gap)
         dx1 = dx2 - dw
         self._drop = (dx1, by, dx2, by + bh)
+        if self.mode != "gift":
+            cv.itemconfigure(self.w_entry, state="hidden")
+            fx1 = ix1
+        else:
+            cv.itemconfigure(self.w_entry, state="normal")
+            self._draw_search(ix1, ix2, dx1, dx2, by, bh, cy, find_w, gap, ic, dw, s)
+        top = by + bh + round(14 * s) + (bh + round(8 * s) if two_rows else 0)
+        self._place_panels(ix1, ix2, top, H, m, pad)
+
+    def _draw_search(self, ix1, ix2, dx1, dx2, by, bh, cy, find_w, gap, ic, dw, s) -> None:
+        cv, px = self.cv, self.px
         cv.create_image(round(dx1), by, anchor="nw", image=px.nine(self._inp(False), round(dw), bh), tags=("ctl", "drop"))
         cv.create_text(dx1 + 12, cy, text=self.kw.get(), fill=INK, font=self._f_body, anchor="w", tags=("ctl", "drop"))
         cv.create_image(round(dx2 - 8), round(cy), anchor="e", image=px.fit("glass_icon_chevron_down", ic, ic), tags=("ctl", "drop"))
@@ -684,8 +723,10 @@ class SynthWindow:
         cv.create_image(round(fx1 + 8), round(cy), anchor="w", image=px.fit("glass_icon_search", ic, ic), tags=("ctl", "field"))
         cv.coords(self.w_entry, fx1 + 12 + ic, cy)
         cv.itemconfigure(self.w_entry, width=max(40, self._fw[0] - 24 - ic), height=round(26 * s))
-        # 두 패널: glass_panel_compat
-        top = by + bh + round(14 * s) + (bh + round(8 * s) if two_rows else 0)
+
+    def _place_panels(self, ix1, ix2, top, H, m, pad) -> None:
+        cv, s, px = self.cv, self.s, self.px
+        W = max(cv.winfo_width(), 300)
         bot = H - m - pad
         lw = max(round(200 * s), int((ix2 - ix1) * 0.27))
         lx1, lx2 = ix1, ix1 + lw
@@ -709,6 +750,124 @@ class SynthWindow:
         cv.itemconfigure(self.w_sb2, width=sbw, height=bot - top - 2 * ip - 8)
         cv.tag_lower("chrome")
         cv.tag_raise("ctl")
+
+    TABS = (("gift", "기프트"), ("persona", "인격"))
+
+    def _draw_tabs(self, x0: int, y0: int, h: int) -> None:
+        """창 맨 위 탭: 기프트 | 인격. 고른 탭은 밝은 글자와 아래 줄, 나머지는 보조색."""
+        cv, s = self.cv, self.s
+        f = tkfont.Font(family=FONT, size=self.fs + 1, weight="bold")
+        x = x0
+        self._tab_boxes = {}
+        for key, label in self.TABS:
+            w = f.measure(label) + round(28 * s)
+            on = key == self.mode
+            tag = ("ctl", "tab_" + key)
+            cv.create_text(x + w / 2, y0 + h / 2 - 2, text=label, fill=TITLE if on else SOFT, font=f, tags=tag)
+            if on:
+                cv.create_line(x + round(8 * s), y0 + h - 3, x + w - round(8 * s), y0 + h - 3, fill=SKY, width=2, tags=tag)
+            cv.create_rectangle(x, y0, x + w, y0 + h, outline="", fill="", tags=tag)  # 누르는 자리
+            cv.tag_bind("tab_" + key, "<Button-1>", lambda _e, k=key: self.set_mode(k))
+            cv.itemconfigure("tab_" + key, state="normal")
+            self._tab_boxes[key] = (x, y0, x + w, y0 + h)
+            x += w
+        cv.configure(cursor="")
+
+    def set_mode(self, mode: str, cond: str = "") -> None:
+        """도감 탭을 바꾼다. 인격 탭에서는 왼쪽에 조건 목록, 오른쪽에 그 조건의 인격들이 나온다."""
+        if mode not in ("gift", "persona"):
+            return
+        if mode == "persona" and cond:
+            self._pcond = cond
+        if mode == self.mode and not cond:
+            return
+        self.mode = mode
+        self._layout()
+        if mode == "gift":
+            self.refresh()
+            ret, self._ret = self._ret, None
+            if ret:  # 인격 탭에서 되돌아오면 읽던 기프트를 다시 고른다
+                for i, r in enumerate(self.shown):
+                    if r["name"] == ret["name"]:
+                        self.lb.selection_set(i)
+                        self.lb.see(i)
+                        self.show()
+                        self.txt.yview_moveto(ret.get("top", 0.0))
+                        break
+            self.entry.focus_set()
+        else:
+            self._persona_list()
+
+    def _link_persona(self) -> None:
+        sel = self.lb.curselection()
+        if sel and sel[0] < len(self.shown):
+            self.open_persona_for(self.shown[sel[0]]["name"])
+
+    def open_persona_for(self, gift: str) -> None:
+        """기프트 상세의 '조건에 맞는 인격 보기'."""
+        cond = persondata.condition_of_gift(gift)
+        if not cond:
+            return
+        try:
+            top = self.txt.yview()[0]
+        except tk.TclError:
+            top = 0.0
+        self._ret = {"name": gift, "top": top}
+        self.set_mode("persona", cond)
+
+    def back_to_gift(self) -> None:
+        if self._ret:
+            self.set_mode("gift")
+
+    def _persona_list(self) -> None:
+        conds = list(persondata.CONDITIONS)
+        self._pconds = conds
+        self.lb.delete(0, "end")
+        for c in conds:
+            self.lb.insert("end", c, f"인격 {len(persondata.members(c))}개")
+        self.count.set(f"{len(conds)}개")
+        self.cv.itemconfigure("count", text=self.count.get())
+        if conds:
+            self.lb.selection_set(conds.index(self._pcond) if self._pcond in conds else 0)
+        self.show()
+
+    def _show_persona(self) -> None:
+        t = self.txt
+        t.configure(state="normal")
+        t.delete("1.0", "end")
+        sel = self.lb.curselection()
+        conds = getattr(self, "_pconds", [])
+        if not sel or sel[0] >= len(conds):
+            t.insert("end", "고를 조건이 없어요", "meta")
+            t.configure(state="disabled")
+            return
+        cond = conds[sel[0]]
+        self._pcond = cond
+        if self._ret:  # 기프트에서 넘어왔으면 맨 위에 돌아가는 길
+            t.insert("end", f"← {self._ret['name']} 기프트로 돌아가기\n", ("link", "back"))
+        t.insert("end", cond + "\n", "title")
+        groups = persondata.by_sinner(cond)
+        n = sum(len(g[2]) for g in groups)
+        t.insert("end", f"수감자 {len(groups)}명, 인격 {n}개\n", "meta")
+        if cond == "탄환 획득·소모":
+            t.insert("end", "장착한 E.G.O 와 관계없이 이 인격이면 탄환을 쓰는 인격으로 셉니다. 한 인격은 한 명으로만 셉니다.\n", "note")
+        for no, sname, ids in groups:
+            t.insert("end", f"{sname}\n", "head")
+            for pid in ids:
+                t.insert("end", persondata.NAMES[pid] + "   ", "pname")
+                for i, kw in enumerate(persondata.KEYWORDS.get(pid, ())):
+                    t.insert("end", ("  " if i else "") + kw, ("kw_" + kw,) if kw in KW_COLOR else ())
+                t.insert("end", "\n")
+                for c in persondata.CONDITIONAL.get(pid, ()):
+                    tags = ("kw_" + c.keyword,) if c.keyword in KW_COLOR else ()
+                    t.insert("end", "조건부 ", "note")
+                    t.insert("end", c.keyword, tags)
+                    t.insert("end", f" — {c.when}", "note")
+                    if persondata.conditional_status(pid)[c.keyword] == "unknown":
+                        t.insert("end", "   조건 확인 필요", "note")
+                    t.insert("end", "\n")
+        t.configure(state="disabled")
+        t.yview_moveto(0)
 
     def _read_panel(self, w: int, h: int) -> ImageTk.PhotoImage:
         """오른쪽 본문 패널: 둥근 모서리의 짙은 차콜 한 장 + 1px 테두리 (모서리 바깥은 투명)."""
@@ -884,6 +1043,8 @@ class SynthWindow:
 
     # ---------- 내용 ----------
     def refresh(self) -> None:
+        if self.mode != "gift":  # 인격 탭에서는 기프트 목록을 건드리지 않는다 (검색어만 바뀌어 있을 수 있다)
+            return
         self.shown = search(self.rows, self._query(), self.kw.get())
         self.lb.delete(0, "end")
         for r in self.shown:
@@ -1058,6 +1219,9 @@ class SynthWindow:
                 self.txt.insert("end", p.strip() + "\n", tag or "eff")
 
     def show(self) -> None:
+        if self.mode == "persona":
+            self._show_persona()
+            return
         sel = self.lb.curselection()
         t = self.txt
         t.configure(state="normal")
@@ -1073,6 +1237,8 @@ class SynthWindow:
         t.insert("end", f"{tier} {r['name']}\n".lstrip(), "title")
         for line in self._meta_lines(r, kind):  # 제목(등급 이름) 아래: 키워드만, 강화 여부, 팩 한정은 각각 따로 한 줄
             t.insert("end", line + "\n", ("meta", "kw_" + line) if line in KW_COLOR else "meta")
+        if persondata.condition_of_gift(r["name"]):  # 이 기프트가 세는 인격 조건이 있으면 바로 볼 수 있게
+            t.insert("end", "조건에 맞는 인격 보기\n", ("link", "persona_link"))
         if kind == "히든":  # 조합식 없이 효과만
             t.insert("end", "효과\n", "head")
             self._body(r["effect"] or "-")

@@ -36,13 +36,13 @@ class Grab:
 app = App(PackRepository(data), Settings.load(data), lambda: Ocr(), lambda: Grab(), tmp / "diag")
 app.root.update()
 btn = app.header._btn
-assert btn is not None and btn.text == "기프트 도감" and btn.icon == "book"
+assert btn is not None and btn.text == "도감" and btn.icon == "book"
 assert btn.winfo_width() > 60  # 아이콘 + 글자가 들어갈 만큼
 btn.event_generate("<ButtonPress-1>", x=5, y=5)
 btn.event_generate("<ButtonRelease-1>", x=5, y=5)
 app.root.update()
 w = getattr(app, "_synth_win", None)
-assert w is not None and w.alive() and w.win.title() == "기프트 도감"
+assert w is not None and w.alive() and w.win.title() == "도감"
 w.close()
 app.root.destroy()
 print("header button ok")
