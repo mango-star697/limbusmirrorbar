@@ -25,7 +25,7 @@ class FormationTest(unittest.TestCase):
         self.assertEqual(n[11], "에드가 가문 승계자")
         n3 = F.names(F.decode(C3))
         self.assertEqual(n3[7], "오트쿠튀르:: 르루주 부티크")
-        self.assertEqual(n3[11], "오트쿠튀르:: 르루주 B2F 타래동지")
+        self.assertEqual(n3[11], "오트쿠튀르:: 르루주 B2F 타래둥지")
 
     def test_ids_and_egos(self):
         f = F.decode(C1)
