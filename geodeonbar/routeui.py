@@ -250,7 +250,7 @@ class RouteView:
             body = tk.Label(box, text=summ, bg=PANEL, fg=TEXT, anchor="w", justify="left",
                             font=(self._font_name(), self._font_size() + 3, "bold"))
         else:
-            body = tk.Label(box, text=BL.label(levels) if levels else "아직 읽은 가호가 없어요", bg=PANEL,
+            body = tk.Label(box, text=BL.display(levels) if levels else "아직 읽은 가호가 없어요", bg=PANEL,
                             fg=TEXT if levels else MUTED, anchor="w", justify="left", width=1)
             body.bind("<Configure>", lambda e, b=body: b.configure(wraplength=max(60, e.width - 4)))  # 글자를 키우면 이름이 줄바꿈된다
         body.grid(row=1, column=0, columnspan=2, sticky="ew", padx=8, pady=(6, 8))

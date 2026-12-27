@@ -676,6 +676,9 @@ class BlessingScreenTest(unittest.TestCase):
         self.assertEqual(lv[4], 1)
         self.assertEqual(BL.label([0, 1, 2] + [0] * 7), "쌓여가는 별무리+, 성간여행++")
         self.assertEqual(BL.label([0] * 10), "고른 가호 없음")
+        self.assertEqual(BL.display([0, 0, 0, 1] + [0] * 6), "쏟아지는 유성우 1강, 나머지 노강")
+        self.assertEqual(BL.display([2, 1] + [0] * 8), "시작의 별 2강, 쌓여가는 별무리 1강, 나머지 노강")
+        self.assertEqual(BL.display([1] * 10).count("나머지"), 0)
 
     def test_analyzer_branch(self):
         from geodeonbar import blessings as BL

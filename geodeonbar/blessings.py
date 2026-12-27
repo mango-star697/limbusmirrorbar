@@ -89,3 +89,14 @@ def summary(levels: List[int]) -> str:
     if len(lv) != len(NAMES) or len(set(lv)) != 1:
         return ""
     return ("모든 가호 기본", "모든 가호 1강화", "모든 가호 2강화")[lv[0]]
+
+
+def display(levels: List[int]) -> str:
+    """화면용 설명. 고른 가호는 '쏟아지는 유성우 1강'처럼 단계를 적고, 올리지 않은 가호는 '나머지 노강'으로 묶는다.
+    (label 은 저장·분석 상태 줄용 짧은 표기라 그대로 둔다)"""
+    lv = [min(max(int(v), 0), 2) for v in list(levels)[: len(NAMES)]]
+    words = ("노강", "1강", "2강")
+    parts = [f"{n} {words[v]}" for n, v in zip(NAMES, lv) if v]
+    if len(lv) > len(parts):
+        parts.append("나머지 노강" if parts else "모든 가호 노강")
+    return ", ".join(parts)

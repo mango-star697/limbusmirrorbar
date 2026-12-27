@@ -41,7 +41,7 @@ assert w._bless_edit is True, "수정 버튼을 누르면 기존 편집창이 �
 w._bless_edit = False
 r.set_run_blessings([2, 2, 1, 0, 0, 0, 0, 0, 0, 0]); w.render(); app.root.update()
 t = texts(w.inner, [])
-assert any("시작의 별++" in x and "성간여행+" in x for x in t), t
+assert any("시작의 별 2강" in x and "성간여행 1강" in x and "나머지 노강" in x for x in t), t
 assert r.run_blessings[:3] == [2, 2, 1], "저장값은 가호별 단계 그대로"
 # 본문을 눌러도 열린다
 body = [c for c in w.inner.winfo_children()[0].winfo_children() if c.winfo_class() == "Label" and "시작의 별" in c.cget("text")][0]
