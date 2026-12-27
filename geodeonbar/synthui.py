@@ -869,12 +869,12 @@ class SynthWindow:
         if cond == "탄환 획득·소모":
             t.insert("end", "장착한 E.G.O 와 관계없이 이 인격이면 탄환을 쓰는 인격으로 셉니다. 한 인격은 한 명으로만 셉니다.\n", "note")
         if cond in persondata.KEYWORD_CONDITIONS:
-            t.insert("end", "기본 키워드나 조건부 키워드로 이 키워드를 가진 인격입니다. 도감에 등록된 인격만 나옵니다.\n", "note")
+            t.insert("end", "기본 키워드나 조건부 키워드로 이 키워드를 가진 인격입니다. 도감에 등록된 인격과 키워드만 나옵니다.\n", "note")
         for no, sname, ids in groups:
             t.insert("end", f"{sname}\n", "head")
             for pid in ids:
                 t.insert("end", persondata.NAMES[pid] + "   ", "pname")
-                for i, kw in enumerate(persondata.KEYWORDS.get(pid, ())):
+                for i, kw in enumerate(persondata.base_keywords(pid)):
                     t.insert("end", ("  " if i else "") + kw, ("kw_" + kw,) if kw in KW_COLOR else ())
                 if cond in persondata.KEYWORD_CONDITIONS:
                     # 키워드 조건 목록에서는 장착 조건을 이름 옆에 바로 보여 준다

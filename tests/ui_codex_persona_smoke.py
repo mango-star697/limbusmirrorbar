@@ -70,9 +70,19 @@ t = w.txt.get("1.0", "end")
 assert f"← {name} 기프트로 돌아가기" in t
 line = [l for l in t.splitlines() if l.startswith("검계 우두머리")][0]
 assert "호흡" in line and "조건부 출혈 ※ 착영휘도[着影揮刀] E.G.O 2해석 이상 장착 시" in line and "조건 확인 필요" not in line, line
-assert "로보토미 E.G.O::호넷" in t  # 기본 키워드 출혈 인격도 나온다
+assert "로보토미 E.G.O::호넷【변조】" in t  # 기본 키워드 출혈 인격도 나온다
+assert "수감자 12명, 인격 58개" in t, t[:300]
+assert t.count("중지 작은 아우") == 3 and t.count("흑운회 와카슈") == 4 and t.count("LCB 수감자") == 2
+assert "N사 E.G.O::경멸, 경외" in t and "료.고.파. 주방장" in t and "적안·참회" in t
 w.back_to_gift(); pump(0.3)
 assert w.mode == "gift" and w.shown[w.lb.curselection()[0]]["name"] == name
+# 화상: 수감자 12명 인격 29개, 같은 이름은 수감자별로 따로
+w.set_mode("persona", "화상"); pump(0.3)
+t = w.txt.get("1.0", "end")
+assert "수감자 12명, 인격 29개" in t, t[:300]
+assert t.count("새벽 사무소 해결사") == 2 and t.count("남부 리우 협회 4과") == 3  # 료슈, 이스마엘, 로쟈(부장 포함 부분 일치)
+assert str(w.txt.tag_cget("kw_화상", "foreground")).upper() == synthui.KW_COLOR["화상"].upper() == "#FF9898"
+assert str(w.txt.tag_cget("kw_출혈", "foreground")).upper() == "#FFB56B"
 # 탄환 목록에서는 검계 우두머리가 빠진다
 w.set_mode("persona", "탄환 획득·소모"); pump(0.3)
 assert "검계 우두머리" not in w.txt.get("1.0", "end") and "인격 14개" in w.txt.get("1.0", "end")

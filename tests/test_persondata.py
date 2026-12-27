@@ -17,9 +17,11 @@ class PersonDataTest(unittest.TestCase):
 
     def test_ids_match_identity_table(self):
         for (slot, iid), name in P.NAMES.items():
+            if (slot, iid) in P.UNVERIFIED_ID:
+                continue
             table_name = TABLE[slot][iid]
             self.assertTrue(normalize(table_name).startswith(normalize(name)[:6]), (slot, iid, name, table_name))
-            self.assertIn((slot, iid), P.KEYWORDS)
+            self.assertTrue(P.base_keywords((slot, iid)) or (slot, iid) in P.CONDITIONAL, (slot, iid))
 
     def test_same_name_different_sinner(self):
         a, b = (4, 6), (8, 4)
@@ -79,3 +81,68 @@ class GeomuTest(unittest.TestCase):
         self.assertEqual(P.count_keyword("출혈", [self.pid], lambda p: {ego: 1}), (0, []))
         self.assertEqual(P.count_keyword("출혈", [self.pid], lambda p: None), (0, [self.pid]))
         self.assertEqual(P.count_keyword("호흡", [self.pid], lambda p: None), (1, []))
+
+
+class KeywordListTest(unittest.TestCase):
+    def test_counts(self):
+        burn, bleed = P.members("화상"), P.members("출혈")
+        self.assertEqual((len(burn), len({s for s, _ in burn})), (29, 12))
+        self.assertEqual((len(bleed), len({s for s, _ in bleed})), (58, 12))
+        for lst in (burn, bleed):
+            self.assertEqual(len(set(lst)), len(lst))
+        per = lambda ids: [sum(1 for s, _ in ids if s == no) for no in range(1, 13)]
+        self.assertEqual(per(burn), [1, 2, 1, 2, 3, 2, 3, 3, 2, 4, 2, 4])
+        self.assertEqual(per(bleed), [3, 4, 4, 5, 7, 5, 6, 5, 5, 5, 3, 6])
+        self.assertEqual(len(P.members("탄환 획득·소모")), 14)  # 탄환 목록은 그대로
+
+    def test_ids_exist_in_table(self):
+        for pid, name in P.NAMES.items():
+            if pid in P.UNVERIFIED_ID:
+                continue
+            slot, iid = pid
+            self.assertIn(iid, TABLE[slot], (pid, name))
+
+    def test_same_name_split_by_sinner(self):
+        a, b = P.find_by_name(2, "새벽 사무소 해결사"), P.find_by_name(10, "새벽 사무소 해결사")
+        self.assertEqual((len(a), len(b)), (1, 1))
+        self.assertNotEqual(a[0], b[0])
+        burn = P.members("화상")
+        self.assertIn(a[0], burn)
+        self.assertIn(b[0], burn)
+        self.assertEqual(P.find_by_name(4, "새벽 사무소 해결사"), [])  # 수감자까지 맞아야 한다
+        self.assertEqual(len(P.find_by_name(3, "중지 작은 아우")), 1)
+        self.assertNotEqual(P.find_by_name(3, "중지 작은 아우"), P.find_by_name(5, "중지 작은 아우"))
+
+    def test_one_entry_many_conditions(self):
+        kapo = (5, 12)
+        self.assertIn(kapo, P.members("화상"))
+        self.assertIn(kapo, P.members("탄환 획득·소모"))
+        self.assertEqual(P.base_keywords(kapo), ["화상", "진동"])
+        pq = P.find_by_name(8, "피쿼드호 선장")[0]  # 화상과 출혈 양쪽
+        self.assertIn(pq, P.members("화상"))
+        self.assertIn(pq, P.members("출혈"))
+        self.assertEqual(P.base_keywords(pq), ["화상", "출혈"])
+        buseon = (12, 7)  # 출혈 + 탄환
+        self.assertIn(buseon, P.members("출혈"))
+        self.assertIn(buseon, P.members("탄환 획득·소모"))
+        self.assertEqual(len([n for n in P.NAMES.values() if n == "쌍갈고리 해적단 부선장"]), 1)
+
+    def test_names_verbatim(self):
+        names = set(P.NAMES.values())
+        for n in ("N사 E.G.O::경멸, 경외", "로보토미 E.G.O::적안·참회", "료.고.파. 주방장", "료.고.파. 조수",
+                  "로보토미 E.G.O::호넷【변조】", "오트쿠튀르::르루주 B2F 타래둥지"):
+            self.assertIn(n, names)
+        self.assertNotIn("로보토미 E.G.O::호넷", names)  # 【변조】 를 빼거나 두 표기를 합치지 않는다
+        self.assertEqual(P.UNVERIFIED_ID, {(6, -1)})
+
+    def test_old_keywords_consistent_with_lists(self):
+        for kw in ("화상", "출혈"):
+            for pid, kws in P.KEYWORDS.items():
+                if kw in kws:
+                    self.assertIn(pid, P.members(kw), (kw, pid))
+
+    def test_bleed_conditional_still_listed(self):
+        g = (5, 8)
+        self.assertIn(g, P.members("출혈"))
+        self.assertNotIn("출혈", P.base_keywords(g))
+        self.assertEqual(P.has_keyword(g, "출혈"), "unknown")
