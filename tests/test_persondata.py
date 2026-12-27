@@ -121,7 +121,7 @@ class KeywordListTest(unittest.TestCase):
         pq = P.find_by_name(8, "피쿼드호 선장")[0]  # 화상과 출혈 양쪽
         self.assertIn(pq, P.members("화상"))
         self.assertIn(pq, P.members("출혈"))
-        self.assertEqual(P.base_keywords(pq), ["화상", "출혈"])
+        self.assertEqual(P.base_keywords(pq), ["화상", "출혈", "호흡"])  # 호흡 목록에도 있다
         buseon = (12, 7)  # 출혈 + 탄환
         self.assertIn(buseon, P.members("출혈"))
         self.assertIn(buseon, P.members("탄환 획득·소모"))
@@ -200,3 +200,43 @@ class VibrationSinkingTest(unittest.TestCase):
             for pid, kws in P.KEYWORDS.items():
                 if kw in kws:
                     self.assertIn(pid, P.members(kw), (kw, pid))
+
+
+class BreathChargeTest(unittest.TestCase):
+    def per(self, ids):
+        return [sum(1 for s, _ in ids if s == no) for no in range(1, 13)]
+
+    def test_counts(self):
+        br, ch = P.members("호흡"), P.members("충전")
+        self.assertEqual((len(br), len(set(br)), len(ch), len(set(ch))), (47, 47, 35, 35))
+        self.assertEqual(self.per(br), [4, 4, 5, 5, 3, 4, 3, 5, 3, 6, 3, 2])
+        self.assertEqual(self.per(ch), [3, 3, 3, 3, 3, 4, 4, 3, 4, 1, 1, 3])
+        self.assertEqual([len(P.members(k)) for k in ("화상", "출혈", "진동", "침잠")], [29, 58, 47, 32])
+        self.assertEqual(len(P.members("탄환 획득·소모")), 14)
+
+    def test_geomu_leader_is_breath_regardless_of_ego(self):
+        pid = (5, 8)
+        self.assertIn(pid, P.members("호흡"))
+        for eq in (None, {}, {"착영휘도[着影揮刀]": 1}, {"착영휘도[着影揮刀]": 2}):
+            self.assertEqual(P.has_keyword(pid, "호흡", eq), "yes")
+
+    def test_same_name_per_sinner(self):
+        a, b = P.find_by_name(2, "검계 살수")[0], P.find_by_name(10, "검계 살수")[0]
+        self.assertNotEqual(a, b)
+        self.assertIn(a, P.members("호흡"))
+        self.assertIn(b, P.members("호흡"))
+        self.assertEqual(len(P.find_by_name(8, "R사 제 4무리 순록팀")), 1)
+        for no in (6, 8, 9):  # 순록팀: 홍루 · 이스마엘 · 로쟈 각각 충전
+            self.assertIn(P.find_by_name(no, "R사 제 4무리 순록팀")[0], P.members("충전"))
+
+    def test_multi_keyword_entries(self):
+        pid = P.find_by_name(5, "장미스패너 공방 해결사")[0]
+        self.assertIn(pid, P.members("진동"))
+        self.assertIn(pid, P.members("충전"))
+        self.assertEqual(P.base_keywords((1, 17)), ["진동", "충전"])
+        self.assertEqual(P.base_keywords((4, 6)), ["진동", "파열", "호흡"])
+
+    def test_names_verbatim(self):
+        names = set(P.NAMES.values())
+        for n in ("LCE E.G.O::AEDD", "W사 3등급 정리 요원 팀장", "취수야객", "W사 4등급 정리 요원 - CCA"):
+            self.assertIn(n, names)

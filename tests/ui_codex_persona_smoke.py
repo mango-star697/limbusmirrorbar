@@ -96,6 +96,15 @@ assert "수감자 12명, 인격 32개" in t, t[:200]
 line = [l for l in t.splitlines() if l.startswith("로보토미 E.G.O::엄숙한 애도")][0]
 assert "조건부" not in line and "침잠" in line, line
 assert t.count("로보토미 E.G.O::잔향·외로움") == 1
+for kw, cnt in (("호흡", 47), ("충전", 35)):
+    w.set_mode("persona", kw); pump(0.3)
+    t = w.txt.get("1.0", "end")
+    assert f"수감자 12명, 인격 {cnt}개" in t, (kw, t[:200])
+assert str(w.txt.tag_cget("kw_호흡", "foreground")).upper() == "#91B9FF"
+assert str(w.txt.tag_cget("kw_충전", "foreground")).upper() == "#D4A6EF"
+w.set_mode("persona", "호흡"); pump(0.3)
+line = [l for l in w.txt.get("1.0", "end").splitlines() if l.startswith("검계 우두머리")][0]
+assert "조건부" not in line and "호흡" in line, line
 # 탄환 목록에서는 검계 우두머리가 빠진다
 w.set_mode("persona", "탄환 획득·소모"); pump(0.3)
 assert "검계 우두머리" not in w.txt.get("1.0", "end") and "인격 14개" in w.txt.get("1.0", "end")
