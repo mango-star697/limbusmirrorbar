@@ -39,6 +39,43 @@ PANEL = "#263542"  # panel_compat
 FIELD = "#17232f"  # input_compat
 INK = "#eef3f8"  # text
 SOFT = "#a9bbcd"  # muted
+# 키워드 글자색: 게임 안 조각 아이콘 색을 기준으로, 어두운 도감 배경에서 작은 글자도 읽히게 밝기를 올린 값
+KW_COLOR = {
+    "화상": "#FF9898", "출혈": "#FFB56B", "진동": "#F5D65C", "파열": "#A6DB70",
+    "침잠": "#AED7FF", "호흡": "#91B9FF", "충전": "#D4A6EF",
+}
+
+
+# 목록 행 배경 (기본 / 마우스 오버 / 선택). 선택 행은 실제 에셋 색보다 살짝 밝게 잡아 여유를 둔다.
+ROW_BG = {"normal": (38, 53, 66), "hover": (50, 72, 90), "selected": (65, 93, 119)}
+
+
+def _lum(c) -> float:
+    f = lambda v: v / 255 / 12.92 if v / 255 <= 0.03928 else ((v / 255 + 0.055) / 1.055) ** 2.4
+    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2])
+
+
+def contrast(a, b) -> float:
+    hi, lo = sorted((_lum(a), _lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _rgb(h: str):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def kw_color(name: str, state: str = "normal") -> str:
+    """키워드 이름 → 글자색. 색표에 없는 글(공격 유형 등)은 보조색.
+    배경과의 대비가 4.5:1 에 못 미치면 같은 색 계열 안에서 흰색 쪽으로 밝기만 올린다."""
+    base = KW_COLOR.get((name or "").strip())
+    if base is None:
+        return SOFT
+    c, bg = _rgb(base), ROW_BG.get(state, ROW_BG["normal"])
+    for k in range(0, 101, 2):  # 0~100% 흰색 섞기
+        m = tuple(round(v + (255 - v) * k / 100) for v in c)
+        if contrast(m, bg) >= 4.6:
+            return "#%02X%02X%02X" % m
+    return "#FFFFFF"
 SKY = "#a6c8e4"  # heading
 TITLE = "#f4dbab"  # title
 ACCENT = "#9bc2e2"  # accent
@@ -348,7 +385,7 @@ class GlassList(tk.Canvas):
                 self.create_image(1, round(y) + 1, anchor="nw", image=self.px.nine(kind, w - 2, rh - 2))
             self.create_text(18, y + rh / 2, text="\n".join(lines_all[i]), fill=INK, font=self.font, anchor="w")
             if self.aux[i]:
-                self.create_text(aux_x, y + rh / 2, text=self.aux[i], fill=SOFT, font=af, anchor="w")
+                self.create_text(aux_x, y + rh / 2, text=self.aux[i], fill=kw_color(self.aux[i], "selected" if i == self.sel else "hover" if i == self.hover else "normal"), font=af, anchor="w")
         if self.yscrollcommand:
             tot = max(total, 1)
             self.yscrollcommand(self.top / tot, min(1.0, (self.top + h) / tot))
@@ -440,6 +477,8 @@ class SynthWindow:
         # 효과 문단: 한 문단이 줄바꿈될 때는 촘촘하게(spacing2=0), 문단(발동 조건이 바뀌는 효과) 사이에는 반 줄
         self.txt.tag_configure("eff", spacing1=0, spacing2=0, spacing3=max(3, self._f_eff.metrics("linespace") // 2))
         self.txt.tag_configure("note", foreground=SOFT)
+        for _k, _c in KW_COLOR.items():  # 제목 아래 키워드 줄만 (효과 본문의 같은 단어는 본문색 그대로)
+            self.txt.tag_configure("kw_" + _k, foreground=_c)
         self.txt.tag_configure("packtag", foreground=SOFT, font=(FONT, self.fs - 1))
         self.txt.tag_configure("packname", foreground=INK, font=(FONT, self.fs, "bold"))
         self.txt.tag_configure("packhead", foreground=SOFT, font=(FONT, self.fs - 1), spacing1=6)
@@ -1033,7 +1072,7 @@ class SynthWindow:
         tier = "EX" if kind == "EX" else ROMAN.get(r["grade"], "")
         t.insert("end", f"{tier} {r['name']}\n".lstrip(), "title")
         for line in self._meta_lines(r, kind):  # 제목(등급 이름) 아래: 키워드만, 강화 여부, 팩 한정은 각각 따로 한 줄
-            t.insert("end", line + "\n", "meta")
+            t.insert("end", line + "\n", ("meta", "kw_" + line) if line in KW_COLOR else "meta")
         if kind == "히든":  # 조합식 없이 효과만
             t.insert("end", "효과\n", "head")
             self._body(r["effect"] or "-")
