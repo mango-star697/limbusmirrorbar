@@ -1079,7 +1079,7 @@ class SynthWindow:
             t.configure(state="disabled")
             t.yview_moveto(0)
             return
-        if kind == "특수팩" and r["effect"] and not (r.get("curse_to") or r.get("curse_from")):  # 효과 글이 있는 팩 기프트
+        if kind in ("특수팩", "일반", "EX") and r["effect"] and not (r.get("curse_to") or r.get("curse_from")):  # 효과 글이 있는 팩 기프트
             t.insert("end", "효과\n", "head")
             self._body(r["effect"])
             self._status_kw(r)

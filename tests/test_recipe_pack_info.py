@@ -79,3 +79,20 @@ class PackGiftDataTest(unittest.TestCase):
         self.assertEqual(rows["롤모델"]["enh"], "불가")
         self.assertIn("새벽 뒤 꿰뚫어 오는 쐐기", rows["롤모델"]["pack"])
         self.assertIn("침잠 횟수 3", rows["귀신 들린 신발"]["effect"])
+
+
+class GeneralGiftDataTest(unittest.TestCase):
+    def test_general_gifts_have_info(self):
+        import pathlib
+        from geodeonbar import giftcatalog
+        from geodeonbar.repository import PackRepository
+        rows = giftcatalog.from_repo(PackRepository(pathlib.Path(__file__).resolve().parent.parent / "LimbusOverlay"))
+        by = {r["name"]: r for r in rows}
+        r = by["수술용 메스"]
+        self.assertEqual((r["grade"], r["enh"]), (1, "가능"))
+        self.assertIn("신속", r["effect"])
+        self.assertEqual(by["잘려나간 기억"]["enh"], "불가")
+        self.assertIn("참격 공격 스킬의 기본 위력 +2", by["잘려나간 기억"]["effect"])
+        self.assertTrue(by["어두운 잔영"]["effect"])
+        self.assertNotIn("입장권", by)  # 삭제된 기프트는 넣지 않는다
+        self.assertEqual(by["통제를 따르세요"]["kind"], "히든")  # 히든 효과는 기존 원문 유지

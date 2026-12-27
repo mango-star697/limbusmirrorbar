@@ -9,6 +9,7 @@ from typing import Dict, Iterable, List
 from . import egoicons, keywordicons
 from .cursedgifts import BEFORE, CURSED, PACK_ONLY, RELEASED, STATUS
 from .hiddendata import HIDDEN
+from .generalgiftdata import info as general_info
 from .packgiftdata import info as pack_info
 from .synthdata import SYNTH
 
@@ -74,6 +75,14 @@ def build(general_names: Iterable[str] = (), pack_gifts: Iterable[tuple] = ()) -
             row["enh"] = pi["enh"]
         pk.append(row)
     allrows = rows + ex + gen + pk
+    for row in allrows:  # 일반 기프트(참격·관통·타격·범용·잔영 등): 등급 · 강화 여부 · 효과
+        gi = general_info(row["name"])
+        if gi and row["kind"] in ("일반", "EX", "히든"):
+            row["enh"] = gi["enh"]
+            if not row["effect"]:
+                row["effect"] = gi["effect"]
+            if row["kind"] == "일반" and isinstance(gi["grade"], int):
+                row["grade"] = gi["grade"]
     for row in allrows:  # 저주 E.G.O 기프트: 저주 효과 + 해제 후 기프트 (일반 · 특수팩 어디에 있어도)
         n = row["name"]
         if n in CURSED:
