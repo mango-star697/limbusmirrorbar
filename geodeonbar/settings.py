@@ -20,8 +20,8 @@ class Settings:
     auto_schema: bool = True  # 고난 선택 화면이 뜨면 카드 수치를 자동으로 읽어 계산기에 넣기
     auto_new_run: bool = True  # 스톱워치가 멈추거나 탐사 완료 화면이 나오면 새 판을 자동으로 시작
     startup_update_check: bool = True  # 켤 때 새 버전이 있는지 한 번 확인
-    startup_pack_check: bool = True  # 켤 때 새 팩 정보가 올라왔는지 하루 한 번 확인
-    pack_check_day: str = ""  # 마지막으로 확인한 날짜 (하루에 한 번만)
+    startup_pack_check: bool = True  # 켤 때 새 팩 정보가 올라왔는지 이틀에 한 번 확인
+    pack_check_day: str = ""  # 마지막으로 확인한 날짜 (이틀에 한 번만)
     auto_update: bool = False  # 켤 때 개선된 거던바가 있으면 묻지 않고 받아서 바꾸기
     auto_update_tag: str = ""  # 자동으로 한 번 시도한 버전 (같은 버전을 다시 자동으로 시도하지 않는다 -> 재시작 반복 방지)
     synth_alpha: float = 0.93  # 합성 기프트 효과 창 투명도 (유리창처럼 비침)

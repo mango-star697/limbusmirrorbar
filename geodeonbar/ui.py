@@ -456,7 +456,7 @@ class App:
         self.auto_update_chk = chk3
         self.pack_check_var = tk.BooleanVar(value=bool(self.settings.startup_pack_check))
         chk4 = Check(
-            t, text="켤 때 새 팩 정보가 있는지 확인해서 알려 주기 (하루 한 번)", variable=self.pack_check_var, command=self._on_pack_check,
+            t, text="켤 때 새 팩 정보가 있는지 확인해서 알려 주기 (이틀에 한 번)", variable=self.pack_check_var, command=self._on_pack_check,
             bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
             highlightthickness=0, bd=0, anchor="w", cursor="hand2",
         )
@@ -916,14 +916,18 @@ class App:
         threading.Thread(target=job, daemon=True, name="startup-update-check").start()
 
     def _startup_pack_check(self) -> None:
-        """켤 때 하루 한 번, 새 팩 정보가 올라왔는지 조용히 본다. 있을 때만 묻고, 없거나 연결이 안 되면 아무 말도 하지 않는다."""
+        """켤 때 이틀에 한 번, 새 팩 정보가 올라왔는지 조용히 본다. 있을 때만 묻고, 없거나 연결이 안 되면 아무 말도 하지 않는다."""
         import datetime
 
         if not getattr(self.settings, "startup_pack_check", True):
             return
         today = datetime.date.today().isoformat()
-        if getattr(self.settings, "pack_check_day", "") == today:
-            return
+        try:  # 이틀에 한 번: 마지막 확인 뒤 2일이 지나야 다시 본다
+            last = datetime.date.fromisoformat(getattr(self.settings, "pack_check_day", ""))
+            if (datetime.date.today() - last).days < 2:
+                return
+        except ValueError:
+            pass
 
         def job():
             try:
