@@ -133,5 +133,7 @@ def search(packs: Iterable, query: str) -> List:
         r = rank(p, query)
         if r is not None:
             scored.append((r, n, p))
+    if scored and min(r for r, _n, _p in scored) < 3:  # 이름에 제대로 맞는 팩이 있으면 글자 건너뛰기로 걸린 팩은 뺀다 (ㅇㅁㄷ -> 우미다 계열만)
+        scored = [t for t in scored if t[0] < 3]
     scored.sort(key=lambda t: (t[0], t[1]))
     return [p for _r, _n, p in scored]

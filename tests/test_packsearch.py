@@ -53,6 +53,11 @@ class PackSearchTest(unittest.TestCase):
         self.assertEqual(self.names("10장"), [])
         self.assertEqual(self.names("5"), ["5호선"])  # 숫자만 치면 장 팩이 끼지 않는다
 
+    def test_loose_match_dropped_when_exact_exists(self):
+        self.assertEqual(self.names("ㅇㅁㄷ"), ["우.미.다", "우.미.다 게.판"])
+        self.assertEqual(self.names("게판"), ["우.미.다 게.판"])
+        self.assertEqual(self.names("육참"), ["육참골단", "육참골단 BokGak"])
+
     def test_empty_and_none(self):
         self.assertEqual(len(S.search(self.packs, "")), len(self.packs))
         self.assertEqual(len(S.search(self.packs, "   ")), len(self.packs))
