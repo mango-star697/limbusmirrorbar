@@ -30,6 +30,7 @@ from .tracker import Action
 from .theme import BG, EDGE, GOLD, LINE, MUTED, PANEL, PANEL2, TAN, TEXT, Check, Header, IconTextButton, LimButton, VScroll, apply_titlebar, card, section, setup_style
 from .widgets import NAME_W, OverlayMinimap, Segmented, SliderRow, TabBar, fit_wrap
 from .winutil import make_click_through
+from .diagnose import clear_acquire_evidence
 from .worker import Msg, Worker
 
 IS_WIN = sys.platform == "win32"
@@ -403,11 +404,15 @@ class App:
         # 저장하려다 잘못 눌러도 기록이 바로 사라지지 않게 한 번 묻는다
         if not messagebox.askyesno(
             "이번 판 기록 삭제",
-            "이번 판 기록을 삭제할까요?\n\n기록한 테마팩, 획득 기프트, 편성 및 탐사 시간이 함께 삭제됩니다.\n(되돌릴 수 없어요)",
+            "이번 판 기록을 삭제할까요?\n\n기록한 테마팩, 획득 기프트, 편성 및 탐사 시간이 함께 삭제됩니다.\n(diagnostics\\acquire 폴더에 쌓인 획득 확인 파일도 지워요)\n(되돌릴 수 없어요)",
             icon="warning", default="no",
         ):
             return
         self.routes.clear_current()
+        try:
+            clear_acquire_evidence(self.worker.diag_dir)
+        except Exception:  # noqa: BLE001
+            pass
         self._refresh_routes(keep=False)
         self.route_msg.set("이번 판 기록을 지웠어요")
 

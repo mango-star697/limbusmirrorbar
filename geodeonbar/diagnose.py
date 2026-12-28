@@ -107,6 +107,19 @@ def caption_lines(ev: dict) -> list:
     ]
 
 
+def clear_acquire_evidence(out_dir) -> int:
+    """out_dir/acquire/ 에 쌓인 획득 근거 파일(acq_*.png, acq_*.txt)을 지운다. 지운 개수를 돌려준다."""
+    d = Path(out_dir) / "acquire"
+    n = 0
+    for f in list(d.glob("acq_*.png")) + list(d.glob("acq_*.txt")):
+        try:
+            f.unlink()
+            n += 1
+        except OSError:
+            pass
+    return n
+
+
 def save_acquire_evidence(frame: Image.Image, ev: dict, out_dir: Path, keep: int = 80) -> Path:
     """획득 확정 근거를 out_dir/acquire/ 에 PNG 와 글로 남긴다 (오래된 것은 keep 개만 남기고 지운다)."""
     d = Path(out_dir) / "acquire"

@@ -50,3 +50,15 @@ def test_rois_sit_on_the_tags_and_button():
     t, b = rois.choice_tags, rois.choice_skip
     assert 180 <= t.top <= 200 and 205 <= t.bottom <= 225 and t.left < 440 and t.right > 1030
     assert b.left < 980 and b.right > 1165 and 630 <= b.top <= 645 and b.bottom >= 712
+
+
+def test_clear_acquire_evidence(tmp_path):
+    from geodeonbar.diagnose import clear_acquire_evidence
+
+    d = tmp_path / "acquire"
+    d.mkdir()
+    for n in ("acq_1.png", "acq_1.txt", "acq_2.png", "keep.txt"):
+        (d / n).write_text("x")
+    assert clear_acquire_evidence(tmp_path) == 3
+    assert [p.name for p in d.iterdir()] == ["keep.txt"]
+    assert clear_acquire_evidence(tmp_path / "none") == 0
