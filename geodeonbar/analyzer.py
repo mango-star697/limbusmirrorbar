@@ -555,6 +555,11 @@ class ScreenAnalyzer:
         if panel is not None:
             return panel
 
+        # 1.9) E.G.O 기프트 선택 화면 (카드 3장): 고르고 바로 획득 팝업이 뜬다 -> 이 화면에 있는 동안 촘촘히 본다
+        tags = self._recognize(frame, rois.choice_tags, "choice_tags") if rois.choice_tags is not None else ""
+        if re.search(r"획득\s*E", tags or ""):
+            return DetectionResult(hot=True, summary="E.G.O 기프트 선택 화면")
+
         # 2) 시작 기프트 관측 화면 (예전 위치 기준. 위에서 못 찾았을 때만)
         obs = self._recognize(frame, rois.obs_header, "obs_header")
         if "선택한" in obs and "기프트" in obs:

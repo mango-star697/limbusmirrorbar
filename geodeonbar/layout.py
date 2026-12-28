@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import List, NamedTuple
+from typing import List, Optional, NamedTuple
 
 
 class Rect(NamedTuple):
@@ -40,6 +40,8 @@ class OcrRois:
     owned_tab_box: Rect
     progress_head: Rect  # '탐사 현황 | ○○의 거울 N층' 줄 (던전 화면 우측 패널)
     progress_pack: Rect  # 그 아래 '팩 이름 [HARD]' 줄
+    choice_tags: Optional[Rect] = None  # E.G.O 기프트 선택 화면: 카드 위 '획득 E.G.O 기프트' 딱지 줄
+    choice_skip: Optional[Rect] = None  # 그 화면의 '선택하지 않음' 버튼
 
     def named(self):
         """디버그용 (이름, Rect) 목록."""
@@ -50,6 +52,8 @@ class OcrRois:
             ("acquire_name", self.acquire_name),
             ("acquire_icon", self.acquire_icon),
             ("obs_header", self.obs_header),
+            ("choice_tags", self.choice_tags),
+            ("choice_skip", self.choice_skip),
         ]
         out += [(f"obs_slot{i}", r) for i, r in enumerate(self.obs_slots)]
         out += [
@@ -98,6 +102,10 @@ def compute_ocr_rois(width: int, height: int, safe_left: int = 0, safe_right: in
     # 이름 위쪽의 기프트 아이콘 (이름 글자를 못 읽을 때 그림으로 맞춰 본다. E.G.O 합성 화면의 획득 팝업도 같은 자리)
     acquire_icon = rect(cx - ref_w * 0.2228, h * 0.3277, cx - ref_w * 0.1219, h * 0.5071)
 
+    # 2.5) E.G.O 기프트 선택 화면 (카드 3장): 카드 위 '획득 E.G.O 기프트' 딱지 줄, 오른쪽 아래 '선택하지 않음' 버튼
+    choice_tags = rect(cx - ref_w * 0.215, h * 0.222, cx + ref_w * 0.215, h * 0.255)
+    choice_skip = rect(cx + ref_w * 0.16, h * 0.745, cx + ref_w * 0.30, h * 0.84)
+
     # 3) 시작 기프트 관측 화면 우측 패널 (우측 기준)
     right_anchor = w - safe_right
     obs_header = rect(right_anchor - h * 0.84, h * 0.135, right_anchor - h * 0.30, h * 0.225)
@@ -143,6 +151,8 @@ def compute_ocr_rois(width: int, height: int, safe_left: int = 0, safe_right: in
         owned_tab_box=owned_tab_box,
         progress_head=progress_head,
         progress_pack=progress_pack,
+        choice_tags=choice_tags,
+        choice_skip=choice_skip,
     )
 
 
