@@ -103,6 +103,19 @@ def _floor_from(text: str) -> Optional[int]:
     return floor if 1 <= floor <= 15 else None
 
 
+def _looks_like_choice_tags(text: str) -> bool:
+    """카드 위 '획득 E.G.O 기프트' 딱지 줄인지. 글자가 일부 깨져도 되도록 느슨하게 본다
+    (딱지가 둘 이상 읽히거나, 하나라도 '획득 E' 꼴이거나 '프트'가 같이 읽히면 맞다.
+    획득 팝업의 'E.G.O 기프트를 획득했습니다'와 관측 화면 머리글은 제외)."""
+    t = text or ""
+    if "했" in t or "관측" in t:
+        return False
+    n = len(re.findall(r"E\.?\s?G\.?\s?[O0]", t))
+    if n >= 2 or re.search(r"획득\s*E", t):
+        return True
+    return n >= 1 and "프트" in t
+
+
 class ScreenAnalyzer:
     def __init__(self, repo: PackRepository, ocr: OcrBackend):
         self.repo = repo
@@ -557,7 +570,7 @@ class ScreenAnalyzer:
 
         # 1.9) E.G.O 기프트 선택 화면 (카드 3장): 고르고 바로 획득 팝업이 뜬다 -> 이 화면에 있는 동안 촘촘히 본다
         tags = self._recognize(frame, rois.choice_tags, "choice_tags") if rois.choice_tags is not None else ""
-        if re.search(r"획득\s*E", tags or ""):
+        if _looks_like_choice_tags(tags):
             return DetectionResult(hot=True, summary="E.G.O 기프트 선택 화면")
 
         # 2) 시작 기프트 관측 화면 (예전 위치 기준. 위에서 못 찾았을 때만)

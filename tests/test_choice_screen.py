@@ -26,6 +26,20 @@ def test_choice_screen_is_hot():
     assert not r.newly_acquired and not r.route_gifts
 
 
+def test_garbled_tags_still_count():
+    for t in ("oe | E.G.0   |프트  고", "획득 E.G.O 기프트", "E.G.O E.G.O"):
+        r = analyzer({"choice_tags": t}).analyze_frame(FRAME)
+        assert r.hot and "선택 화면" in r.summary, t
+    r = analyzer({"choice_tags": "E.G.O 기프트 관측"}).analyze_frame(FRAME)
+    assert "선택 화면" not in r.summary
+
+
+def test_second_capture_rois_fit_too():
+    f2 = Image.open(ROOT / "tests" / "fixtures" / "ego_choice2.jpg").convert("RGB")
+    t = compute_ocr_rois(*f2.size).choice_tags
+    assert 185 <= t.top <= 195 and 212 <= t.bottom <= 222
+
+
 def test_acquire_popup_header_is_not_the_choice_screen():
     r = analyzer({"choice_tags": "E.G.O 기프트를 획득했습니다."}).analyze_frame(FRAME)
     assert "선택 화면" not in r.summary
