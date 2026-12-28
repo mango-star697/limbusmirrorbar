@@ -7,7 +7,7 @@ from typing import Callable, Dict, List, Optional
 
 from PIL import Image, ImageTk
 
-from . import decks as D, keywordicons
+from . import decks as D, imecomp, keywordicons, packsearch
 from .decks import DeckError, DeckStore
 from .sharecode import PackList, PackRef, ShareCodeError
 from .widgets import fit_wrap
@@ -119,6 +119,18 @@ class PackPicker:
         self.notice_var = tk.StringVar()
         ttk.Label(head, textvariable=self.notice_var, foreground=RED, wraplength=round(400 * scale), justify="left").pack(anchor="w")
 
+        sf = ttk.Frame(f, padding=(12, 0, 12, 6))
+        sf.pack(fill="x")
+        self.q = tk.StringVar()
+        self.entry = tk.Entry(sf, textvariable=self.q, bg=PANEL2, fg=TEXT, insertbackground=GOLD, relief="flat",
+                              highlightthickness=1, highlightbackground=TAN, highlightcolor=GOLD)
+        self.entry.pack(fill="x", ipady=4)
+        self.find_var = tk.StringVar(value="팩 이름 검색 (예: 정기, 워살, ㅅㅅㅅ, 5)")
+        ttk.Label(sf, textvariable=self.find_var, style="Muted.TLabel", wraplength=round(400 * scale), justify="left").pack(anchor="w", pady=(3, 0))
+        self._comp = ""
+        self._ime_job = None
+        self.q.trace_add("write", lambda *_a: self._filter())
+
         foot = ttk.Frame(f, padding=(12, 6, 12, 10))
         foot.pack(side="bottom", fill="x")
         if multi:
@@ -148,12 +160,52 @@ class PackPicker:
             self.cards[p.pack_id] = card
         _bind_all(f, "<MouseWheel>", lambda e: self.canvas.yview_scroll(-1 if e.delta > 0 else 1, "units"))
         self._refresh_cards()
+        if imecomp.AVAILABLE:
+            self._ime_poll()
 
     def destroy(self) -> None:
+        if self._ime_job is not None:
+            try:
+                self.frame.after_cancel(self._ime_job)
+            except tk.TclError:
+                pass
+            self._ime_job = None
         try:
             self.frame.destroy()
         except tk.TclError:
             pass
+
+    def _query(self) -> str:
+        """검색어: 칸의 글자 + 조합 중인 한글 한 글자 (확정 전에도 바로 걸러지게)."""
+        return imecomp.merge(self.q.get(), self.entry.index("insert"), self._comp)
+
+    def _ime_poll(self) -> None:
+        """한글 조합 중인 글자를 40ms 마다 읽어 검색에 반영한다 (Windows 에서만)."""
+        self._ime_job = None
+        try:
+            if not self.frame.winfo_exists():
+                return
+            comp = imecomp.composing() if self.frame.focus_get() is self.entry else ""
+            if comp != self._comp:
+                self._comp = comp
+                self._filter()
+            self._ime_job = self.frame.after(40, self._ime_poll)
+        except tk.TclError:
+            self._ime_job = None
+
+    def _filter(self) -> None:
+        """검색어에 맞는 카드만 맞는 순서대로 보여 준다. 고른 팩은 검색어와 상관없이 그대로 유지된다."""
+        query = self._query()
+        shown = packsearch.search(self.packs, query)
+        for card in self.cards.values():
+            card.grid_forget()
+        for k, p in enumerate(shown):
+            self.cards[p.pack_id].grid(row=k // self.cols, column=k % self.cols, sticky="nsew", padx=(0, 8), pady=(0, 8))
+        if packsearch.norm(query):
+            self.find_var.set(f"검색 결과 {len(shown)}개" if shown else "맞는 팩이 없어요")
+        else:
+            self.find_var.set("팩 이름 검색 (예: 정기, 워살, ㅅㅅㅅ, 5)")
+        self.canvas.yview_moveto(0)
 
     def _make_card(self, pack, scale: float) -> tk.Frame:
         f = tk.Frame(self.inner, bg=PANEL2, highlightthickness=1, highlightbackground=TAN, cursor="hand2")
@@ -417,6 +469,16 @@ class DeckWindow:
     def close(self) -> None:
         """메인 화면으로 돌아간다."""
         self._commit_name()
+        # 서랍이 열려(또는 닫히는 중)이면, 돌아간 뒤에도 창이 서랍 때문에 밀린 왼쪽이 아니라 원래 자리(서랍 없을 때의 왼쪽 끝)에 오게 한다
+        right = gy = None
+        if self._shown:
+            try:
+                if self._anim is not None:
+                    right, gy = self._right, self._gy  # 서랍이 움직이는 중이면 붙잡아 둔 오른쪽 끝이 곧 원래 자리
+                else:
+                    right, gy = self.win.winfo_x() + self.win.winfo_width(), self.win.winfo_y()  # 열려 있는 동안 창을 옮겼으면 지금 위치 기준
+            except tk.TclError:
+                right = gy = None
         self._cancel_anim()
         try:
             self.parent.unbind("<Escape>", self._esc)
@@ -430,6 +492,13 @@ class DeckWindow:
         self.controls.grid()
         self.parent.update_idletasks()
         self.parent.geometry("")
+        if right is not None:
+            try:
+                self.parent.update_idletasks()
+                x = max(0, right - self._w0)  # 서랍 없이 덱 메모만 떠 있던 창의 왼쪽 끝 = 원래 거던바 창 자리
+                self.parent.geometry(f"+{x}+{gy}")
+            except tk.TclError:
+                pass
         if self.on_close:
             self.on_close()
 
