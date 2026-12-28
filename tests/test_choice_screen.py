@@ -53,11 +53,13 @@ def test_rois_sit_on_the_tags_and_button():
 
 
 def test_clear_diagnostics(tmp_path):
-    from geodeonbar.diagnose import clear_diagnostics
+    from geodeonbar.diagnose import clear_diagnostics, count_diagnostics
 
     (tmp_path / "acquire").mkdir()
     for n in ("a_frame.png", "a_ocr.txt", "acquire/acq_1.png", "acquire/acq_1.txt"):
         (tmp_path / n).write_text("x")
+    assert count_diagnostics(tmp_path) == 4
     assert clear_diagnostics(tmp_path) == 4
+    assert count_diagnostics(tmp_path) == 0
     assert not any(p.is_file() for p in tmp_path.rglob("*"))
     assert clear_diagnostics(tmp_path / "none") == 0

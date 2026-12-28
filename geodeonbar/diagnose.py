@@ -107,6 +107,14 @@ def caption_lines(ev: dict) -> list:
     ]
 
 
+def count_diagnostics(out_dir) -> int:
+    """diagnostics 폴더 안(하위 acquire 폴더 포함)의 파일 개수."""
+    base = Path(out_dir)
+    if not base.is_dir():
+        return 0
+    return sum(1 for f in base.rglob("*") if f.is_file())
+
+
 def clear_diagnostics(out_dir) -> int:
     """diagnostics 폴더 안의 파일(하위 acquire 폴더 포함)을 지운다. 폴더 자체는 남긴다. 지운 개수를 돌려준다."""
     base = Path(out_dir)

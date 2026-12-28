@@ -30,7 +30,7 @@ from .tracker import Action
 from .theme import BG, EDGE, GOLD, LINE, MUTED, PANEL, PANEL2, TAN, TEXT, Check, Header, IconTextButton, LimButton, VScroll, apply_titlebar, card, section, setup_style
 from .widgets import NAME_W, OverlayMinimap, Segmented, SliderRow, TabBar, fit_wrap
 from .winutil import make_click_through
-from .diagnose import clear_diagnostics
+from .diagnose import clear_diagnostics, count_diagnostics
 from .worker import Msg, Worker
 
 IS_WIN = sys.platform == "win32"
@@ -401,19 +401,55 @@ class App:
         self.route_msg.set(f"덱 메모에 '{pl.name}' 덱으로 저장했어요 ({len(pl.packs)}개)" + (f"\n{note}" if note else ""))
 
     def _clear_cache(self) -> None:
-        """diagnostics 폴더(진단 저장·획득 확인 파일)에 쌓인 파일을 지운다."""
-        if not messagebox.askyesno(
-            "캐시 삭제",
-            "diagnostics 폴더에 쌓인 진단·획득 확인 파일을 모두 삭제할까요?\n\n(기록·설정·덱 메모는 그대로예요)",
-            icon="warning", default="no",
-        ):
+        """diagnostics 폴더(진단 화면 저장·기프트 획득 인식 자료)에 쌓인 파일을 지운다. 판 기록과는 무관하다."""
+        d = self.worker.diag_dir
+        n = count_diagnostics(d)
+        if n == 0:
+            messagebox.showinfo("진단 파일 삭제", "삭제할 진단 파일이 없어요")
+            return
+        if not self._confirm_delete("진단 파일 삭제", f"저장된 진단 화면과 기프트 획득 인식 자료 {n}개를 삭제할까요?"):
             return
         try:
-            n = clear_diagnostics(self.worker.diag_dir)
+            done = clear_diagnostics(d)
         except Exception as e:  # noqa: BLE001
-            messagebox.showerror("캐시 삭제", f"지우지 못했어요: {e}")
+            messagebox.showerror("진단 파일 삭제", f"지우지 못했어요: {e}")
             return
-        messagebox.showinfo("캐시 삭제", f"파일 {n}개를 지웠어요.")
+        messagebox.showinfo("진단 파일 삭제", f"파일 {done}개를 지웠어요.")
+
+    def _confirm_delete(self, title: str, text: str) -> bool:
+        """[취소] [삭제] 두 버튼의 확인창. 기본 선택은 취소(Enter·Esc 모두 취소)."""
+        win = tk.Toplevel(self.root)
+        win.title(title)
+        win.configure(bg=BG)
+        win.transient(self.root)
+        win.resizable(False, False)
+        try:
+            apply_titlebar(win)
+        except Exception:  # noqa: BLE001
+            pass
+        ans = {"ok": False}
+        tk.Label(win, text=text, bg=BG, fg=TEXT, justify="left", wraplength=360, padx=18, pady=16).pack()
+        row = tk.Frame(win, bg=BG)
+        row.pack(pady=(0, 14))
+
+        def done(v: bool) -> None:
+            ans["ok"] = v
+            win.destroy()
+
+        cancel = LimButton(row, "취소", lambda: done(False), accent=True)
+        cancel.pack(side="left", padx=6)
+        LimButton(row, "삭제", lambda: done(True)).pack(side="left", padx=6)
+        win.protocol("WM_DELETE_WINDOW", lambda: done(False))
+        win.bind("<Escape>", lambda _e: done(False))
+        win.bind("<Return>", lambda _e: done(False))
+        win.update_idletasks()
+        x = self.root.winfo_rootx() + (self.root.winfo_width() - win.winfo_width()) // 2
+        y = self.root.winfo_rooty() + (self.root.winfo_height() - win.winfo_height()) // 3
+        win.geometry(f"+{max(0, x)}+{max(0, y)}")
+        win.grab_set()
+        win.focus_force()
+        win.wait_window()
+        return ans["ok"]
 
     def _route_clear(self) -> None:
         # 저장하려다 잘못 눌러도 기록이 바로 사라지지 않게 한 번 묻는다
@@ -441,7 +477,7 @@ class App:
             ("데이터 다시 불러오기", lambda: self.worker.command("reload"), False),
             ("데이터 업데이트", self._sync, False),
             ("현재 화면 진단 저장", lambda: self.worker.command("diagnose"), False),
-            ("캐시 삭제", self._clear_cache, False),
+            ("진단 파일 삭제…", self._clear_cache, False),
             ("개선된 거던바 받기", self._update_check, True),
         ]
         for i, (text, cmd, accent) in enumerate(btns):
