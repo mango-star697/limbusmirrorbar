@@ -382,7 +382,8 @@ class App:
         if not pl.packs:
             self.route_msg.set("1층 기록이 없어서 덱으로 만들 수 없어요\n(판 도중에 켜면 그 전 층은 기록되지 않아요)")
             return
-        pl.observed = [g for g in self.routes.detail(which)["gifts"].get(START_KEY, [])][:3]  # 시작 관측 기프트도 같이
+        gd = self.routes.detail(which)["gifts"]
+        pl.observed = (list(gd.get(PICK_KEY, [])) + [g for g in gd.get(START_KEY, []) if g not in gd.get(PICK_KEY, [])])[:6]  # 시작 선택·관측 기프트도 같이
         try:
             from . import formationcode as FC
             fm = FC.from_names(list(self.routes.detail(which).get("party_names", [])))
@@ -1187,14 +1188,23 @@ class App:
                 self._fatal_shown = True
                 messagebox.showerror("거던바 PC", msg.text)
 
-    def _on_observed(self, gift_ids) -> None:
-        """시작 기프트 관측 화면에서 읽은 기프트를 지금 고른 덱에 붙인다."""
+    def _on_observed(self, payload) -> None:
+        """시작 선택 화면 / 별빛 기프트 관측 화면에서 읽은 기프트를 지금 고른 덱에 붙인다.
+        두 화면이 서로 덮어쓰지 않도록, 같은 화면에서 전에 읽은 것만 바꿔 넣는다."""
+        source, gift_ids = payload if isinstance(payload, tuple) else ("observe", payload)
         if not self.decks.decks:
             return
         idx = self.decks.selected
-        if self.decks.set_observed(idx, gift_ids):
+        last = getattr(self, "_obs_last", None)
+        if last is None:
+            last = self._obs_last = {}
+        prev = last.get((idx, source), set())
+        keep = [g for g in self.decks.decks[idx].observed if g not in prev]
+        merged = keep + [g for g in sorted(gift_ids) if g not in keep]
+        last[(idx, source)] = set(gift_ids)
+        if self.decks.set_observed(idx, merged):
             n = len(self.decks.decks[idx].observed)
-            self.info_var.set(f"관측 기프트 {n}개를 '{self.decks.decks[idx].name}' 덱에 저장했어요")
+            self.info_var.set(f"시작 기프트 {n}개를 '{self.decks.decks[idx].name}' 덱에 저장했어요")
             if self._deck_win is not None and self._deck_win.alive():
                 self._deck_win.refresh()
 

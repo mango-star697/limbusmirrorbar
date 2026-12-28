@@ -32,7 +32,7 @@ from .sharecode import (
 )
 
 MAX_DECKS = 15
-MAX_OBSERVED = 3  # 관측 화면에서 고르는 기프트 수
+MAX_OBSERVED = 6  # 시작 선택 화면(최대 3개) + 별빛 기프트 관측 화면(3개)에서 고르는 기프트 수
 _GIFT_ID_RE = __import__("re").compile(r"gift_[0-9a-f]{8}")
 ORDERED = 4  # 1~4층 (순서 중요)
 MID_END = 10  # 5~10층까지는 앞 10개
@@ -275,7 +275,7 @@ class DeckStore:
 
     # ---------- 관측한 E.G.O 기프트 ----------
     def set_observed(self, idx: int, gift_ids) -> bool:
-        """덱에 관측한 기프트(최대 3개)를 붙인다. 바뀌었으면 True."""
+        """덱에 시작 선택·관측한 기프트(최대 6개)를 붙인다. 바뀌었으면 True."""
         ids = []
         for g in gift_ids:
             if _GIFT_ID_RE.fullmatch(str(g)) and g not in ids:

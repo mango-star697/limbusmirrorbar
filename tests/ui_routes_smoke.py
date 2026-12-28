@@ -71,7 +71,8 @@ def _find(widget, text):
         r = _find(c, text)
         if r is not None:
             return r
-assert _find(w.inner, "시작 선택 기프트") is not None and _find(w.inner, "기프트 관측") is not None
+assert _find(w.inner, "시작 선택 기프트") is not None and _find(w.inner, "기프트 관측") is None, "선택+관측은 한 줄로"
+assert sorted(app.routes.start_group()) == sorted([*(g.id for g in gen), repo.general[5].id, gifts[0].id])
 def _find_start(widget, prefix):
     for c in widget.winfo_children():
         if isinstance(c, tk2.Label) and str(c.cget("text")).startswith(prefix):

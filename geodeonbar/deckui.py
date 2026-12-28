@@ -379,10 +379,10 @@ class DeckWindow:
         self.late_btn = LimButton(right, "11층 이후 팩 고르기", self._pick_late)
         self.late_btn.grid(row=10, column=0, sticky="ew", pady=(6, 0))
 
-        section(right, "관측한 E.G.O 기프트", row=11, columnspan=1)
+        section(right, "시작 선택 E.G.O 기프트", row=11, columnspan=1)
         self.obs_var = tk.StringVar()
         fit_wrap(ttk.Label(right, textvariable=self.obs_var, justify="left")).grid(row=12, column=0, sticky="ew")
-        self.obs_btn = LimButton(right, "관측 기프트 비우기", self._clear_observed)
+        self.obs_btn = LimButton(right, "시작 기프트 비우기", self._clear_observed)
         self.obs_btn.grid(row=13, column=0, sticky="ew", pady=(6, 0))
 
         section(right, "거던바 덱 공유 코드", row=14, columnspan=1)
@@ -573,7 +573,7 @@ class DeckWindow:
             text=f"11층 이후 팩 고르기 ({len(late)}/{D.LATE_SLOTS})" if ok2 else "11층 이후 팩 고르기 (5~10층을 먼저 채우세요)",
         )
         obs = [self._gift_name(g) for g in (d.observed if d else [])]
-        self.obs_var.set(", ".join(obs) if obs else ("관측 화면에서 고르면 자동으로 여기에 붙어요" if editing else ""))
+        self.obs_var.set(", ".join(obs) if obs else ("시작 선택이나 기프트 관측 화면에서 고르면 자동으로 여기에 붙어요" if editing else ""))
         self.obs_btn.configure(state="normal" if obs else "disabled", fg=TEXT if obs else MUTED)
         self._refresh_formation(editing)
         self.win.update_idletasks()
@@ -641,7 +641,7 @@ class DeckWindow:
         if self.idx is not None:
             self.store.set_observed(self.idx, [])
             self.refresh()
-            self.say("관측 기프트를 비웠어요")
+            self.say("시작 기프트를 비웠어요")
 
     # ---------- 덱 목록 동작 ----------
     def _commit_name(self) -> None:

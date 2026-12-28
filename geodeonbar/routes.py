@@ -362,6 +362,18 @@ class RouteLog:
         self.set_floor_gifts(key, new)
         return True
 
+    def start_group(self) -> List[str]:
+        """시작 선택 기프트: 시작 선택 화면에서 고른 것 + 별빛으로 관측한 것 (한 줄로 합쳐 보여 준다)."""
+        pick = list(self.gifts.get(PICK_KEY, []))
+        return pick + [g for g in self.gifts.get(START_KEY, []) if g not in pick]
+
+    def set_start_group(self, ids) -> None:
+        """합쳐 보여 준 시작 선택 기프트를 직접 고쳤을 때 저장한다. 원래 관측이던 것은 관측에, 나머지는 선택에 둔다."""
+        ids = [g for i, g in enumerate(ids) if _GIFT_RE.fullmatch(str(g)) and g not in list(ids)[:i]][:40]
+        was_obs = set(self.gifts.get(START_KEY, []))
+        self.set_floor_gifts(PICK_KEY, [g for g in ids if g not in was_obs])
+        self.set_floor_gifts(START_KEY, [g for g in ids if g in was_obs])
+
     def set_floor_pack(self, floor: int, ref: Optional[PackRef]) -> None:
         """빠진 층의 팩을 직접 적는다 (None 이면 그 층 기록을 지운다). 한 팩은 한 층에만 둘 수 있다."""
         if not 1 <= floor <= MAX_FLOOR:

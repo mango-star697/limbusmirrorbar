@@ -302,8 +302,8 @@ class ObservedGiftTest(unittest.TestCase):
             self.assertTrue(s.set_observed(0, ["gift_01cae915", "gift_dd44388f", "gift_01cae915"]))
             self.assertFalse(s.set_observed(0, ["gift_dd44388f", "gift_01cae915"]))  # 같은 내용이면 바뀐 게 아니다
             self.assertFalse(s.set_observed(0, ["not_a_gift"]) and False)
-            s.set_observed(0, ["gift_01cae915", "gift_dd44388f", "gift_00000001", "gift_00000002"])
-            self.assertEqual(len(s.decks[0].observed), 3)  # 최대 3개
+            s.set_observed(0, [f"gift_0000000{i}" for i in range(1, 8)])
+            self.assertEqual(len(s.decks[0].observed), 6)  # 최대 6개 (시작 선택 3 + 관측 3)
             s2 = DeckStore(path)  # 다시 불러와도 남는다
             self.assertEqual(s2.decks[0].observed, s.decks[0].observed)
             s2.duplicate(0)

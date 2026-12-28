@@ -214,10 +214,9 @@ class RouteView:
         self._bless_row(d.get("bl") or [])
         self._party_row(d.get("party") or [], d.get("pnames") or [], d.get("pm") or [])
         # 시작 선택 / 기프트 관측 (층이 아니라 시작 전에 고르는 기프트)
-        if gifts.get(PICK_KEY) or (editable and self.editing == PICK_KEY):
-            self._row(PICK_KEY, "선택", None, None, None, gifts.get(PICK_KEY, []), False, editable)
-        if gifts.get(START_KEY) or (editable and self.editing == START_KEY):
-            self._row(0, "관측", None, None, None, gifts.get(START_KEY, []), False, editable)
+        start_gifts = list(gifts.get(PICK_KEY, [])) + [g for g in gifts.get(START_KEY, []) if g not in gifts.get(PICK_KEY, [])]
+        if start_gifts or (editable and self.editing == PICK_KEY):  # 시작 선택 화면 + 별빛 기프트 관측 화면에서 고른 것을 한 줄로
+            self._row(PICK_KEY, "시작", None, None, None, start_gifts, False, editable)
         for f in range(1, last + 1):
             self._row(f, f"{f}층", packs.get(f), secs.get(f), d["blessings"].get(f), gifts.get(f, []), f in packs, editable)
         if d["end"] and (self.which == 0 or d["end"]):
@@ -467,7 +466,7 @@ class RouteView:
                      anchor="w").grid(row=row, column=1, sticky="ew", padx=8, pady=(6, 0))
             row += 1
         # 먹은 기프트
-        draft: List[str] = list(r.gifts.get(floor, []))
+        draft: List[str] = r.start_group() if floor == PICK_KEY else list(r.gifts.get(floor, []))
         tk.Label(box, text="먹은 기프트 (눌러서 빼기)", bg=BG, fg=MUTED).grid(row=row, column=0, columnspan=2, sticky="w", padx=8, pady=(8, 0))
         row += 1
         strip = tk.Frame(box, bg=BG)
@@ -601,7 +600,10 @@ class RouteView:
                         return
                     if cur is None or cur.id != pk.pack_id:
                         r.set_floor_pack(floor, PackRef(pk.pack_id, pk.pack_name))
-            r.set_floor_gifts(floor, draft)
+            if floor == PICK_KEY:
+                r.set_start_group(draft)
+            else:
+                r.set_floor_gifts(floor, draft)
             self.editing = None
             self.render()
 

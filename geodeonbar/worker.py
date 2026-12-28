@@ -389,7 +389,7 @@ class Worker(threading.Thread):
                     if result.blessings:
                         self._bless = (list(result.blessings), time.time())
                     if result.observed:
-                        self.out_q.put(Msg("observed", payload=set(result.observed)))
+                        self.out_q.put(Msg("observed", payload=(result.gift_source or "observe", set(result.observed))))
                     self._save_acquire_evidence(frame.image, result, tracker, analyzer)
                     action = tracker.step(result)
                     for gid, im in (result.icons or {}).items():  # 일반 기프트 그림은 처음 볼 때 한 번 저장

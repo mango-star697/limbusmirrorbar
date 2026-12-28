@@ -193,7 +193,7 @@ class ScreenAnalyzer:
                 pack_ids.add(gift.id)
         label = "기프트 관측" if source == "observe" else "시작 선택"
         if source == "startpick":  # 시작 선택은 오버레이 추적이 아니라 기록에만 적는다
-            return DetectionResult(route_gifts=set(found), icons=icon_imgs, gift_source=source, hot=True,
+            return DetectionResult(route_gifts=set(found), observed=set(found), icons=icon_imgs, gift_source=source, hot=True,
                                    summary=f"{label} 기프트 {len(found)}개")
         return DetectionResult(newly_acquired=pack_ids, route_gifts=general_ids, observed=set(found), icons=icon_imgs,
                                gift_source=source, hot=True, summary=f"{label} 기프트 {len(found)}개")

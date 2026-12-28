@@ -58,3 +58,13 @@ assert pk.selected == [first]
 pk.q.set(""); pump(0.1)
 assert len(shown(pk)) == total and pk.selected == [first]
 print("OK")
+
+# 시작 선택 + 별빛 관측 기프트가 덱 메모에 같이 붙고 서로 덮어쓰지 않는다
+from geodeonbar.worker import Msg
+g = [x.id for x in repo.general[:6]]
+app._handle(Msg("observed", payload=("startpick", {g[0], g[1], g[2]})))
+app._handle(Msg("observed", payload=("observe", {g[3], g[4], g[5]})))
+assert sorted(app.decks.decks[app.decks.selected].observed) == sorted(g), app.decks.decks[app.decks.selected].observed
+app._handle(Msg("observed", payload=("observe", {g[3], g[4], g[0]})))  # 관측 쪽만 바꿔 고름
+assert sorted(app.decks.decks[app.decks.selected].observed) == sorted([g[0], g[1], g[2], g[3], g[4]])
+print("OBS OK")
