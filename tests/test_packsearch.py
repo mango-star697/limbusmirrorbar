@@ -45,6 +45,14 @@ class PackSearchTest(unittest.TestCase):
         self.assertEqual(self.names("워ㅅ"), ["워프특급 살인사건", "워프특급 살인사건 BokGak"])
         self.assertEqual(self.names("시ㅅㅅ"), ["시간살인시간", "시간살인시간 BokGak"])
 
+    def test_chapter_packs(self):
+        for q in ("1장", "1장팩", "1장 팩"):
+            self.assertEqual(self.names(q), ["속하지 못하는"], q)
+        self.assertEqual(self.names("5장팩"), ["악으로 규정되는"])
+        self.assertEqual(self.names("9장"), ["끊어지지 않는"])
+        self.assertEqual(self.names("10장"), [])
+        self.assertEqual(self.names("5"), ["5호선"])  # 숫자만 치면 장 팩이 끼지 않는다
+
     def test_empty_and_none(self):
         self.assertEqual(len(S.search(self.packs, "")), len(self.packs))
         self.assertEqual(len(S.search(self.packs, "   ")), len(self.packs))

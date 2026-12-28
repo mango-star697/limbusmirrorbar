@@ -11,6 +11,12 @@ import unicodedata
 from typing import Iterable, List, Optional, Tuple
 
 _CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
+# 스토리 장 팩 (게임 데이터에는 장 정보가 없어서 여기에 둔다 — 동기화해도 유지된다. 10장은 아직 패치 전)
+CHAPTER_PACKS = {
+    1: "속하지 못하는", 2: "사랑할 수 없는", 3: "마주하지 않는", 4: "변하지 않는", 5: "악으로 규정되는",
+    6: "마음이 어긋나는", 7: "꿈이 끝나는", 8: "바라볼 수밖에 없는", 9: "끊어지지 않는",
+}
+_CHAPTER_Q = re.compile(r"^(\d+)장(?:팩)?$")
 _SKIP = re.compile(r"[\s.,:·\-_/()\[\]【】'\"]+")
 
 
@@ -97,8 +103,15 @@ def rank(pack, query: str) -> Optional[int]:
     if not qs:
         return 0
     names = [pack.pack_name] + list(getattr(pack, "aliases", []) or [])
+    if any(_CHAPTER_Q.match(q) for q in qs):
+        qs = [q for q in qs if q != "팩"]  # '5장 팩'
     worst = 0
     for q in qs:
+        m = _CHAPTER_Q.match(q)
+        if m:  # '1장', '1장팩' -> 그 장의 팩
+            if CHAPTER_PACKS.get(int(m.group(1))) != pack.pack_name:
+                return None
+            continue
         best = None
         for nm in names:
             r = rank_text(q, nm)
