@@ -599,8 +599,11 @@ class AcquireIconFallbackTest(unittest.TestCase):
             def recognize(self, img):
                 return "E.G.O 기프트를 획득했습니다." if img.height > 100 else ""
 
-        r = ScreenAnalyzer(self.repo, Ocr()).analyze_frame(self.frame)  # 고른 팩을 모르면 그림 비교로 팩 기프트를 만들지 않는다
+        an = ScreenAnalyzer(self.repo, Ocr())
+        r = an.analyze_frame(self.frame)  # 고른 팩을 몰라도 그림이 아주 확실하면 팩 기프트로 보되, 연속 두 번 같게 나와야 확정
         self.assertFalse(r.newly_acquired)
+        r = an.analyze_frame(self.frame)
+        self.assertEqual({g.name for p in self.repo.packs for g in p.gifts if g.id in r.newly_acquired}, {"뜨거운 육즙 다리살"})
 
     def test_icon_not_used_while_pack_changing(self):
         class Ocr:
@@ -609,8 +612,9 @@ class AcquireIconFallbackTest(unittest.TestCase):
 
         an = ScreenAnalyzer(self.repo, Ocr())
         an.hint_pack_ids = frozenset(p.pack_id for p in self.repo.packs)  # 팩을 골랐어도 지금 진행 팩을 모르면(바뀌는 중) 그림으로 확정 안 함
-        for _ in range(3):
-            self.assertFalse(an.analyze_frame(self.frame).newly_acquired)
+        self.assertFalse(an.analyze_frame(self.frame).newly_acquired)  # 첫 프레임은 보류
+        r = an.analyze_frame(self.frame)  # 그림이 아주 확실하면 두 번째 프레임에서 확정
+        self.assertEqual({g.name for p in self.repo.packs for g in p.gifts if g.id in r.newly_acquired}, {"뜨거운 육즙 다리살"})
         self.assertTrue(an.popup_seen)
 
     def test_icon_not_used_for_other_pack_gift(self):
@@ -621,10 +625,10 @@ class AcquireIconFallbackTest(unittest.TestCase):
         an = ScreenAnalyzer(self.repo, Ocr())
         other = next(p for p in self.repo.packs if not any(g.name == "뜨거운 육즙 다리살" for g in p.gifts))
         an.hint_pack_ids = frozenset({other.pack_id}); an.hint_pack_id = other.pack_id  # 다른 팩을 진행 중이면 그 팩 기프트만 후보
-        for _ in range(3):
-            r = an.analyze_frame(self.frame)
-            names = {g.name for p in self.repo.packs for g in p.gifts if g.id in r.newly_acquired}
-            self.assertNotIn("뜨거운 육즙 다리살", names)
+        an.analyze_frame(self.frame)  # 다른 팩을 진행 중이어도 그림이 아주 확실하면 (연속 두 번 같을 때) 그 기프트로 본다
+        r = an.analyze_frame(self.frame)
+        names = {g.name for p in self.repo.packs for g in p.gifts if g.id in r.newly_acquired}
+        self.assertEqual(names, {"뜨거운 육즙 다리살"})
 
     def test_icon_not_used_without_acquire_header(self):
         class Ocr:

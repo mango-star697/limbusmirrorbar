@@ -305,6 +305,30 @@ class ScreenAnalyzer:
         - 비슷한 글자(fuzzy)나 그림만으로 찾은 건 연속 두 번 같게 나와야 한다.
         - 그림은 지금 진행 중인 팩의 기프트로만 좁히고, 팩이 바뀌는 중(진행 팩을 모를 때)에는 그림으로 확정하지 않는다."""
         gift, method, kind, raw = self._read_acquired_name(frame, rois.acquire_name)
+        # 그림 일치가 확실하면 그 그림을 1순위로 본다: 이름도 같은 기프트를 가리키면 그대로, 다르거나 못 읽었으면 그림 쪽으로 하되 연속 두 번 같게 나와야 확정
+        try:
+            from .panelicon import PanelIconMatcher as PM
+
+            ranked = self._icons().rank(frame.crop(tuple(rois.acquire_icon)))
+            strong = PM.confident(ranked, PM.STRONG)
+            if strong:  # 팩 고유 기프트는 지금 진행 중인 팩의 것이거나, 그림이 아주 확실할 때만 (진행 팩을 모를 때가 많다)
+                cur = getattr(self, "hint_pack_id", None)
+                if not (self.repo.is_general(strong[0].id) or (cur and cur in self.repo.gift_packs(strong[0].id))
+                        or PM.confident(ranked, PM.VERY_STRONG)):
+                    strong = None
+        except Exception:  # noqa: BLE001
+            ranked, strong = [], None
+        if strong:
+            self.trace["acquire_icon_strong"] = f"{strong[0].name} {ranked[0][1]:.2f}"
+            if gift is None or not any(g.id == gift.id for g in strong):
+                g0 = strong[0]
+                if not self._confirm_twice(g0.id):
+                    self.trace["acquire_hold"] = f"그림이 확실한 {g0.name}: 이름({raw.strip()!r})과 다르거나 못 읽어서 한 번 더 같게 나와야 확정"
+                    return None
+                gift, method, kind = g0, "아이콘 그림", "icon"
+                raw = raw or ""
+            elif kind != "exact":
+                kind = "exact"  # 이름이 비슷하게만 읽혔어도 그림이 같은 기프트를 가리키면 확실하다
         if gift is None:
             # 이름 글자를 못 읽어도 아이콘 그림이 거의 같으면 그 기프트로 본다 (E.G.O 합성 화면 등)
             cur = getattr(self, "hint_pack_id", None)
@@ -320,7 +344,7 @@ class ScreenAnalyzer:
                 self.trace["acquire_hold"] = "진행 팩을 몰라서(팩이 바뀌는 중) 그림으로는 확정하지 않음"
             if gift is None:
                 return None
-        else:
+        elif kind != "icon":  # 그림으로 이미 확정한 것(연속 두 번 확인 끝)은 다시 묻지 않는다
             weak = kind != "exact"
             if not self.repo.is_general(gift.id):
                 known = self.hint_pack_ids

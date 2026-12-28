@@ -16,6 +16,7 @@ SHIFT = tuple(range(0, 17, 2))  # 창을 미는 간격 (가로·세로 81가지)
 SCALES = (0.50, 0.60, 0.70, 0.80, 0.90)  # 기준 그림이 칸에서 차지하는 비율 후보
 BG = (22, 22, 26)  # 틀 안쪽 어두운 바탕
 STRONG = (0.60, 0.10)  # 이 정도면 그림만으로 정한다 (점수, 2등과의 차이)
+VERY_STRONG = (0.75, 0.15)  # 진행 중인 팩을 몰라도 팩 기프트를 그림만으로 정할 수 있는 정도
 WEAK = (0.50, 0.06)  # 이름을 못 읽었을 때만 이 정도로 정한다
 PLAUSIBLE = 0.45  # 이름으로 읽은 기프트의 그림 점수가 이 정도는 돼야 이름을 믿는다
 
@@ -30,7 +31,7 @@ def _base(name: str) -> str:
 
 
 class PanelIconMatcher:
-    STRONG, WEAK, PLAUSIBLE = STRONG, WEAK, PLAUSIBLE
+    STRONG, VERY_STRONG, WEAK, PLAUSIBLE = STRONG, VERY_STRONG, WEAK, PLAUSIBLE
 
     def __init__(self, repo) -> None:
         self.repo = repo

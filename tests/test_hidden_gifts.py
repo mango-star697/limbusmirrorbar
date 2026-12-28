@@ -15,6 +15,17 @@ from geodeonbar.repository import PackRepository, normalize  # noqa: E402
 
 REPO = PackRepository(ROOT / "LimbusOverlay")
 FRAME = Image.open(ROOT / "tests" / "fixtures" / "fusion_acquire.jpg").convert("RGB")
+
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _no_icon_matching(monkeypatch):
+    """이 파일은 이름 읽기 규칙만 본다 (한 장면 사진에 가짜 이름을 붙여 시험하므로 그림 일치는 끈다)."""
+    from geodeonbar.panelicon import PanelIconMatcher
+
+    monkeypatch.setattr(PanelIconMatcher, "rank", lambda self, crop: [])
 NAMES = [n for _i, n in HIDDEN_GIFTS]
 
 

@@ -36,6 +36,8 @@ HOT_INTERVAL = 0.25  # 그때의 인식 간격
 EARLY_END_IGNORE = 150.0  # 판을 시작한 뒤 이 초 안에 나온 '탐사 완료' 신호는 무시한다
 HOT_SECONDS = 10.0  # 마지막으로 그런 화면을 본 뒤 이만큼은 촘촘하게 본다
 HOT_LEVEL = 4.0
+EAGER_INTERVAL = 0.5  # 판 시작 전(시작 가호·관측·시작 선택 화면)과 상점·쉼터에서의 인식 간격 (빨리 닫는 유저가 많다)
+EAGER_LEVEL = 3.0  # 그때는 화면이 조금만 바뀌어도(어두운 화면에서 어두운 화면으로 넘어가도) 바로 인식한다
 CHANGE_LEVEL = 8.0  # 작은 그림(48x27, 0~255) 의 평균 밝기 차이가 이 이상이면 '화면이 바뀌었다'
 
 
@@ -74,6 +76,7 @@ class Worker(threading.Thread):
         self.out_q = out_q
         self.interval = interval
         self._hot_until = 0.0
+        self._eager = True  # 판 시작 전이거나 상점·쉼터에 있으면 True (더 자주 본다)
         self._party = None  # 편성 화면이 떠 있는 동안 가장 밝게 잘린 인격 그림 12장
         self._party_score = 0.0
         self._party_frame = None  # 위 그림을 잘라 낸 편성 화면 (시작할 때 이름을 읽는 데 쓴다)
@@ -105,8 +108,10 @@ class Worker(threading.Thread):
     def _rest(self, grabber, last_sig, t0: float):
         """다음 인식 때까지 쉰다. 쉬는 동안 FAST_STEP 마다 화면을 훑어서 크게 바뀌면 그 프레임을 돌려주고 바로 인식하게 한다."""
         hot = time.time() < self._hot_until
-        step, level = (HOT_STEP, HOT_LEVEL) if hot else (FAST_STEP, CHANGE_LEVEL)
-        deadline = max(t0 + (min(self.interval, HOT_INTERVAL) if hot else self.interval), time.time() + (0.1 if hot else 0.2))
+        eager = self._eager and not hot
+        step, level = (HOT_STEP, HOT_LEVEL) if hot else ((HOT_STEP, EAGER_LEVEL) if eager else (FAST_STEP, CHANGE_LEVEL))
+        base = min(self.interval, HOT_INTERVAL) if hot else (min(self.interval, EAGER_INTERVAL) if eager else self.interval)
+        deadline = max(t0 + base, time.time() + (0.1 if hot or eager else 0.2))
         while True:
             left = deadline - time.time()
             if left <= 0:
@@ -392,6 +397,7 @@ class Worker(threading.Thread):
                         self.out_q.put(Msg("observed", payload=(result.gift_source or "observe", set(result.observed))))
                     self._save_acquire_evidence(frame.image, result, tracker, analyzer)
                     action = tracker.step(result)
+                    self._eager = tracker.state.floor is None or bool(result.is_shop_or_rest)
                     for gid, im in (result.icons or {}).items():  # 일반 기프트 그림은 처음 볼 때 한 번 저장
                         try:
                             self.repo.save_user_icon(gid, im)

@@ -104,3 +104,43 @@ class RealFixtureTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AcquirePopupIconTest(unittest.TestCase):
+    """획득 팝업: 이름이 틀리게/못 읽혀도 그림이 확실하면 그림으로 (연속 두 번 같을 때)."""
+
+    def popup(self, name):
+        from geodeonbar.layout import compute_ocr_rois
+
+        frame = Image.new("RGB", (1467, 802), (12, 12, 16))
+        rois = compute_ocr_rois(frame.width, frame.height, 0, 0)
+        ic = rois.acquire_icon
+        im, g = fake_panel_icon(REPO, name, ic.right - ic.left, ic.bottom - ic.top, scale=0.62)
+        frame.paste(im, (ic.left, ic.top))
+        return frame, g, rois
+
+    def test_unreadable_name_uses_icon_after_two_frames(self):
+        frame, g, rois = self.popup("프레스티지 카드")
+        an = ScreenAnalyzer(REPO, HeaderOcr())
+        an.hint_pack_ids = frozenset()
+        first = an._acquire_popup(frame, rois, "기프트를 획득했습니다")
+        self.assertIsNone(first)
+        second = an._acquire_popup(frame, rois, "기프트를 획득했습니다")
+        self.assertIsNotNone(second)
+        self.assertEqual(second.route_gifts, {g.id})
+
+    def test_wrong_name_is_overridden_by_icon(self):
+        frame, g, rois = self.popup("프레스티지 카드")
+        wrong = next(x for x in REPO.general if x.name == "업화 조각")
+
+        class Ocr:
+            def recognize(self, img):
+                return wrong.name
+
+        an = ScreenAnalyzer(REPO, Ocr())
+        an.hint_pack_ids = frozenset()
+        an._acquire_popup(frame, rois, "")
+        res = an._acquire_popup(frame, rois, "")
+        self.assertIsNotNone(res)
+        self.assertNotIn(wrong.id, res.route_gifts)
+        self.assertEqual(res.route_gifts, {g.id})
