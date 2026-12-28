@@ -14,7 +14,7 @@ from typing import Callable, Optional
 
 from PIL import ImageTk
 
-from . import displaytext, giftcatalog, __version__, updater
+from . import displaytext, giftcatalog, __version__, sync, updater
 from . import mascot, screenfit, winutil
 from .paths import app_dir
 from .decks import DeckStore
@@ -454,9 +454,17 @@ class App:
         )
         chk3.grid(row=4, column=0, columnspan=2, sticky="w", pady=(4, 0))
         self.auto_update_chk = chk3
+        self.pack_check_var = tk.BooleanVar(value=bool(self.settings.startup_pack_check))
+        chk4 = Check(
+            t, text="켤 때 새 팩 정보가 있는지 확인해서 알려 주기 (하루 한 번)", variable=self.pack_check_var, command=self._on_pack_check,
+            bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
+            highlightthickness=0, bd=0, anchor="w", cursor="hand2",
+        )
+        chk4.grid(row=5, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        self.pack_check_chk = chk4
         self.ui_var = tk.DoubleVar(value=self.settings.ui_scale)
         self.ui_row = SliderRow(t, "글자 크기", self.ui_var, 0.9, 2.6, lambda v: f"{v:.1f}x", on_release=self._on_ui_scale)
-        self.ui_row.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(12, 0))
+        self.ui_row.grid(row=6, column=0, columnspan=2, sticky="ew", pady=(12, 0))
 
     def _resync_tabs(self) -> None:
         for sf in self._tab_scrolls.values():
@@ -610,6 +618,10 @@ class App:
         self.settings.auto_update = bool(self.auto_update_var.get())
         if self.settings.auto_update:
             self.settings.auto_update_tag = ""  # 새로 켜면 지금 나온 버전부터 다시 시도한다
+        self.settings.save()
+
+    def _on_pack_check(self) -> None:
+        self.settings.startup_pack_check = bool(self.pack_check_var.get())
         self.settings.save()
 
     def _on_auto_new_run(self) -> None:
@@ -903,6 +915,42 @@ class App:
 
         threading.Thread(target=job, daemon=True, name="startup-update-check").start()
 
+    def _startup_pack_check(self) -> None:
+        """켤 때 하루 한 번, 새 팩 정보가 올라왔는지 조용히 본다. 있을 때만 묻고, 없거나 연결이 안 되면 아무 말도 하지 않는다."""
+        import datetime
+
+        if not getattr(self.settings, "startup_pack_check", True):
+            return
+        today = datetime.date.today().isoformat()
+        if getattr(self.settings, "pack_check_day", "") == today:
+            return
+
+        def job():
+            try:
+                upd = sync.check_pack_update(self.repo)
+            except Exception:  # noqa: BLE001
+                return  # 인터넷이 안 되면 오늘은 다시 본다 (날짜를 적지 않는다)
+            self._post("pack_check_done", today)
+            if upd is not None:
+                self._post("pack_update", payload=upd)
+
+        threading.Thread(target=job, daemon=True, name="pack-check").start()
+
+    def _ask_pack_update(self, upd) -> None:
+        extra = ""
+        if upd.new_packs:
+            names = ", ".join(upd.names) + (" 등" if upd.new_packs > len(upd.names) else "")
+            extra = f"새 팩 {upd.new_packs}개: {names}\n"
+        ok = messagebox.askyesno(
+            "새 팩 정보",
+            f"새 팩 정보가 올라왔어요.\n{extra}\n지금 팩 데이터를 업데이트할까요?\n"
+            "(팩·기프트 이름, 그림, 층 정보를 받아요. 내 덱 메모와 설정은 그대로 유지돼요)",
+        )
+        if ok:
+            self._sync()
+        else:
+            self.info_var.set("괜찮아요, 도구 탭의 '데이터 업데이트'로 나중에 받을 수 있어요.")
+
     def _show_update_toast(self, info) -> None:
         """창 아래쪽에 3초 동안 뜨는 알림. 누르면 업데이트 안내 창이 열린다."""
         self.info_var.set(f"개선된 거던바 {info.tag} 이(가) 나왔어요 (도구 탭에서 받을 수 있어요)")
@@ -1091,6 +1139,11 @@ class App:
             self.info_var.set(msg.text)
         elif msg.kind == "update_available":
             self._ask_update(msg.payload)
+        elif msg.kind == "pack_check_done":
+            self.settings.pack_check_day = msg.text
+            self.settings.save()
+        elif msg.kind == "pack_update":
+            self._ask_pack_update(msg.payload)
         elif msg.kind == "schema_cards":
             self._on_schema_cards(*msg.payload)
         elif msg.kind == "update_notice":
@@ -1164,6 +1217,7 @@ class App:
         self.root.after(100, self._poll)
         self.root.after(200, self._follow)
         self.root.after(1500, self._startup_update_check)
+        self.root.after(5000, self._startup_pack_check)
         self.root.mainloop()
 
     def close(self) -> None:

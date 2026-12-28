@@ -16,14 +16,23 @@ from PIL import Image
 from . import packregistry
 from .repository import PackRepository, parse_config
 
-RAW_BASES = [
+RAW_BASES = [  # 원본(dbsyhz) 과 우리 저장소 중 더 새로운 쪽(버전 -> 팩 개수 순)을 쓴다
     "https://raw.githubusercontent.com/dbsyhz/Geodeonbar/main/app/src/main/assets/LimbusOverlay",
     "https://raw.githubusercontent.com/dbsyhz/Geodeonbar/master/app/src/main/assets/LimbusOverlay",
+    "https://raw.githubusercontent.com/mango-star697/limbusmirrorbar/main/LimbusOverlay",
 ]
 UA = {"User-Agent": "Geodeonbar-PC"}
 MAX_JSON_BYTES = 5 * 1024 * 1024
 MAX_ICON_BYTES = 2 * 1024 * 1024
 COVER_MAX_SIZE = (120, 222)  # 팩 표지는 작게 줄여서 저장 (원본 195x360, 팩마다 130KB)
+
+
+@dataclass
+class PackUpdate:
+    version: int
+    new_packs: int  # 지금 폴더에 없는 팩 개수
+    pack_count: int
+    names: list
 
 
 @dataclass
@@ -67,11 +76,39 @@ def _download(job) -> bool:
 
 
 def _fetch_packs() -> Optional[Tuple[str, bytes]]:
+    """받을 수 있는 저장소를 모두 보고, 가장 새로운 packs.json 을 고른다 (팩이 더 많은 쪽 — 새 팩은 맨 끝에만 붙으므로 — , 같으면 버전이 높은 쪽, 그래도 같으면 앞 저장소)."""
+    best = None
+    best_key = None
     for base in RAW_BASES:
         raw = _get(f"{base}/packs.json")
-        if raw:
-            return base, raw
-    return None
+        if not raw:
+            continue
+        try:
+            version, packs = parse_config(json.loads(raw.decode("utf-8")))
+        except (ValueError, KeyError, UnicodeDecodeError):
+            continue
+        if not packs:
+            continue
+        key = (len(packs), version)
+        if best_key is None or key > best_key:
+            best, best_key = (base, raw), key
+    return best
+
+
+def check_pack_update(repo: PackRepository) -> Optional[PackUpdate]:
+    """새 팩/새 버전이 있는지만 본다 (아무것도 저장하지 않는다). 없거나 연결이 안 되면 None."""
+    got = _fetch_packs()
+    if got is None:
+        return None
+    try:
+        version, packs = parse_config(json.loads(got[1].decode("utf-8")))
+    except (ValueError, KeyError, UnicodeDecodeError):
+        return None
+    have = {p.pack_id for p in repo.packs}
+    fresh = [p for p in packs if p.pack_id not in have]
+    if not fresh and version <= repo.version:
+        return None
+    return PackUpdate(version, len(fresh), len(packs), [p.pack_name for p in fresh][:5])
 
 
 def _sync_registry(repo: PackRepository, base: str) -> None:
@@ -104,7 +141,8 @@ def sync_from_github(repo: PackRepository) -> SyncResult:
     if not r_packs:
         return SyncResult(False, repo.version, len(repo.packs), 0, error="받은 packs.json 이 비어 있습니다.")
 
-    newer = r_version > repo.version
+    have = {p.pack_id for p in repo.packs}
+    newer = r_version > repo.version or any(p.pack_id not in have for p in r_packs)  # 버전이 같아도 새 팩이 있으면 받는다
     if newer:
         repo.data_dir.mkdir(parents=True, exist_ok=True)
         repo.json_file.write_bytes(raw)
