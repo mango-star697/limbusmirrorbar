@@ -107,16 +107,19 @@ def caption_lines(ev: dict) -> list:
     ]
 
 
-def clear_acquire_evidence(out_dir) -> int:
-    """out_dir/acquire/ 에 쌓인 획득 근거 파일(acq_*.png, acq_*.txt)을 지운다. 지운 개수를 돌려준다."""
-    d = Path(out_dir) / "acquire"
+def clear_diagnostics(out_dir) -> int:
+    """diagnostics 폴더 안의 파일(하위 acquire 폴더 포함)을 지운다. 폴더 자체는 남긴다. 지운 개수를 돌려준다."""
+    base = Path(out_dir)
     n = 0
-    for f in list(d.glob("acq_*.png")) + list(d.glob("acq_*.txt")):
-        try:
-            f.unlink()
-            n += 1
-        except OSError:
-            pass
+    if not base.is_dir():
+        return 0
+    for f in base.rglob("*"):
+        if f.is_file():
+            try:
+                f.unlink()
+                n += 1
+            except OSError:
+                pass
     return n
 
 

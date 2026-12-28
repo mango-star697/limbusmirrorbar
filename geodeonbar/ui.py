@@ -30,7 +30,7 @@ from .tracker import Action
 from .theme import BG, EDGE, GOLD, LINE, MUTED, PANEL, PANEL2, TAN, TEXT, Check, Header, IconTextButton, LimButton, VScroll, apply_titlebar, card, section, setup_style
 from .widgets import NAME_W, OverlayMinimap, Segmented, SliderRow, TabBar, fit_wrap
 from .winutil import make_click_through
-from .diagnose import clear_acquire_evidence
+from .diagnose import clear_diagnostics
 from .worker import Msg, Worker
 
 IS_WIN = sys.platform == "win32"
@@ -400,19 +400,30 @@ class App:
         self._refresh_deck_count()
         self.route_msg.set(f"덱 메모에 '{pl.name}' 덱으로 저장했어요 ({len(pl.packs)}개)" + (f"\n{note}" if note else ""))
 
+    def _clear_cache(self) -> None:
+        """diagnostics 폴더(진단 저장·획득 확인 파일)에 쌓인 파일을 지운다."""
+        if not messagebox.askyesno(
+            "캐시 삭제",
+            "diagnostics 폴더에 쌓인 진단·획득 확인 파일을 모두 삭제할까요?\n\n(기록·설정·덱 메모는 그대로예요)",
+            icon="warning", default="no",
+        ):
+            return
+        try:
+            n = clear_diagnostics(self.worker.diag_dir)
+        except Exception as e:  # noqa: BLE001
+            messagebox.showerror("캐시 삭제", f"지우지 못했어요: {e}")
+            return
+        messagebox.showinfo("캐시 삭제", f"파일 {n}개를 지웠어요.")
+
     def _route_clear(self) -> None:
         # 저장하려다 잘못 눌러도 기록이 바로 사라지지 않게 한 번 묻는다
         if not messagebox.askyesno(
             "이번 판 기록 삭제",
-            "이번 판 기록을 삭제할까요?\n\n기록한 테마팩, 획득 기프트, 편성 및 탐사 시간이 함께 삭제됩니다.\n(diagnostics\\acquire 폴더에 쌓인 획득 확인 파일도 지워요)\n(되돌릴 수 없어요)",
+            "이번 판 기록을 삭제할까요?\n\n기록한 테마팩, 획득 기프트, 편성 및 탐사 시간이 함께 삭제됩니다.\n(되돌릴 수 없어요)",
             icon="warning", default="no",
         ):
             return
         self.routes.clear_current()
-        try:
-            clear_acquire_evidence(self.worker.diag_dir)
-        except Exception:  # noqa: BLE001
-            pass
         self._refresh_routes(keep=False)
         self.route_msg.set("이번 판 기록을 지웠어요")
 
@@ -430,6 +441,7 @@ class App:
             ("데이터 다시 불러오기", lambda: self.worker.command("reload"), False),
             ("데이터 업데이트", self._sync, False),
             ("현재 화면 진단 저장", lambda: self.worker.command("diagnose"), False),
+            ("캐시 삭제", self._clear_cache, False),
             ("개선된 거던바 받기", self._update_check, True),
         ]
         for i, (text, cmd, accent) in enumerate(btns):
@@ -442,7 +454,7 @@ class App:
             bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
             highlightthickness=0, bd=0, anchor="w", cursor="hand2",
         )
-        chk.grid(row=2, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        chk.grid(row=3, column=0, columnspan=2, sticky="w", pady=(10, 0))
         self.auto_new_chk = chk
         self.auto_schema_var = tk.BooleanVar(value=bool(self.settings.auto_schema))
         chk2 = Check(
@@ -450,7 +462,7 @@ class App:
             bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
             highlightthickness=0, bd=0, anchor="w", cursor="hand2",
         )
-        chk2.grid(row=3, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        chk2.grid(row=4, column=0, columnspan=2, sticky="w", pady=(4, 0))
         self.auto_schema_chk = chk2
         self.auto_update_var = tk.BooleanVar(value=bool(self.settings.auto_update))
         chk3 = Check(
@@ -458,7 +470,7 @@ class App:
             bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
             highlightthickness=0, bd=0, anchor="w", cursor="hand2",
         )
-        chk3.grid(row=4, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        chk3.grid(row=5, column=0, columnspan=2, sticky="w", pady=(4, 0))
         self.auto_update_chk = chk3
         self.pack_check_var = tk.BooleanVar(value=bool(self.settings.startup_pack_check))
         chk4 = Check(
@@ -466,11 +478,11 @@ class App:
             bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
             highlightthickness=0, bd=0, anchor="w", cursor="hand2",
         )
-        chk4.grid(row=5, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        chk4.grid(row=6, column=0, columnspan=2, sticky="w", pady=(4, 0))
         self.pack_check_chk = chk4
         self.ui_var = tk.DoubleVar(value=self.settings.ui_scale)
         self.ui_row = SliderRow(t, "글자 크기", self.ui_var, 0.9, 2.6, lambda v: f"{v:.1f}x", on_release=self._on_ui_scale)
-        self.ui_row.grid(row=6, column=0, columnspan=2, sticky="ew", pady=(12, 0))
+        self.ui_row.grid(row=7, column=0, columnspan=2, sticky="ew", pady=(12, 0))
 
     def _resync_tabs(self) -> None:
         for sf in self._tab_scrolls.values():
