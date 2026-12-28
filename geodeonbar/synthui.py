@@ -18,7 +18,7 @@ from . import skinpng as SP
 from .synthdata import SYNTH
 from . import egoicons, keywordicons, persondata
 from .giftcatalog import used_in
-from .synthfind import ALL, keywords, recipe_tokens, search
+from .synthfind import ALL, KINDS, keywords, recipe_tokens, search
 from . import screenfit
 from .theme import FONT, apply_titlebar
 
@@ -176,6 +176,7 @@ class GlassList(tk.Canvas):
         self.items: List[str] = []
         self.aux: List[str] = []
         self.sel: Optional[int] = None
+        self.heads: set = set()  # 고를 수 없는 묶음 제목 줄
         self.top = 0.0  # 맨 위 픽셀
         self.px = Photos()
         self.hover: Optional[int] = None
@@ -201,12 +202,15 @@ class GlassList(tk.Canvas):
     def delete(self, a, b=None) -> None:  # delete(0, "end") 만 쓴다
         self.items = []
         self.aux = []
+        self.heads = set()
         self._lay = None
         self.sel = None
         self.top = 0.0
         self._draw_later()
 
-    def insert(self, _where, text: str, aux: str = "") -> None:
+    def insert(self, _where, text: str, aux: str = "", head: bool = False) -> None:
+        if head:
+            self.heads.add(len(self.items))
         self.items.append(text)
         self.aux.append(aux)
         self._lay = None
@@ -344,12 +348,12 @@ class GlassList(tk.Canvas):
 
     def _motion(self, e) -> None:
         i = self._index_at(e.y + self.top) if self.items else -1
-        self._set_hover(i if 0 <= i < len(self.items) else None)
+        self._set_hover(i if 0 <= i < len(self.items) and i not in self.heads else None)
 
     def _click(self, e) -> None:
         self.focus_set()
         i = self._index_at(e.y + self.top) if self.items else -1
-        if 0 <= i < len(self.items):
+        if 0 <= i < len(self.items) and i not in self.heads:
             self.sel = i
             self._draw()
             self.event_generate("<<ListboxSelect>>")
@@ -358,6 +362,10 @@ class GlassList(tk.Canvas):
         if not self.items:
             return
         i = min(max((self.sel if self.sel is not None else -1) + d, 0), len(self.items) - 1)
+        while i in self.heads and 0 <= i + d < len(self.items):  # 제목 줄은 건너뛴다
+            i += d
+        if i in self.heads:
+            return
         self.sel = i
         ys = self._layout()[1]
         y, bottom = ys[i], ys[i + 1]
@@ -396,6 +404,9 @@ class GlassList(tk.Canvas):
             if i == self.sel or i == self.hover:
                 kind = ("glass_list_selected" if i == self.sel else "glass_list_hover") + self.sfx
                 self.create_image(1, round(y) + 1, anchor="nw", image=self.px.nine(kind, w - 2, rh - 2))
+            if i in self.heads:
+                self.create_text(10, y + rh / 2, text=self.items[i], fill=SOFT, font=af, anchor="w")
+                continue
             self.create_text(18, y + rh / 2, text="\n".join(lines_all[i]), fill=INK, font=self.font, anchor="w")
             if self.aux[i]:
                 self.create_text(aux_x, y + rh / 2, text=self.aux[i], fill=kw_color(self.aux[i], "selected" if i == self.sel else "hover" if i == self.hover else "normal"), font=af, anchor="w")
@@ -711,7 +722,7 @@ class SynthWindow:
     def _draw_search(self, ix1, ix2, dx1, dx2, by, bh, cy, find_w, gap, ic, dw, s) -> None:
         cv, px = self.cv, self.px
         cv.create_image(round(dx1), by, anchor="nw", image=px.nine(self._inp(False), round(dw), bh), tags=("ctl", "drop"))
-        cv.create_text(dx1 + 12, cy, text=self.kw.get(), fill=INK, font=self._f_body, anchor="w", tags=("ctl", "drop"))
+        cv.create_text(dx1 + 12, cy, text="필터: " + self.kw.get(), fill=INK, font=self._f_body, anchor="w", tags=("ctl", "drop"))
         cv.create_image(round(dx2 - 8), round(cy), anchor="e", image=px.fit("glass_icon_chevron_down", ic, ic), tags=("ctl", "drop"))
         cv.tag_bind("drop", "<Button-1>", lambda _e: self._open_drop())
         fx1 = ix1 + find_w + 12
@@ -916,8 +927,13 @@ class SynthWindow:
         r = max(16, round(16 * self.s))
         cv.create_image(round(kx), round(cy), image=px.fit("glass_slider_thumb_pressed" if self._sliding else "glass_slider_thumb_normal", r, r), tags=("ctl", "slider"))
 
+    def _in_drop(self, e) -> bool:
+        d = getattr(self, "_drop", None)
+        return bool(d) and d[0] <= e.x <= d[2] and d[1] <= e.y <= d[3] and self.mode == "gift"
+
     def _canvas_click(self, e) -> None:
-        self._close_popup()
+        if not self._in_drop(e):  # 드롭다운 칸 안쪽 클릭은 _open_drop 이 열고 닫는다. 바깥쪽 클릭만 열린 목록을 닫는다
+            self._close_popup()
         x1, x2, cy = self._slider
         if abs(e.y - cy) <= 12 * self.s and x1 - 8 <= e.x <= x2 + 8:
             self._sliding = True
@@ -951,9 +967,16 @@ class SynthWindow:
             self._close_popup()
             return
         x1, y1, x2, y2 = self._drop
-        opts = [ALL] + keywords(self.rows)
+        found = keywords(self.rows)
+        kinds = [k for k in KINDS if k in found]
+        kws = [k for k in found if k not in kinds]
+        entries = [("전체 보기", ALL, False)]  # (보이는 글, 고르는 값, 제목 줄인가)
+        if kinds:
+            entries += [("종류", "", True)] + [(k, k, False) for k in kinds]
+        if kws:
+            entries += [("키워드", "", True)] + [(k, k, False) for k in kws]
         rh = round(34 * self.s)
-        pw, ph = round(x2 - x1), rh * len(opts) + 12
+        pw, ph = round(x2 - x1), rh * len(entries) + 12
         pop = tk.Toplevel(self.win)
         pop.overrideredirect(True)
         pop.attributes("-topmost", True)
@@ -965,14 +988,15 @@ class SynthWindow:
         pc.create_image(0, 0, anchor="nw", image=self._pop_bg)
         lst = GlassList(pc, (FONT, self.fs), row_h=rh, bg=PANEL)
         pc.create_window(5, 6, window=lst, anchor="nw", width=pw - 10, height=ph - 12)
-        for o in opts:
-            lst.insert("end", o)
-        lst.selection_set(opts.index(self.kw.get()) if self.kw.get() in opts else 0)
+        for label, _v, head in entries:
+            lst.insert("end", label, head=head)
+        cur = self.kw.get()
+        lst.selection_set(next((i for i, (_l, v, h) in enumerate(entries) if not h and v == cur), 0))
 
         def pick(_e=None):
             sel = lst.curselection()
-            if sel:
-                self.kw.set(opts[sel[0]])
+            if sel and not entries[sel[0]][2]:
+                self.kw.set(entries[sel[0]][1])
                 self._close_popup()
                 self._layout()
                 self.refresh()
