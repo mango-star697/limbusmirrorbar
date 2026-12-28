@@ -181,7 +181,7 @@ class ScreenAnalyzer:
         general_ids: Set[str] = set()
         icon_imgs: dict = {}
         for i, (nr, ir) in enumerate(zip(names, icons)):
-            gift = self._read_panel_gift(frame, nr, f"{scr.name}_name{i}")
+            gift = self._read_panel_gift(frame, nr, f"{scr.name}_name{i}", ir)
             if gift is None or gift.id in found:
                 continue
             found.append(gift.id)
@@ -198,7 +198,46 @@ class ScreenAnalyzer:
         return DetectionResult(newly_acquired=pack_ids, route_gifts=general_ids, observed=set(found), icons=icon_imgs,
                                gift_source=source, hot=True, summary=f"{label} 기프트 {len(found)}개")
 
-    def _read_panel_gift(self, frame: Image.Image, rect: Rect, key: str):
+    def _read_panel_gift(self, frame: Image.Image, rect: Rect, key: str, icon_rect: Optional[Rect] = None):
+        """칸 하나의 기프트. 그림 일치를 먼저 보고(확실하면 그대로), 애매하면 이름 글자와 맞춰 본다.
+        - 그림이 확실하면 그림, 아니면 이름 글자를 읽되 그 기프트의 그림이 칸 그림과 어느 정도 닮아야 믿는다.
+        - 이름을 못 읽었고 그림이 어느 정도 맞으면 그림, 그림 기준이 없는 기프트는 이름만으로 정한다."""
+        ranked = []
+        if icon_rect is not None:
+            try:
+                ranked = self._icons().rank(frame.crop(tuple(icon_rect)))
+            except Exception:  # noqa: BLE001
+                ranked = []
+        from .panelicon import PanelIconMatcher as PM
+
+        strong = PM.confident(ranked, PM.STRONG)
+        if strong:
+            self.trace[key + "_icon"] = f"{strong[0].name} {ranked[0][1]:.2f}"
+            return strong[0]
+        named = self._read_panel_name(frame, rect, key)
+        weak = PM.confident(ranked, PM.WEAK)
+        if weak:
+            top = ranked[0][1]
+            sc = PM.score_of(ranked, named.id) if named is not None else None
+            if named is not None and (any(g.id == named.id for g in weak) or (sc is not None and sc >= top - 0.08)):
+                return named  # 이름과 그림이 같은 기프트를 가리킨다 (또는 그림 점수가 거의 같다)
+            self.trace[key + "_icon"] = f"{weak[0].name} {top:.2f}"
+            return weak[0]  # 이름이 그림과 다르거나 못 읽었으면 그림
+        if named is not None:
+            sc = PM.score_of(ranked, named.id)
+            if not ranked or sc is None or sc >= PM.PLAUSIBLE:
+                return named  # 그림 기준이 없는 기프트이거나 그림도 비슷하다
+        return None
+
+    def _icons(self):
+        from .panelicon import PanelIconMatcher
+
+        sig = (self.repo.version, len(self.repo.packs), len(self.repo.general))
+        if getattr(self, "_panel_icons", None) is None or self._panel_icons_sig != sig:
+            self._panel_icons, self._panel_icons_sig = PanelIconMatcher(self.repo), sig
+        return self._panel_icons
+
+    def _read_panel_name(self, frame: Image.Image, rect: Rect, key: str):
         """기프트 이름 글자는 색이 칸마다 달라(보라·하늘·빨강·노랑) 한 가지 방식으로 못 읽을 때가 있다.
         원본 -> 밝기 보정 -> 흑백 확대 -> 흑백 반전 -> 가장 밝은 색 채널 순서로 이름이 맞을 때까지 시도한다."""
         crop = frame.crop(tuple(rect))

@@ -719,7 +719,7 @@ class GiftPanelTest(unittest.TestCase):
                 inner.trace[name] = texts.get(name, "")
                 return texts.get(name, "")
 
-            def _read_panel_gift(inner, frame, rect, key):  # noqa: N805
+            def _read_panel_gift(inner, frame, rect, key, icon_rect=None):  # noqa: N805
                 return inner.repo.match_gift_from_ocr(texts.get(key, ""), general=True)
 
         return A(self.repo, None)

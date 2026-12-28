@@ -384,8 +384,8 @@ class Worker(threading.Thread):
                     analyzer.hint_floor = tracker.state.floor
                     analyzer.hint_pack_ids = frozenset(tracker._packs_seen | ({tracker.state.pack_id} if tracker.state.pack_id else set()))
                     result = analyzer.analyze_frame(frame.image)
-                    if result.hot or getattr(analyzer, "popup_seen", False):
-                        self._hot_until = time.time() + HOT_SECONDS
+                    if result.hot or result.is_shop_or_rest or getattr(analyzer, "popup_seen", False):
+                        self._hot_until = time.time() + HOT_SECONDS  # 상점·쉼터에 있는 동안도 촘촘히 본다 (기프트를 사고 바로 닫는 유저가 많다)
                     if result.blessings:
                         self._bless = (list(result.blessings), time.time())
                     if result.observed:
