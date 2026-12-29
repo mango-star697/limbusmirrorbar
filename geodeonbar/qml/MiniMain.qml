@@ -38,9 +38,9 @@ Item {
             id: dragArea
             anchors.fill: parent; z: -1; acceptedButtons: Qt.LeftButton
             property point g0; property point w0
-            onPressed: (m) => { g0 = mapToGlobal(m.x, m.y); w0 = Qt.point(Window.window.x, Window.window.y) }
+            onPressed: (m) => { if (root.d.clickthrough) return; g0 = mapToGlobal(m.x, m.y); w0 = Qt.point(Window.window.x, Window.window.y) }
             onPositionChanged: (m) => {
-                if (!pressed) return
+                if (!pressed || root.d.clickthrough) return
                 var g = mapToGlobal(m.x, m.y)
                 Window.window.x = Math.round(w0.x + g.x - g0.x)
                 Window.window.y = Math.round(w0.y + g.y - g0.y)
@@ -51,13 +51,13 @@ Item {
         Item {
             id: head
             x: 12; y: 6; width: parent.width - 24; height: 30
-            Text { x: 0; anchors.verticalCenter: parent.verticalCenter; text: "GEODEONBAR MINI"; color: Tokens.champagne; font.family: Tokens.font; font.pixelSize: 13; font.letterSpacing: 0.5 }
+            Text { x: 0; anchors.verticalCenter: parent.verticalCenter; text: root.d.clickthrough ? "고정됨 (" + root.d.hotkey + " 로 해제)" : "GEODEONBAR MINI"; color: root.d.clickthrough ? "#E5484D" : Tokens.champagne; font.family: Tokens.font; font.pixelSize: 13; font.letterSpacing: 0.5 }
             Row {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 spacing: 4
                 Repeater {
                     model: [
-                        { t: "📌", on: root.d.topmost, tip: "항상 위", act: 0 },
+                        { t: "📌", on: root.d.clickthrough, tip: "고정 및 클릭 통과", act: 0 },
                         { t: "⚙", on: root.settingsOpen, tip: "설정", act: 1 },
                         { t: root.d.collapsed ? "▢" : "–", on: false, tip: "접기/펼치기", act: 2 },
                         { t: "×", on: false, tip: "닫고 전체 보기", act: 3 }
@@ -67,9 +67,9 @@ Item {
                         width: 26; height: 24; radius: 7
                         color: hm.containsMouse ? "#34352F" : "transparent"
                         Behavior on color { ColorAnimation { duration: Tokens.anim } }
-                        Text { anchors.centerIn: parent; text: modelData.t; font.pixelSize: modelData.act === 0 ? 12 : 15; color: modelData.on ? Tokens.gold : Tokens.sub; font.family: Tokens.font }
+                        Text { anchors.centerIn: parent; text: modelData.t; font.pixelSize: modelData.act === 0 ? 12 : 15; color: modelData.act === 0 ? (modelData.on ? "#E5484D" : Tokens.sub) : (modelData.on ? Tokens.gold : Tokens.sub); font.family: Tokens.font }
                         MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true
-                            onClicked: { if (modelData.act === 0) bridge.setTopmost(!root.d.topmost); else if (modelData.act === 1) root.settingsOpen = !root.settingsOpen
+                            onClicked: { if (modelData.act === 0) bridge.setClickThrough(!root.d.clickthrough); else if (modelData.act === 1) root.settingsOpen = !root.settingsOpen
                                 else if (modelData.act === 2) bridge.setCollapsed(!root.d.collapsed); else bridge.goFull() } }
                     }
                 }
@@ -155,12 +155,6 @@ Item {
                     MouseArea { anchors.fill: parent; function setv(mx) { bridge.setAlpha(0.35 + 0.65 * Math.max(0, Math.min(1, mx / width))) }
                         onPressed: (m) => setv(m.x); onPositionChanged: (m) => { if (pressed) setv(m.x) } } }
                 Text { text: Math.round(root.a * 100) + "%"; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
-            }
-            Row { spacing: 8
-                Rectangle { width: 150; height: 30; radius: 9; color: root.d.clickthrough ? "#4A3C25" : "#2A2B28"; border.width: 1; border.color: root.d.clickthrough ? Tokens.bronze : Qt.rgba(1, 1, 1, 0.05)
-                    Text { anchors.centerIn: parent; text: root.d.clickthrough ? "클릭 통과 켜짐" : "클릭 통과 꺼짐"; color: root.d.clickthrough ? Tokens.champagne : Tokens.text; font.family: Tokens.font; font.pixelSize: 12 }
-                    MouseArea { anchors.fill: parent; onClicked: bridge.setClickThrough(!root.d.clickthrough) } }
-                Text { anchors.verticalCenter: parent.verticalCenter; width: 150; wrapMode: Text.Wrap; text: "켜면 클릭이 게임으로 통과합니다. " + root.d.hotkey + " 로 풀 수 있습니다."; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 10 }
             }
         }
 

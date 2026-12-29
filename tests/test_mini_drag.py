@@ -36,3 +36,71 @@ def test_dragging_body_moves_window(tmp_path):
         QTest.qWait(50)
         assert (v.x(), v.y()) != (100, 100), f"창이 안 움직임: {start}"
     v.close()
+
+
+def test_pin_locks_drag_and_enables_clickthrough(tmp_path):
+    from PySide6.QtCore import QPoint, QUrl, Qt
+    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtQuick import QQuickView
+    from PySide6.QtTest import QTest
+    from geodeonbar.qt import mini_qml as M
+    from geodeonbar.qt.hub import QML_DIR
+    QGuiApplication.instance() or QGuiApplication([])
+    v = QQuickView()
+    v.engine().addImportPath(str(QML_DIR.parent))
+    v.setResizeMode(QQuickView.SizeRootObjectToView)
+    b = M.MiniBridge(tmp_path / "mini.json")
+    b.send = lambda *_a, **_k: None
+    M.setup_view(v, b)
+    v.rootContext().setContextProperty("bridge", b)
+    v.setSource(QUrl.fromLocalFile(str(QML_DIR / "MiniMain.qml")))
+    assert v.status() == QQuickView.Ready, [e.toString() for e in v.errors()]
+    v.setPosition(100, 100); v.show(); QTest.qWait(200)
+    assert b.prefs["clickthrough"] is False and bool(v.flags() & Qt.WindowStaysOnTopHint)
+    # 핀 단추(머리줄 오른쪽 첫 칸)를 누르면 고정 + 클릭 통과
+    pin = QPoint(v.width() - 12 - 3 * 30 - 13 - 0, 18)
+    b.setClickThrough(True)
+    QTest.qWait(100)
+    assert b.prefs["clickthrough"] is True and bool(v.flags() & Qt.WindowTransparentForInput)
+    start = QPoint(60, 75)
+    QTest.mousePress(v, Qt.LeftButton, Qt.NoModifier, start)
+    for i in range(1, 5):
+        QTest.mouseMove(v, start + QPoint(10 * i, 6 * i)); QTest.qWait(20)
+    QTest.mouseRelease(v, Qt.LeftButton, Qt.NoModifier, start + QPoint(40, 24))
+    assert (v.x(), v.y()) == (100, 100)  # 잠긴 동안은 안 움직인다
+    b.setClickThrough(False)  # 단축키로 풀기
+    QTest.qWait(100)
+    assert b.prefs["clickthrough"] is False and not (v.flags() & Qt.WindowTransparentForInput)
+    v.close()
+
+
+def test_dex_header_drag_moves_window(tmp_path):
+    pytest.importorskip("PySide6.QtTest")
+    from PySide6.QtCore import QPoint, QUrl, Qt
+    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtQuick import QQuickView
+    from PySide6.QtTest import QTest
+    from geodeonbar.qt import giftdex_qml as D
+    from geodeonbar.qt.hub import QML_DIR
+    from geodeonbar.repository import PackRepository
+    from pathlib import Path
+    QGuiApplication.instance() or QGuiApplication([])
+    repo = PackRepository(Path(__file__).resolve().parent.parent / "LimbusOverlay")
+    v = QQuickView()
+    v.engine().addImportPath(str(QML_DIR.parent))
+    v.engine().addImageProvider("gift", D.GiftImages(D.icon_loader(repo)))
+    b = D.make_bridge_from_repo(repo)
+    b.view = v
+    v.rootContext().setContextProperty("bridge", b)
+    v.setResizeMode(QQuickView.SizeRootObjectToView)
+    v.setSource(QUrl.fromLocalFile(str(QML_DIR / "GiftDexMain.qml")))
+    assert v.status() == QQuickView.Ready, [e.toString() for e in v.errors()]
+    v.resize(1120, 700); v.setPosition(100, 100); v.show(); QTest.qWait(300)
+    start = QPoint(300, 28)  # '도감' 제목 오른쪽 빈 머리줄
+    QTest.mousePress(v, Qt.LeftButton, Qt.NoModifier, start)
+    for i in range(1, 6):
+        QTest.mouseMove(v, start + QPoint(10 * i, 6 * i)); QTest.qWait(20)
+    QTest.mouseRelease(v, Qt.LeftButton, Qt.NoModifier, start + QPoint(50, 30))
+    QTest.qWait(50)
+    assert (v.x(), v.y()) != (100, 100)
+    v.close()

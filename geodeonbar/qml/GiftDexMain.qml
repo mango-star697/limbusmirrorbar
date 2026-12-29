@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 import QtQuick.Controls.Basic
 import "."
 
@@ -17,6 +18,19 @@ Rectangle {
 
     Item {
         anchors.fill: parent; anchors.margins: 16; anchors.topMargin: 10; anchors.bottomMargin: 14
+        MouseArea {  // 머리줄을 끌면 창이 움직인다 (창 틀이 없거나 가려져도 이동 가능). 버튼·슬라이더는 위에서 따로 동작
+            id: dragArea
+            x: 0; y: -10; width: parent.width; height: 48; z: -1; acceptedButtons: Qt.LeftButton
+            property point g0; property point w0
+            onPressed: (m) => { g0 = mapToGlobal(m.x, m.y); w0 = Qt.point(Window.window.x, Window.window.y) }
+            onPositionChanged: (m) => {
+                if (!pressed) return
+                var g = mapToGlobal(m.x, m.y)
+                Window.window.x = Math.round(w0.x + g.x - g0.x)
+                Window.window.y = Math.round(w0.y + g.y - g0.y)
+            }
+            onDoubleClicked: Window.window.visibility = (Window.window.visibility === Window.Maximized ? Window.Windowed : Window.Maximized)
+        }
         RowLayout {
             id: hd
             width: parent.width; height: 38; spacing: 8

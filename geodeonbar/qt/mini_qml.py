@@ -137,8 +137,7 @@ def setup_view(v, b: MiniBridge) -> None:
 
     def apply(resize: bool = False) -> None:
         flags = Qt.Window | Qt.FramelessWindowHint
-        if b.prefs["topmost"]:
-            flags |= Qt.WindowStaysOnTopHint
+        flags |= Qt.WindowStaysOnTopHint  # 오버레이라 항상 위 (끄는 버튼은 없앴다)
         if b.prefs["clickthrough"]:
             flags |= Qt.WindowTransparentForInput
         was = v.isVisible()
