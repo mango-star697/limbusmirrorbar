@@ -658,6 +658,19 @@ class App:
         pb2 = LimButton(t, "개인정보·수집 항목 안내", self._perf_policy)
         pb2.grid(row=15, column=1, sticky="ew", padx=3, pady=3)
         self._buttons += [pb, pb2]
+        # 새 화면(Qt) 사용: 정가·레벨링·도감·미니 오버레이를 새 창으로 연다. 끄면 예전 Tkinter 창
+        self.qt_var = tk.BooleanVar(value=bool(self.settings.qt_tools))
+        qchk = Check(
+            t, text="새 화면 사용 (정가·레벨링·도감·미니 오버레이)", variable=self.qt_var, command=self._on_qt_toggle,
+            bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
+            highlightthickness=0, bd=0, anchor="w", cursor="hand2",
+        )
+        qchk.grid(row=16, column=0, columnspan=2, sticky="w", pady=(12, 0))
+        self.qt_chk = qchk
+        self.qt_note = tk.StringVar(value=self._qt_note_text())
+        qn = tk.Label(t, textvariable=self.qt_note, bg=BG, fg=MUTED, anchor="w", justify="left")
+        qn.grid(row=17, column=0, columnspan=2, sticky="ew", padx=5)
+        qn.bind("<Configure>", lambda e, w=qn: w.configure(wraplength=max(120, e.width - 4)))
 
     # ---- 성능 진단(선택 참여)
     def _telemetry_context(self) -> dict:
@@ -676,6 +689,20 @@ class App:
         if self.telemetry.active():
             return "참여 중: 이 PC 안에서 통계만 집계합니다. " + ("" if telemetry.TRANSMISSION_ENABLED else "아직 시험 단계라 외부로 전송되지 않습니다. ") + "끄면 보내지 않은 데이터가 삭제됩니다."
         return "참여하지 않는 상태입니다. 측정도 전송도 하지 않으며 모든 기능은 똑같이 쓸 수 있습니다."
+
+    def _qt_note_text(self) -> str:
+        if not qthub.available():
+            return "이 PC의 거던바에는 새 화면 구성 요소(PySide6)가 없어 쓸 수 없습니다. 예전 화면으로 열립니다."
+        return "켜면 다음에 여는 창부터 새 화면으로 열립니다. 문제가 있으면 끄면 예전 화면으로 돌아갑니다."
+
+    def _on_qt_toggle(self) -> None:
+        if not qthub.available():
+            self.qt_var.set(False)
+            self.qt_note.set(self._qt_note_text())
+            return
+        self.settings.qt_tools = bool(self.qt_var.get())
+        self.settings.save()
+        self.info_var.set("새 화면을 켰습니다. 다음에 여는 창부터 적용됩니다" if self.settings.qt_tools else "예전 화면으로 돌아갑니다. 다음에 여는 창부터 적용됩니다")
 
     def _telemetry_startup(self) -> None:
         try:
@@ -1006,7 +1033,7 @@ class App:
     def open_mini(self) -> None:
         """미니 오버레이로 전환: 메인 창은 숨기고(같은 인식 스레드·기록을 그대로 쓴다) 작은 창을 띄운다."""
         if not self._hub_open("mini", prefs=str(Path(self.settings.path).parent / "mini_qml.json")):
-            self.info_var.set("미니 오버레이는 PySide6 가 있는 상태에서 설정의 qt_tools 를 켜야 열립니다")
+            self.info_var.set("미니 오버레이는 도구 탭의 '새 화면 사용'을 켜야 열립니다")
             return
         self._mini_last = None
         self.root.withdraw()

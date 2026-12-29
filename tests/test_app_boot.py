@@ -59,3 +59,37 @@ def test_app_builds_with_old_settings_file(tmp_path):
         assert app.settings.overlay_side == "right" and not app.telemetry.active()
     finally:
         app.close()
+
+
+def test_qt_checkbox_saves_setting(tmp_path, monkeypatch):
+    try:
+        tk.Tk().destroy()
+    except tk.TclError:
+        pytest.skip("no display")
+    from geodeonbar import qthub
+    monkeypatch.setattr(qthub, "available", lambda: True)
+    app = _app(tmp_path)
+    try:
+        assert app.qt_var.get() is False and app.settings.qt_tools is False  # 기본은 꺼짐
+        app.qt_var.set(True); app._on_qt_toggle()
+        from geodeonbar.settings import Settings
+        assert Settings.load(app.settings.path.parent).qt_tools is True  # 파일에 저장된다
+        app.qt_var.set(False); app._on_qt_toggle()
+        assert Settings.load(app.settings.path.parent).qt_tools is False
+    finally:
+        app.close()
+
+
+def test_qt_checkbox_blocked_without_pyside(tmp_path, monkeypatch):
+    try:
+        tk.Tk().destroy()
+    except tk.TclError:
+        pytest.skip("no display")
+    from geodeonbar import qthub
+    monkeypatch.setattr(qthub, "available", lambda: False)
+    app = _app(tmp_path)
+    try:
+        app.qt_var.set(True); app._on_qt_toggle()
+        assert app.qt_var.get() is False and app.settings.qt_tools is False
+    finally:
+        app.close()
