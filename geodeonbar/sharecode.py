@@ -15,7 +15,7 @@ import zlib
 from dataclasses import dataclass, field
 from typing import Any, List, Optional, Tuple
 
-from . import packregistry
+from . import packregistry, skilltargets
 
 PREFIX = "GDB1"
 MAX_CODE_CHARS = 6000
@@ -48,6 +48,7 @@ class PackList:
     packs: List[PackRef] = field(default_factory=list)
     observed: List[str] = field(default_factory=list)  # 덱 메모에만 붙는 관측한 E.G.O 기프트 id (공유 코드에는 아직 안 실림)
     formation: str = ""  # 게임 편성 코드(인격 구성). 덱 메모에만 보관하고 그대로 복사해 준다
+    skills: List[Any] = field(default_factory=list)  # 수감자별 (1,2,3)스킬 목표 개수 12칸(안 정하면 None) 또는 빈 리스트. 모바일 GDB3 와 같은 값
 
 
 # ---------------------------------------------------------------- 검증
@@ -70,7 +71,7 @@ def validate(pl: PackList) -> PackList:
             continue
         seen.add(p.id)
         packs.append(PackRef(p.id, t))
-    return PackList(name, packs)
+    return PackList(name, packs, skills=list(pl.skills))
 
 
 # ---------------------------------------------------------------- 인코딩
@@ -270,11 +271,56 @@ def _decode_gdb3(body: str, repo) -> PackList:
         i += 1
         for _ in range(k):
             _, i = _get_uleb(main, i)
-    if flags & 0x08:  # 스킬 개수 8바이트
+    skills: list = []
+    if flags & 0x08:  # 스킬 개수 8바이트: 수감자 12명 x 5비트 (조합 번호 + 1, 0 은 미설정)
+        if i + 8 > len(main):
+            raise ShareCodeError("CORRUPTED", "코드가 깨졌습니다.")
+        bits = int.from_bytes(main[i:i + 8], "big")
         i += 8
+        skills = skilltargets.clean([
+            skilltargets.COMBOS[v - 1] if 1 <= v <= len(skilltargets.COMBOS) else None
+            for v in (((bits >> (5 * (skilltargets.COUNT - 1 - k))) & 0x1F) for k in range(skilltargets.COUNT))
+        ])
     if i != len(main):
         raise ShareCodeError("CORRUPTED", "코드가 깨졌습니다.")
-    return validate(PackList(name.strip() or DEFAULT_COMPACT_NAME, packs))
+    return validate(PackList(name.strip() or DEFAULT_COMPACT_NAME, packs, skills=skills))
+
+
+def _put_uleb(out: bytearray, n: int) -> None:
+    while True:
+        b = n & 0x7F
+        n >>= 7
+        if n:
+            out.append(b | 0x80)
+        else:
+            out.append(b)
+            return
+
+
+def encode_gdb3(pl: PackList, repo=None) -> Optional[str]:
+    """모바일 GDB3 코드 (스킬 목표가 들어갈 수 있는 형식). 팩은 번호표 번호로, 층·목표 기프트·관측은 비워 둔다.
+    번호표에 없는 팩이 있으면 None."""
+    pl = validate(pl)
+    order = {pid: i for i, pid in enumerate(repo.registry if repo is not None else packregistry.BUILTIN)}
+    skills = skilltargets.clean(pl.skills)
+    name = pl.name.encode("utf-8")
+    if len(name) > 90 or len(pl.packs) > 255:
+        return None
+    body = bytearray([2 | (0x08 if skills else 0), len(name)])  # 낮은 2비트 2 = 15층까지
+    body += name
+    body.append(len(pl.packs))
+    for ref in pl.packs:
+        if ref.id not in order:
+            return None
+        _put_uleb(body, order[ref.id])
+        body.append(0)  # 층 0, 목표 기프트 0개
+    if skills:
+        bits = 0
+        for c in skills:
+            bits = (bits << 5) | (skilltargets.COMBOS.index(c) + 1 if c is not None else 0)
+        body += bits.to_bytes(8, "big")
+    crc = _crc16_ccitt_false(bytes(body))
+    return "GDB3:" + base64.urlsafe_b64encode(bytes(body) + crc.to_bytes(2, "big")).decode("ascii").rstrip("=")
 
 
 def decode(raw: str, repo=None) -> PackList:

@@ -19,7 +19,7 @@ from . import mascot, screenfit, winutil
 from .paths import app_dir
 from .decks import DeckStore
 from .deckui import DeckWindow
-from .overlay_render import KEY, icon_size_for_height, render_overlay, render_reco_marks
+from .overlay_render import KEY, icon_size_for_height, render_overlay, render_reco_marks, render_skill_targets
 from .repository import PackRepository
 from .settings import Settings
 from .routes import PICK_KEY, RouteLog, START_KEY
@@ -132,6 +132,10 @@ class App:
         self._marks_key = None
         self._marks_payload = None  # 지금 팩 선택 화면이면 마지막으로 읽은 내용
         self._marks_geo = None
+        self.skill_marks = OverlayWindow(self.root, 1.0)  # 상점의 수감자별 스킬 목표 (추천 덱 기준)
+        self._shop_on = False
+        self._shop_geo = None
+        self._shop_key = None
 
         self.last_action: Optional[Action] = None
         self.last_geo = None
@@ -959,6 +963,7 @@ class App:
             if res is not None:
                 rect, active = res
                 self._follow_marks(rect, active)
+                self._follow_shop(rect, active)
                 showing = self.last_action is not None and self.last_action.kind == "show"
                 if rect is None or (self.settings.hide_when_inactive and not active):
                     if self.overlay.visible and showing:
@@ -1176,6 +1181,39 @@ class App:
         if rect != self._marks_geo or not self.reco_marks.visible:
             self._on_pack_select(self._marks_payload, rect)
 
+    def _on_shop(self, on: bool, geo) -> None:
+        """상점 화면에 들어오거나 나갔다 (워커가 알려 준다)."""
+        self._shop_on = bool(on and geo)
+        self._shop_geo = tuple(geo) if (on and geo) else None
+        self._render_shop()
+
+    def _follow_shop(self, rect, active) -> None:
+        """상점 스킬 목표: 게임 창이 내려가거나 가려지면 숨기고, 창이 움직이거나 덱의 목표가 바뀌면 다시 그린다."""
+        if not self._shop_on:
+            return
+        if rect is None or (self.settings.hide_when_inactive and not active):
+            if self.skill_marks.visible:
+                self.skill_marks.hide()
+                self._shop_key = None
+            return
+        if tuple(rect) != self._shop_geo:
+            self._shop_geo = tuple(rect)
+        self._render_shop()
+
+    def _render_shop(self) -> None:
+        skills = self.decks.reco_skills() if self._shop_on and self._shop_geo else []
+        if not skills or not any(c is not None for c in skills):
+            if self.skill_marks.visible or self._shop_key is not None:
+                self.skill_marks.hide()
+                self._shop_key = None
+            return
+        key = (self._shop_geo, tuple(skills))
+        if key == self._shop_key and self.skill_marks.visible:
+            return
+        self._shop_key = key
+        left, top, w, h = self._shop_geo
+        self.skill_marks.show(render_skill_targets((w, h), skills), left, top)
+
     def _on_pack_select(self, payload, geo) -> None:
         """팩 선택 화면: 추천 덱에 든 팩의 카드에 금색 테두리를 씌운다."""
         self._marks_payload = payload if geo else None
@@ -1224,6 +1262,8 @@ class App:
                     self._refresh_routes()
         elif msg.kind == "observed":
             self._on_observed(msg.payload)
+        elif msg.kind == "shop":
+            self._on_shop(msg.payload, msg.geometry)
         elif msg.kind == "party":
             if self.routes.save_party(msg.payload):
                 self.info_var.set("편성 화면에서 인격 그림 12장을 저장했어요")

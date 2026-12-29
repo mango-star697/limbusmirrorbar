@@ -196,3 +196,49 @@ def render_reco_marks(size, rects, label: str = "추천") -> Image.Image:
         d.polygon([(ix, iy), (ix + ic_w, iy), (ix + ic_w, iy + ic_h), (ix + ic_w / 2, iy + ic_h * 0.7), (ix, iy + ic_h)], fill=BRASS)
         d.text((ix + ic_w + gap - l, ty0 + (tab_h - (b - t)) / 2 - t), label, font=f, fill=(236, 226, 205))
     return img
+
+
+# 상점 아래 줄 수감자 초상화 12칸 (모바일 ScreenLayoutCalculator.shopSinnerBarRect 와 같은 비율, 게임 화면 높이 기준)
+SHOP_SINNER_FIRST_LEFT = 0.1037
+SHOP_SINNER_PITCH = 0.1296
+SHOP_BAR_TOP, SHOP_BAR_BOTTOM = 0.950, 0.991
+
+
+def shop_slot_rects(size):
+    """게임 화면 크기 (w, h) -> 상점 아래 줄 수감자 12칸의 (x1, y1, x2, y2). 16:9 화면이 가운데에 놓이는 것으로 본다."""
+    w, h = size
+    ref_w = h * 16 / 9
+    left = w / 2 - ref_w / 2 + h * SHOP_SINNER_FIRST_LEFT
+    pitch = h * SHOP_SINNER_PITCH
+    top, bottom = round(h * SHOP_BAR_TOP), round(h * SHOP_BAR_BOTTOM)
+    return [(round(left + k * pitch), top, round(left + (k + 1) * pitch) - max(2, round(h * 0.004)), bottom) for k in range(12)]
+
+
+def render_skill_targets(size, skills) -> Image.Image:
+    """상점에서 목표를 정한 수감자 초상화 바로 아래에 '목표  Ⅰ 1  Ⅱ 2  Ⅲ 3' 띠를 그린다 (게임 화면 크기의 투명 그림).
+    정하지 않은 수감자 자리는 비워 두고, 초상화·클릭 영역(위쪽)은 가리지 않는다."""
+    w, h = size
+    img = Image.new("RGB", (w, h), KEY)
+    d = ImageDraw.Draw(img)
+    from . import skilltargets as ST
+
+    for k, (x1, y1, x2, y2) in enumerate(shop_slot_rects(size)):
+        c = skills[k] if k < len(skills) else None
+        if c is None:
+            continue
+        d.rounded_rectangle((x1, y1, x2, y2), radius=max(3, round(h * 0.006)), fill=INK, outline=BRASS_DIM)
+        # 칸이 좁으면 간격을 줄인 꼴로 바꿔서라도 글자를 키운다: 목표  Ⅰ 1  Ⅱ 2  Ⅲ 3 -> 목표 Ⅰ 1 Ⅱ 2 Ⅲ 3 -> 목표 Ⅰ1 Ⅱ2 Ⅲ3
+        avail = (x2 - x1) - 8
+        cap = max(10, round(h * 0.0185))
+        best = None
+        for text in (ST.overlay_text(c), "목표 " + " ".join(f"{r} {n}" for r, n in zip(ST.ROMAN, c)), "목표 " + " ".join(f"{r}{n}" for r, n in zip(ST.ROMAN, c))):
+            size_px = cap
+            while size_px > 8 and _font(size_px).getlength(text) > avail:
+                size_px -= 1
+            if best is None or size_px > best[0]:
+                best = (size_px, text)
+        size_px, text = best
+        f = _font(size_px)
+        l, t, r, b = f.getbbox(text)
+        d.text((x1 + ((x2 - x1) - (r - l)) / 2 - l, y1 + ((y2 - y1) - (b - t)) / 2 - t), text, font=f, fill=(236, 226, 205))
+    return img

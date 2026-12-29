@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from . import formationcode as FC
+from . import skilltargets as ST
 from .sharecode import (
     MAX_LIST_NAME,
     MAX_PACK_NAME,
@@ -29,6 +30,7 @@ from .sharecode import (
     _has_control,
     decode,
     encode,
+    encode_gdb3,
 )
 
 MAX_DECKS = 15
@@ -154,7 +156,7 @@ def normalize_refs(repo, pl: PackList) -> PackList:
             continue
         seen.add(new.id)
         out.append(new)
-    return PackList(pl.name, out, list(pl.observed), pl.formation)
+    return PackList(pl.name, out, list(pl.observed), pl.formation, list(pl.skills))
 
 
 class DeckStore:
@@ -194,7 +196,7 @@ class DeckStore:
                     fc = FC.clean(fc) if fc and FC.decode(fc) else ""
                 except FC.FormationError:
                     fc = ""
-                self.decks.append(PackList(name, refs, obs, fc))
+                self.decks.append(PackList(name, refs, obs, fc, ST.clean(d.get("s"))))
             except AttributeError:
                 continue
         try:
@@ -214,7 +216,7 @@ class DeckStore:
             "selected": self.selected,
             "reco": self.reco,
             "decks": [
-                {"n": d.name, "p": [{"i": r.id, "t": r.name} for r in d.packs], **({"o": list(d.observed)} if d.observed else {}), **({"f": d.formation} if d.formation else {})}
+                {"n": d.name, "p": [{"i": r.id, "t": r.name} for r in d.packs], **({"o": list(d.observed)} if d.observed else {}), **({"f": d.formation} if d.formation else {}), **({"s": [list(c) if c is not None else None for c in d.skills]} if d.skills else {})}
                 for d in self.decks
             ],
         }
@@ -243,7 +245,7 @@ class DeckStore:
     def add_list(self, pl: PackList) -> int:
         """이미 만들어진 팩 리스트(예: 팩 기록)를 새 덱으로 저장한다."""
         self._check_room()
-        self.decks.append(PackList(pl.name[:MAX_LIST_NAME] or f"새 덱 {len(self.decks) + 1}", list(pl.packs[:MAX_PACKS]), list(pl.observed[:MAX_OBSERVED]), pl.formation))
+        self.decks.append(PackList(pl.name[:MAX_LIST_NAME] or f"새 덱 {len(self.decks) + 1}", list(pl.packs[:MAX_PACKS]), list(pl.observed[:MAX_OBSERVED]), pl.formation, list(pl.skills)))
         self.selected = len(self.decks) - 1
         self.save()
         return self.selected
@@ -251,7 +253,7 @@ class DeckStore:
     def duplicate(self, idx: int) -> int:
         self._check_room()
         src = self.decks[idx]
-        self.decks.insert(idx + 1, PackList((src.name + " 복사")[:MAX_LIST_NAME], list(src.packs), list(src.observed), src.formation))
+        self.decks.insert(idx + 1, PackList((src.name + " 복사")[:MAX_LIST_NAME], list(src.packs), list(src.observed), src.formation, list(src.skills)))
         if self.reco is not None and self.reco > idx:
             self.reco += 1
         self.selected = idx + 1
@@ -312,6 +314,22 @@ class DeckStore:
         except FC.FormationError:
             return []
 
+    # ---------- 수감자별 스킬 목표 ----------
+    def skills(self, idx: int) -> list:
+        """덱의 스킬 목표 12칸(안 정한 칸은 None). 아무도 안 정했으면 빈 리스트."""
+        return list(self.decks[idx].skills)
+
+    def set_skills(self, idx: int, skills) -> None:
+        """12칸 목표를 통째로 바꾼다. 합이 6 이 아닌 칸은 미설정으로 친다. 편성 코드와는 무관하게 수감자 번호에 붙는다."""
+        self.decks[idx].skills = ST.clean(skills)
+        self.save()
+
+    def reco_skills(self) -> list:
+        """오버레이 추천에 쓰는 덱의 스킬 목표 (없으면 빈 리스트)."""
+        if self.reco is None or not (0 <= self.reco < len(self.decks)):
+            return []
+        return list(self.decks[self.reco].skills)
+
     # ---------- 오버레이 추천 ----------
     def set_reco(self, idx: Optional[int]) -> None:
         self.reco = idx if idx is not None and 0 <= idx < len(self.decks) else None
@@ -335,6 +353,10 @@ class DeckStore:
         pl = self.decks[idx]
         if not pl.packs:
             raise DeckError("팩을 1개 이상 고른 뒤에 코드를 만들 수 있어요")
+        if repo is not None and pl.skills:  # 스킬 목표가 있으면 모바일이 읽을 수 있는 GDB3 로 (짧은 코드에는 못 담는다)
+            full = encode_gdb3(pl, repo)
+            if full is not None:
+                return full
         if repo is not None:
             short = encode_compact(pl, repo)  # 짧은 코드(GDS 또는 GDB2). 데이터에 없는 팩이 끼어 있으면 예전 형식으로
             if short is not None:
@@ -347,7 +369,7 @@ class DeckStore:
         self._check_room()
         if repo is not None:
             pl = normalize_refs(repo, pl)
-        self.decks.append(PackList(pl.name, list(pl.packs)))
+        self.decks.append(PackList(pl.name, list(pl.packs), skills=list(pl.skills)))  # 모바일 코드의 스킬 목표는 그대로 가져온다
         self.selected = len(self.decks) - 1
         self.reco = self.selected  # 가져온 덱은 바로 오버레이 추천 기준으로 쓴다
         self.save()

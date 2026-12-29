@@ -209,6 +209,28 @@ class Worker(threading.Thread):
                 self._sel_shown = False
                 self.out_q.put(Msg("pack_select", payload=None))
 
+    _shop_shown = False
+    _shop_absent = 0
+    _shop_geo = None
+    SHOP_ABSENT_NEEDED = 2  # 상점이 아닌 화면이 두 번 이어질 때 거둔다 (한 번 못 읽은 것으로 깜빡이지 않게)
+
+    def _post_shop(self, on: bool, geometry) -> None:
+        """상점 화면에 있는 동안 UI 에 알린다 (수감자별 스킬 목표 오버레이용). 벗어나면 거두라고 알린다."""
+        if on:
+            self._shop_absent = 0
+            if not self._shop_shown or geometry != self._shop_geo:
+                self._shop_shown, self._shop_geo = True, geometry
+                self.out_q.put(Msg("shop", payload=True, geometry=geometry))
+        elif self._shop_shown:
+            self._shop_absent += 1
+            if self._shop_absent >= self.SHOP_ABSENT_NEEDED:
+                self._clear_shop()
+
+    def _clear_shop(self) -> None:
+        if self._shop_shown:
+            self._shop_shown, self._shop_geo, self._shop_absent = False, None, 0
+            self.out_q.put(Msg("shop", payload=False))
+
     def _clear_pack_select(self) -> None:
         """게임 창이 사라졌을 때처럼 즉시 지워야 할 때."""
         if self._sel_shown:
@@ -366,6 +388,7 @@ class Worker(threading.Thread):
                 if frame is None:
                     last_frame = None
                     self._clear_pack_select()
+                    self._clear_shop()
                     act = tracker.force_hide()
                     if act:
                         self._post("overlay", action=act)
@@ -407,6 +430,8 @@ class Worker(threading.Thread):
                     if route_ids and result.gift_source:
                         self.out_q.put(Msg("gifts", result.gift_source, payload=(route_ids, tracker.state.floor)))
                     self._post_pack_select(result, tracker, geometry)
+                    in_dungeon = tracker.state.floor is not None or tracker.state.pack_id is not None  # 상점은 던전 안에만 있다
+                    self._post_shop(bool(result.is_shop_or_rest and in_dungeon), geometry)
                     if action is not None:
                         self._post("overlay", action=action, geometry=geometry)
                     self.out_q.put(Msg(

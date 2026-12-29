@@ -10,6 +10,8 @@ from PIL import Image, ImageTk
 from . import decks as D, imecomp, keywordicons, packsearch
 from .decks import DeckError, DeckStore
 from .sharecode import PackList, PackRef, ShareCodeError
+from .skillui import SkillTargetDialog
+from .skilltargets import COUNT as SKILL_SINNERS
 from .widgets import fit_wrap
 from . import screenfit
 from .theme import VScroll, SlotButton, BG, EDGE, GOLD, HOVER, MUTED, PANEL, PANEL2, RED, TAN, TEXT, LimButton, section, LINE
@@ -404,9 +406,14 @@ class DeckWindow:
         self.form_var = tk.StringVar()
         self.form_note = fit_wrap(ttk.Label(right, textvariable=self.form_var, justify="left"))
         self.form_note.grid(row=17, column=0, sticky="ew")
-        self.form_toggle = ttk.Label(right, text="", style="Section.TLabel", cursor="hand2")  # 인격 N개 · 구성 보기 ▾
+        tf = ttk.Frame(right)  # 한 줄: 왼쪽 '인격 N개 구성 보기', 오른쪽 '스킬 목표 설정'
+        tf.grid(row=18, column=0, sticky="ew")
+        self.form_toggle = ttk.Label(tf, text="", style="Section.TLabel", cursor="hand2")  # 인격 N개 · 구성 보기 ▾
         self.form_toggle.bind("<Button-1>", lambda _e: self._form_toggle())
-        self.form_toggle.grid(row=18, column=0, sticky="w")
+        self.form_toggle.pack(side="left")
+        self.skill_btn = LimButton(tf, "스킬 목표 설정", self._skill_open)
+        self.skill_btn.configure(padx=7, pady=1)
+        self.skill_btn.pack(side="right")
         self.form_list_var = tk.StringVar()
         self.form_list = fit_wrap(ttk.Label(right, textvariable=self.form_list_var, justify="left", style="Muted.TLabel"))
         self.form_list.grid(row=19, column=0, sticky="ew", pady=(2, 0))
@@ -598,9 +605,11 @@ class DeckWindow:
             self.form_note.grid_remove()
         if names:
             self.form_toggle.configure(text=f"인격 {len(names)}개 " + ("접기 ▴" if self._form_open else "구성 보기 ▾"))
-            self.form_toggle.grid()
+            self.form_toggle.pack(side="left")
         else:
-            self.form_toggle.grid_remove()
+            self.form_toggle.pack_forget()
+        n_sk = sum(1 for c in (d.skills if (editing and d) else []) if c is not None)
+        self.skill_btn.configure(text="스킬 목표 설정" + (f" ({n_sk}명)" if n_sk else ""), state="normal" if editing else "disabled")
         if names and self._form_open:
             self.form_list_var.set("\n".join(", ".join(names[k:k + 6]) for k in range(0, len(names), 6)))
             self.form_list.grid()
@@ -905,6 +914,28 @@ class DeckWindow:
             self.say("편성 코드를 이 덱에 보관했어요." + extra)
 
         self._guard(go)
+
+    def _skill_open(self) -> None:
+        """수감자별 1·2·3스킬 목표 개수 창. 목표는 수감자 번호에 붙어서, 편성 코드를 새로 붙여도 다른 수감자로 옮겨 가지 않는다."""
+        if self.idx is None or not self.deck:
+            self.say("덱을 먼저 만들어 주세요.", error=True)
+            return
+        old = getattr(self, "_skill_win", None)
+        if old is not None and old.win.winfo_exists():
+            old.win.lift()
+            return
+        idx = self.idx
+        persona = (self.store.formation_names(idx) + [""] * SKILL_SINNERS)[:SKILL_SINNERS]
+        cur = self.store.skills(idx)
+        rows = [i for i in range(SKILL_SINNERS) if persona[i] or (i < len(cur) and cur[i] is not None)] if any(persona) else list(range(SKILL_SINNERS))
+
+        def save(skills) -> None:
+            self.store.set_skills(idx, skills)
+            self.refresh()
+            n = sum(1 for c in self.store.skills(idx) if c is not None)
+            self.say(f"스킬 목표를 저장했어요 ({n}명)." + (" 이 덱이 추천 기준이면 상점에서 보여요." if self.store.reco == idx else ""))
+
+        self._skill_win = SkillTargetDialog(self.win, self.deck.name, rows, persona, cur, save)
 
     def _form_clear(self) -> None:
         if self.idx is not None:
