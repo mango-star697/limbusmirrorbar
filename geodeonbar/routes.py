@@ -297,6 +297,19 @@ class RouteLog:
             self._touch()
         return changed
 
+    def add_before_first_floor(self, ids) -> bool:
+        """아직 어느 층도 들어가지 않은 판(층 미상, 고른 팩 없음)에서 획득한 기프트 = 시작 때 고른 기프트. 시작 선택에 덧붙인다 (가호로 두 번 고를 수 있다)."""
+        if self.current:
+            return False
+        done = self._assigned()
+        new = [g for g in sorted(ids) if _GIFT_RE.fullmatch(str(g)) and g not in done]
+        if not new:
+            return False
+        self.gifts.setdefault(PICK_KEY, []).extend(new)
+        self.unknown = [g for g in self.unknown if g not in new]
+        self._touch()
+        return True
+
     def infer_unknown(self) -> bool:
         """층 미상 기프트 중 팩 고유 기프트는, 그 팩이 적힌 층이 딱 하나일 때 그 층으로 옮긴다."""
         if self.owner_lookup is None or not self.unknown:

@@ -95,6 +95,23 @@ def enhance_for_ocr(src: Image.Image) -> Image.Image:
     return out
 
 
+def _name_line_variant(crop: Image.Image, binary: bool = False) -> Image.Image:
+    """팩 이름 칸에서 위쪽(영문 로고)을 잘라 내고 아래쪽 한글 줄만 키운다. binary=True 면 가장 밝은 글자색만 남겨
+    검은 글씨 흰 바탕으로 바꾼다 (불꽃·붉은 그림 위의 주황/빨강 이름처럼 대비가 약할 때)."""
+    top = int(crop.height * 0.25)
+    line = crop.crop((0, top, crop.width, crop.height)).convert("RGB")
+    line = line.resize((line.width * 3, line.height * 3), Image.Resampling.LANCZOS)
+    arr = np.asarray(line, dtype=np.float32)
+    v = arr.max(axis=2)
+    if binary:
+        thr = np.percentile(v, 72)
+        out = np.where(v >= max(thr, 90.0), 0, 255).astype(np.uint8)
+        return ImageOps.expand(Image.fromarray(out, "L").convert("RGB"), border=12, fill=(255, 255, 255))
+    lo, hi = np.percentile(v, 5), np.percentile(v, 98)
+    out = np.clip((v - lo) / max(hi - lo, 1.0) * 255.0, 0, 255).astype(np.uint8)
+    return ImageOps.expand(Image.fromarray(out, "L").convert("RGB"), border=12, fill=(0, 0, 0))
+
+
 def _floor_from(text: str) -> Optional[int]:
     m = _FLOOR_RE.search(text)
     if not m:
@@ -462,10 +479,12 @@ class ScreenAnalyzer:
             text = self._recognize(frame, name_rect, f"pack_select_name{i}", boost=True)
             pack = self.repo.match_pack_from_ocr(text) if len(re.sub(r"\s+", "", text)) >= 2 else None
             if pack is None:  # 대비를 올린 읽기가 실패하면 원본 그대로, 그다음 가로로 늘린 그림으로 한 번씩 더 읽는다
-                for variant in ("raw", "wide"):
+                for variant in ("raw", "wide", "line", "line_bin"):
                     crop = frame.crop(tuple(name_rect))
                     if variant == "wide":
                         crop = crop.resize((crop.width * 2, crop.height * 2), Image.Resampling.LANCZOS)
+                    elif variant in ("line", "line_bin"):
+                        crop = _name_line_variant(crop, binary=variant == "line_bin")
                     try:
                         text = self.ocr.recognize(crop) or ""
                     except Exception:  # noqa: BLE001

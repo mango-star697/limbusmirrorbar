@@ -1314,7 +1314,8 @@ class App:
         elif msg.kind == "gifts":
             ids, fl = msg.payload
             if msg.text == "acquire":
-                ok = self.routes.add_gifts(fl, ids)
+                ok = self.routes.add_before_first_floor(ids)
+                ok = ok or self.routes.add_gifts(fl, ids)
             elif msg.text == "observe":
                 ok = self.routes.see_start_gifts(START_KEY, ids)
             elif msg.text == "startpick":
