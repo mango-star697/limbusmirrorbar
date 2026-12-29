@@ -100,3 +100,20 @@ def display(levels: List[int]) -> str:
     if len(lv) > len(parts):
         parts.append("나머지 노강" if parts else "모든 가호 노강")
     return ", ".join(parts)
+
+
+BONUS_KEYWORD3 = NAMES.index("위성계 상점")  # 입장 때 고른 키워드의 무작위 3등급 기프트
+BONUS_RANDOM1 = NAMES.index("완전한 가능성")  # 입장 때 무작위 1등급 기프트
+
+
+def entry_bonus(levels: List[int]):
+    """입장할 때 받는 보너스 기프트 수: (키워드 3등급, 무작위 1등급). 노강 1개, 1강 2개, 2강 3개. 가호를 못 읽었으면 None."""
+    lv = [min(max(int(v), 0), 2) for v in list(levels)[: len(NAMES)]]
+    if len(lv) != len(NAMES):
+        return None
+    return lv[BONUS_KEYWORD3] + 1, lv[BONUS_RANDOM1] + 1
+
+
+def entry_bonus_text(levels: List[int]) -> str:
+    b = entry_bonus(levels)
+    return f"입장 보너스 기프트: 키워드 3등급 {b[0]}개, 무작위 1등급 {b[1]}개" if b else ""

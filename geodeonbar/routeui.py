@@ -252,8 +252,13 @@ class RouteView:
             body = tk.Label(box, text=BL.display(levels) if levels else "아직 읽은 가호가 없어요", bg=PANEL,
                             fg=TEXT if levels else MUTED, anchor="w", justify="left", width=1)
             body.bind("<Configure>", lambda e, b=body: b.configure(wraplength=max(60, e.width - 4)))  # 글자를 키우면 이름이 줄바꿈된다
-        body.grid(row=1, column=0, columnspan=2, sticky="ew", padx=8, pady=(6, 8))
+        bonus = BL.entry_bonus_text(levels) if levels else ""
+        body.grid(row=1, column=0, columnspan=2, sticky="ew", padx=8, pady=(6, 8 if not bonus else 2))
         widgets.append(body)
+        if bonus:  # 위성계 상점·완전한 가능성 단계로 알 수 있는 입장 보너스 기프트 수
+            bl = tk.Label(box, text=bonus, bg=PANEL, fg=MUTED, anchor="w", justify="left")
+            bl.grid(row=2, column=0, columnspan=2, sticky="ew", padx=8, pady=(0, 8))
+            widgets.append(bl)
         if editable:
             for w in widgets:
                 w.bind("<Button-1>", lambda _e: self._toggle_bless())

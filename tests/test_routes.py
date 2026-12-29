@@ -182,3 +182,16 @@ class MidRunStartTest(unittest.TestCase):
             r.observe(3, "pack_c", "C")
             self.assertEqual(sorted(r.current), [1, 2, 3])
             self.assertEqual(r.history, [])
+
+
+class EntryBonusTests(unittest.TestCase):
+    def test_entry_bonus_counts(self):
+        from geodeonbar import blessings as BL
+        lv = [0] * 10
+        self.assertEqual(BL.entry_bonus(lv), (1, 1))
+        lv[5], lv[9] = 1, 2
+        self.assertEqual(BL.entry_bonus(lv), (2, 3))
+        lv[5] = 2
+        self.assertEqual(BL.entry_bonus(lv), (3, 3))
+        self.assertIsNone(BL.entry_bonus([]))
+        self.assertEqual(BL.entry_bonus_text(lv), "입장 보너스 기프트: 키워드 3등급 3개, 무작위 1등급 3개")
