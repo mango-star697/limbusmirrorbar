@@ -239,6 +239,7 @@ class App:
 
         # 아래 두 버튼
         bar = ttk.Frame(f)
+        self._bottom_bar = bar  # 오버레이 탭에서만 보인다 (다른 탭에서는 자리도 접는다)
         bar.grid(row=4, column=0, sticky="ew", pady=(12, 0))
         bar.columnconfigure(0, weight=1, uniform="bb")
         bar.columnconfigure(1, weight=1, uniform="bb")
@@ -411,13 +412,19 @@ class App:
         """diagnostics 폴더(진단 화면 저장·기프트 획득 인식 자료)에 쌓인 파일을 지운다. 판 기록과는 무관하다."""
         d = self.worker.diag_dir
         n = count_diagnostics(d)
-        if n == 0:
+        zips = diagsend.zip_files(d.parent)
+        if n == 0 and not zips:
             messagebox.showinfo("진단 파일 삭제", "삭제할 진단 파일이 없어요")
             return
-        if not self._confirm_delete("진단 파일 삭제", f"저장된 진단 화면과 기프트 획득 인식 자료 {n}개를 삭제할까요?"):
+        parts = []
+        if n:
+            parts.append(f"저장된 진단 화면과 기프트 획득 인식 자료 {n}개")
+        if zips:
+            parts.append(f"전송용 진단 ZIP {len(zips)}개")
+        if not self._confirm_delete("진단 파일 삭제", "\n".join(parts) + "를 삭제할까요?" if zips else parts[0] + "를 삭제할까요?"):
             return
         try:
-            done = clear_diagnostics(d)
+            done = clear_diagnostics(d) + diagsend.clear_zips(d.parent)
         except Exception as e:  # noqa: BLE001
             messagebox.showerror("진단 파일 삭제", f"지우지 못했어요: {e}")
             return
@@ -472,6 +479,13 @@ class App:
             except tk.TclError:
                 pass
         self._diag_note_job = self.root.after(8000, lambda: self.diag_note.set(self.DIAG_NOTE))
+
+    def _bug_report(self) -> None:
+        """기본 브라우저로 GitHub 새 이슈 작성 화면을 연다 (현재 버전·안내가 미리 채워진다. 등록은 사용자가 직접 한다)."""
+        if diagsend.open_url(diagsend.issue_url(__version__)):
+            self._diag_say("버그 제보 화면을 열었어요. 내용을 적고 직접 등록해 주세요.")
+        else:
+            self._diag_say("브라우저를 열지 못했어요. github.com/mango-star697/limbusmirrorbar/issues 에서 제보해 주세요.")
 
     def _send_diag(self) -> None:
         """진단 파일을 ZIP 하나로 묶고, 탐색기(ZIP 선택)와 메일 작성 창(받는 사람·제목·본문)을 연다. 첨부는 사용자가 한다."""
@@ -559,27 +573,35 @@ class App:
         t.columnconfigure(1, weight=1, uniform="tb")
         t.columnconfigure(0, weight=1, uniform="tb")
         btns = [
-            ("데이터 다시 불러오기", lambda: self.worker.command("reload"), False),
-            ("데이터 업데이트", self._sync, False),
-            ("현재 화면 진단 저장", lambda: self.worker.command("diagnose"), False),
-            ("개선된 거던바 받기", self._update_check, True),
-            ("진단 파일 보내기…", self._send_diag, False),
-            ("진단 파일 삭제…", self._clear_cache, False),
+            (0, 0, "데이터 다시 불러오기", lambda: self.worker.command("reload"), False),
+            (0, 1, "데이터 업데이트", self._sync, False),
+            (2, 0, "현재 화면 진단 저장", lambda: self.worker.command("diagnose"), False),
+            (2, 1, "개선된 거던바 받기", self._update_check, True),
+            (3, 0, "진단 파일 보내기…", self._send_diag, False),
+            (3, 1, "진단 파일 삭제…", self._clear_cache, False),
         ]
-        for i, (text, cmd, accent) in enumerate(btns):
+        for r, c, text, cmd, accent in btns:
             b = LimButton(t, text, cmd, accent=accent)
-            b.grid(row=i // 2, column=i % 2, sticky="ew", padx=3, pady=3)
+            b.grid(row=r, column=c, sticky="ew", padx=3, pady=3)
             self._buttons.append(b)
+        # 진단 줄: 왼쪽 '진단' 제목, 오른쪽 클릭하는 '버그 제보 ↗' (GitHub 새 이슈 작성 화면)
+        tk.Label(t, text="진단", bg=BG, fg=TAN, anchor="w").grid(row=1, column=0, sticky="w", padx=5, pady=(8, 0))
+        self.bug_link = tk.Label(t, text="버그 제보 ↗", bg=BG, fg=GOLD, anchor="e", cursor="hand2")
+        self.bug_link.grid(row=1, column=1, sticky="e", padx=5, pady=(8, 0))
+        self.bug_link.bind("<Button-1>", lambda _e: self._bug_report())
+        self.bug_link.bind("<Enter>", lambda _e: self.bug_link.configure(fg=TEXT))
+        self.bug_link.bind("<Leave>", lambda _e: self.bug_link.configure(fg=GOLD))
         self.diag_note = tk.StringVar(value=self.DIAG_NOTE)
-        tk.Label(t, textvariable=self.diag_note, bg=BG, fg=MUTED, anchor="w", justify="left").grid(
-            row=3, column=0, columnspan=2, sticky="w", padx=5, pady=(0, 2))
+        note = tk.Label(t, textvariable=self.diag_note, bg=BG, fg=MUTED, anchor="w", justify="left")
+        note.grid(row=4, column=0, columnspan=2, sticky="ew", padx=5, pady=(0, 2))
+        note.bind("<Configure>", lambda e, w=note: w.configure(wraplength=max(120, e.width - 4)))  # 글자를 키워도 잘리지 않고 줄이 바뀐다
         self.auto_new_var = tk.BooleanVar(value=bool(self.settings.auto_new_run))
         chk = Check(
             t, text="스톱워치가 멈추면 새 판을 자동으로 시작", variable=self.auto_new_var, command=self._on_auto_new_run,
             bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
             highlightthickness=0, bd=0, anchor="w", cursor="hand2",
         )
-        chk.grid(row=4, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        chk.grid(row=5, column=0, columnspan=2, sticky="w", pady=(10, 0))
         self.auto_new_chk = chk
         self.auto_schema_var = tk.BooleanVar(value=bool(self.settings.auto_schema))
         chk2 = Check(
@@ -587,7 +609,7 @@ class App:
             bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
             highlightthickness=0, bd=0, anchor="w", cursor="hand2",
         )
-        chk2.grid(row=5, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        chk2.grid(row=6, column=0, columnspan=2, sticky="w", pady=(4, 0))
         self.auto_schema_chk = chk2
         self.auto_update_var = tk.BooleanVar(value=bool(self.settings.auto_update))
         chk3 = Check(
@@ -595,7 +617,7 @@ class App:
             bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
             highlightthickness=0, bd=0, anchor="w", cursor="hand2",
         )
-        chk3.grid(row=6, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        chk3.grid(row=7, column=0, columnspan=2, sticky="w", pady=(4, 0))
         self.auto_update_chk = chk3
         self.pack_check_var = tk.BooleanVar(value=bool(self.settings.startup_pack_check))
         chk4 = Check(
@@ -603,16 +625,16 @@ class App:
             bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
             highlightthickness=0, bd=0, anchor="w", cursor="hand2",
         )
-        chk4.grid(row=7, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        chk4.grid(row=8, column=0, columnspan=2, sticky="w", pady=(4, 0))
         self.pack_check_chk = chk4
         self.ui_var = tk.DoubleVar(value=self.settings.ui_scale)
         self.ui_row = SliderRow(t, "글자 크기", self.ui_var, 0.9, 2.6, lambda v: f"{v:.1f}x", on_release=self._on_ui_scale)
-        self.ui_row.grid(row=8, column=0, columnspan=2, sticky="ew", pady=(12, 0))
+        self.ui_row.grid(row=9, column=0, columnspan=2, sticky="ew", pady=(12, 0))
         jb = LimButton(t, "정가 계산기", self.open_jeongga)
-        jb.grid(row=9, column=0, columnspan=2, sticky="ew", padx=3, pady=(12, 3))
+        jb.grid(row=10, column=0, columnspan=2, sticky="ew", padx=3, pady=(12, 3))
         self._buttons.append(jb)
         lb = LimButton(t, "인격 레벨링 계산기", self.open_levelup)
-        lb.grid(row=10, column=0, columnspan=2, sticky="ew", padx=3, pady=3)
+        lb.grid(row=11, column=0, columnspan=2, sticky="ew", padx=3, pady=3)
         self._buttons.append(lb)
 
     def _resync_tabs(self) -> None:
@@ -636,6 +658,10 @@ class App:
                 fr.grid_remove()
         if key == "deck":
             self._refresh_deck_count()
+        if key == "overlay":
+            self._bottom_bar.grid()
+        else:
+            self._bottom_bar.grid_remove()
         self.root.update_idletasks()
         self._autosize()
 

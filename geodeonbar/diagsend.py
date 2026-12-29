@@ -35,6 +35,49 @@ def make_zip(diag_dir, out_dir, version: str) -> Optional[Path]:
     return dest
 
 
+ISSUE_URL = "https://github.com/mango-star697/limbusmirrorbar/issues/new"
+
+
+def issue_url(version: str) -> str:
+    """GitHub 새 이슈 작성 화면 주소. 제목·본문에 현재 거던바 PC 버전과 적을 칸 두 개, 진단 ZIP 안내를 미리 채운다.
+    (이슈는 공개되므로 게임 화면이 담긴 ZIP 은 올리지 않고 '진단 파일 보내기…' 로 보내 달라고 적는다.)"""
+    title = f"[버그] 거던바 PC v{version}"
+    body = (
+        f"거던바 PC 버전: v{version}\n\n"
+        "### 어떤 화면에서 발생했나요?\n\n\n"
+        "### 어떤 문제가 있었나요?\n\n\n"
+        "---\n"
+        "게임 화면이 포함된 진단 ZIP은 거던바 PC의 ‘도구 → 진단 파일 보내기…’로 보내 주세요."
+    )
+    return f"{ISSUE_URL}?title={quote(title)}&body={quote(body)}"
+
+
+def zip_files(out_dir) -> list:
+    """전송용으로 만들어 둔 진단 ZIP 들."""
+    base = Path(out_dir)
+    return sorted(base.glob(ZIP_PREFIX + "*.zip")) if base.is_dir() else []
+
+
+def clear_zips(out_dir) -> int:
+    n = 0
+    for z in zip_files(out_dir):
+        try:
+            z.unlink()
+            n += 1
+        except OSError:
+            pass
+    return n
+
+
+def open_url(url: str) -> bool:
+    try:
+        import webbrowser
+
+        return bool(webbrowser.open(url))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def mail_url(version: str) -> str:
     """받는 사람·제목이 채워지고, 본문에는 버전과 층·상황을 적을 줄이 있는 mailto: 주소."""
     subject = f"[거던바 PC] 진단 파일 (v{version})"

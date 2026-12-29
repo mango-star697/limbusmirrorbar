@@ -270,3 +270,17 @@ class PopupSnifferTests(unittest.TestCase):
         t.join(2)
         self.assertGreaterEqual(len(w._popup_q), 3)  # 긴 팝업에서 2장 + 짧은 팝업에서 1장 이상
         self.assertLessEqual(len(w._popup_q), 4)
+
+
+class BugReportUrlTests(unittest.TestCase):
+    def test_issue_url_has_version_and_notice(self):
+        from urllib.parse import unquote, urlparse, parse_qs
+        from geodeonbar import diagsend
+        u = diagsend.issue_url("0.2.17")
+        self.assertTrue(u.startswith("https://github.com/mango-star697/limbusmirrorbar/issues/new?"))
+        q = parse_qs(urlparse(u).query)
+        body = q["body"][0]
+        self.assertIn("v0.2.17", body)
+        self.assertIn("어떤 화면에서 발생했나요?", body)
+        self.assertIn("어떤 문제가 있었나요?", body)
+        self.assertTrue(body.rstrip().endswith("게임 화면이 포함된 진단 ZIP은 거던바 PC의 ‘도구 → 진단 파일 보내기…’로 보내 주세요."))
