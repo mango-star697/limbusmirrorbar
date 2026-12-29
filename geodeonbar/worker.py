@@ -35,6 +35,8 @@ Geometry = Tuple[int, int, int, int]  # left, top, width, height (화면 좌표)
 FAST_STEP = 0.15  # 훑는 간격 (초)
 HOT_STEP = 0.12  # 금방 바뀌는 화면(관측·획득 팝업) 뒤에는 더 촘촘히 훑는다
 HOT_INTERVAL = 0.25  # 그때의 인식 간격
+SNIFF_SLEEP = 0.03  # 팝업 머리판만 보는 빠른 캡처 스레드의 쉬는 시간 (초)
+SNIFF_MAX_QUEUE = 8  # 아직 읽지 못한 팝업 프레임을 최대 이만큼 들고 있는다
 RECENT_MAX = 24  # 진단용으로 잠시 들고 있는 최근 검사 프레임 수
 RECENT_SECONDS = 8.0  # 그리고 이 초 안의 것만
 EARLY_END_IGNORE = 150.0  # 판을 시작한 뒤 이 초 안에 나온 '탐사 완료' 신호는 무시한다
@@ -85,6 +87,8 @@ class Worker(threading.Thread):
         self._party_score = 0.0
         self._party_frame = None  # 위 그림을 잘라 낸 편성 화면 (시작할 때 이름을 읽는 데 쓴다)
         self._names_for = None
+        self._popup_q = collections.deque(maxlen=SNIFF_MAX_QUEUE)  # 빠른 캡처 스레드가 잡은 팝업 프레임 (본 루프가 하나씩 읽는다)
+        self.sniff_enabled = True
         self._recent = collections.deque(maxlen=RECENT_MAX)  # 최근에 실제로 검사한 프레임(진단용): 시각·그림(JPEG)·읽은 글자
         self._bless = None  # (단계 10개, 본 시각): 시작할 때 이번 판 시작 가호로 넘긴다
         self.diag_dir = Path(diag_dir) if diag_dir else Path("diagnostics")
@@ -135,6 +139,55 @@ class Worker(threading.Thread):
             except Exception:  # noqa: BLE001
                 log.exception("화면 훑기 실패")
                 return None
+
+    def _sniff_loop(self, has_ocr) -> None:
+        """OCR 이 돌아가는 동안에도 화면을 계속 찍어서 획득 팝업 머리판이 보이는 순간의 프레임을 따로 챙겨 둔다.
+        (팝업이 0.1~0.2초만 보였다 사라져도, 프레임을 들고 있다가 본 루프가 천천히 읽는다.)
+        한 팝업에서는 처음 보인 프레임 하나만 넣고, 머리판이 사라졌다가 다시 보이면 새 팝업으로 본다."""
+        from .popupplaque import PLAQUE_THRESHOLD, plaque_score
+
+        grabber = None
+        try:
+            grabber = self.grabber_factory()
+            inside, away, taken, first_at = False, 0, 0, 0.0
+            while not self._halt.is_set():
+                if not self.sniff_enabled or not has_ocr():
+                    self._halt.wait(0.5)
+                    continue
+                try:
+                    fr = grabber.grab()
+                    if fr is None:
+                        inside, away = False, 0
+                        self._halt.wait(0.4)
+                        continue
+                    self._mask(fr)
+                    sc = plaque_score(fr.image)
+                except Exception:  # noqa: BLE001
+                    log.exception("빠른 캡처 실패")
+                    self._halt.wait(0.5)
+                    continue
+                now = time.monotonic()
+                if sc >= PLAQUE_THRESHOLD:
+                    away = 0
+                    if not inside:
+                        inside, taken, first_at = True, 1, now
+                        self._popup_q.append(fr)
+                    elif taken < 2 and now - first_at >= 0.10:  # 처음 프레임은 글자가 덜 나타났을 수 있어 조금 뒤 프레임도 하나 더
+                        taken += 1
+                        self._popup_q.append(fr)
+                else:
+                    away += 1
+                    if away >= 2:
+                        inside = False
+                self._halt.wait(SNIFF_SLEEP)
+        except Exception:  # noqa: BLE001
+            log.exception("빠른 캡처 스레드 오류")
+        finally:
+            if grabber is not None:
+                try:
+                    grabber.close()
+                except Exception:  # noqa: BLE001
+                    pass
 
     def _remember_checked(self, image, result, analyzer) -> None:
         """방금 검사한 프레임을 진단용으로 잠깐 들고 있는다 (팝업을 못 잡았을 때 '현재 화면 진단 저장'과 같이 저장한다)."""
@@ -377,6 +430,7 @@ class Worker(threading.Thread):
 
         grabber = self.grabber_factory()
         self.probe = getattr(grabber, "peek", None)
+        threading.Thread(target=self._sniff_loop, args=(lambda: analyzer is not None,), daemon=True, name="popup-sniffer").start()
         tracker = RunTracker(self.repo)
         start_det = StartScreenDetector()
         start_watch = StartWatcher(time.monotonic)
@@ -450,7 +504,10 @@ class Worker(threading.Thread):
                             self._post("info", f"진단 저장: {path.parent}" + (f" (최근 검사 프레임 {len(self._recent)}장 포함)" if recent else ""))
 
                 # ---- 캡처 + 인식 ----
-                if carry is not None:
+                sniffed = False
+                if self._popup_q:  # 빠른 캡처 스레드가 챙겨 둔 팝업 프레임을 먼저 읽는다 (이미 사라졌어도 그 프레임으로)
+                    frame, sniffed = self._popup_q.popleft(), True
+                elif carry is not None:
                     frame, carry = carry, None
                 else:
                     frame = grabber.grab()
@@ -467,8 +524,9 @@ class Worker(threading.Thread):
                     self._post("status", "OCR 사용 불가 — 위 안내를 확인하세요")
                 else:
                     last_frame = frame.image
-                    self._watch_screens(start_det, start_watch, end_det, end_watch, frame.image, victory_det, victory_mem,
-                                       victory_end, lambda: tracker.state.floor)
+                    if not sniffed:  # 지난 팝업 프레임은 편성·승리 화면 감시에 넣지 않는다 (시간 순서가 어긋난다)
+                        self._watch_screens(start_det, start_watch, end_det, end_watch, frame.image, victory_det, victory_mem,
+                                           victory_end, lambda: tracker.state.floor)
                     geometry = (frame.left, frame.top, frame.width, frame.height)
                     if self._names_for is not None:  # 방금 시작한 판의 인격 이름 (편성 화면 카드에서)
                         nf, self._names_for = self._names_for, None
@@ -476,7 +534,7 @@ class Worker(threading.Thread):
                             self.out_q.put(Msg("party_names", payload=analyzer.read_party_names(nf)))
                         except Exception:  # noqa: BLE001
                             log.exception("인격 이름 읽기 실패")
-                    if self.auto_schema:
+                    if self.auto_schema and not sniffed:
                         self._watch_schema(frame.image, tracker.state.floor, analyzer)
                     analyzer.hint_pack_id = tracker.state.pack_id
                     analyzer.hint_floor = tracker.state.floor
@@ -519,7 +577,7 @@ class Worker(threading.Thread):
                     last_sig = frame_signature(last_frame)
                 except Exception:  # noqa: BLE001
                     last_sig = None
-            carry = self._rest(grabber, last_sig, t0)
+            carry = None if self._popup_q else self._rest(grabber, last_sig, t0)
 
         try:
             grabber.close()

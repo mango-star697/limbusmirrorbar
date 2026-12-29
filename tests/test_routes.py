@@ -223,3 +223,50 @@ class AcquireHeaderAndRecentTests(unittest.TestCase):
         txt = (d / "recent.txt").read_text(encoding="utf-8")
         self.assertIn("획득했습니다", txt)
         self.assertIn("근거가 약함", txt)
+
+
+class PopupSnifferTests(unittest.TestCase):
+    def _popup_frame(self, w=1438, h=848):
+        import numpy as np
+        from PIL import Image
+        from geodeonbar import popupplaque as PP
+        raw = np.frombuffer(__import__("base64").b64decode(PP._B64), dtype=np.uint8).reshape(PP._TH, PP._TW)
+        fr = Image.new("RGB", (w, h), (20, 18, 16))
+        l, t, r, b = PP.plaque_box(w, h)
+        fr.paste(Image.fromarray(raw, "L").convert("RGB").resize((r - l, b - t), Image.Resampling.BILINEAR), (l, t))
+        return fr
+
+    def test_plaque_score_separates_popup_from_other_screens(self):
+        from PIL import Image
+        from geodeonbar import popupplaque as PP
+        self.assertGreater(PP.plaque_score(self._popup_frame()), 0.9)
+        self.assertGreater(PP.plaque_score(self._popup_frame(1100, 650)), 0.85)  # 창 크기가 달라도
+        self.assertLess(PP.plaque_score(Image.new("RGB", (1438, 848), (30, 30, 30))), 0.5)
+
+    def test_sniffer_queues_a_flash_popup_once_per_popup(self):
+        import queue, threading, time
+        from types import SimpleNamespace
+        from PIL import Image
+        from geodeonbar.worker import Worker
+        blank = Image.new("RGB", (1438, 848), (20, 18, 16))
+        pop = self._popup_frame()
+        seq = [blank] * 3 + [pop] * 12 + [blank] * 4 + [pop] * 2 + [blank] * 6
+
+        class G:
+            def __init__(self):
+                self.i = 0
+            def grab(self):
+                im = seq[min(self.i, len(seq) - 1)]
+                self.i += 1
+                return SimpleNamespace(image=im, left=0, top=0, width=1438, height=848)
+            def close(self):
+                pass
+
+        w = Worker(None, None, lambda: G(), queue.Queue(), diag_dir=Path(tempfile.mkdtemp()))
+        t = threading.Thread(target=w._sniff_loop, args=(lambda: True,), daemon=True)
+        t.start()
+        time.sleep(1.6)
+        w.stop()
+        t.join(2)
+        self.assertGreaterEqual(len(w._popup_q), 3)  # 긴 팝업에서 2장 + 짧은 팝업에서 1장 이상
+        self.assertLessEqual(len(w._popup_q), 4)
