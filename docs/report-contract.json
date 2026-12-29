@@ -1,0 +1,5 @@
+{
+  "_note": "성능 진단 보고서 항목 계약. limbusmirrorbar_telemetry 저장소의 docs/report-contract.json 과 같아야 한다 (양쪽 시험이 각자의 구현과 비교한다).",
+  "policy_version": 1,
+  "fields": ["policy_version", "app_version", "windows", "ram_bucket", "scale_pct", "runtime_bucket", "ui_framework", "ocr_enabled", "mem_avg_mb", "mem_max_mb", "growth_mb_h", "cpu_avg_pct", "cpu_max_pct", "threads_max", "handles_max"]
+}

@@ -35,6 +35,9 @@ class Settings:
     fallback_fullscreen: bool = True
     qt_tools: bool = False  # 시험: 정가 계산기 · 레벨링 계산기 · 기프트 도감을 PySide6/QML 창(별도 프로세스 하나)으로 연다. 끄면 예전 Tkinter 창 (settings.json 에서 직접 켠다)
     qt_render: str = "auto"  # QML 그리기: auto(GPU 가속, 안 되면 자동으로 software) / software
+    diag_agreed: bool = False  # 성능 진단 참여(선택). 기본은 미동의
+    diag_decided: bool = False  # 동의창에서 선택을 마쳤는가 (미동의도 선택이다)
+    diag_policy_version: int = 0  # 선택할 때의 수집 정책 버전. 정책 버전이 올라가면 다시 묻는다
     levelup: dict = field(default_factory=dict)  # 인격 레벨링 계산기: 마지막으로 입력한 레벨·경험치·보유 티켓·최적화 방식
     path: Path = field(default=Path("settings.json"), repr=False)
 
@@ -65,6 +68,8 @@ class Settings:
         s.qt_tools = bool(s.qt_tools)
         s.qt_render = s.qt_render if s.qt_render in ("auto", "software") else "auto"
         s.levelup = s.levelup if isinstance(s.levelup, dict) else {}
+        s.diag_agreed, s.diag_decided = bool(s.diag_agreed), bool(s.diag_decided)
+        s.diag_policy_version = int(s.diag_policy_version) if isinstance(s.diag_policy_version, int) else 0
         return s
 
     def save(self) -> None:

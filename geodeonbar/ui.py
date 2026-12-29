@@ -30,7 +30,7 @@ from .tracker import Action
 from .theme import BG, EDGE, GOLD, LINE, MUTED, PANEL, PANEL2, TAN, TEXT, Check, Header, IconTextButton, LimButton, VScroll, apply_titlebar, card, section, setup_style
 from .widgets import NAME_W, OverlayMinimap, Segmented, SliderRow, TabBar, fit_wrap
 from .winutil import make_click_through
-from . import diagsend, qthub
+from . import diagsend, qthub, telemetry, telemetry_ui
 from .diagnose import clear_diagnostics, count_diagnostics
 from .worker import Msg, Worker
 
@@ -147,6 +147,7 @@ class App:
         repo.user_icon_dir = Path(settings.path).parent / "gifticons"  # 화면에서 잘라 둔 일반 기프트 그림
         self._build_controls()
 
+        self.telemetry = telemetry.Telemetry(settings, app_dir() / "telemetry.json", self._telemetry_context)  # 기본 미동의: 동의 전에는 측정 스레드도 없다
         self.worker = Worker(repo, ocr_factory, grabber_factory, self.out_q, settings.interval, diag_dir)
         self.worker.mask_provider = self._mask_rect
         self.worker.auto_stopwatch = self.settings.auto_stopwatch
@@ -639,6 +640,71 @@ class App:
         mb = LimButton(t, "미니 오버레이", self.open_mini)
         mb.grid(row=12, column=0, columnspan=2, sticky="ew", padx=3, pady=3)
         self._buttons.append(mb)
+        # 성능 진단 참여(선택): 기본 해제. 켜면 동의창, 끄면 즉시 중단하고 아직 보내지 않은 데이터 삭제
+        self.perf_var = tk.BooleanVar(value=self.telemetry.active())
+        dchk = Check(
+            t, text="성능 진단 참여 (선택)", variable=self.perf_var, command=self._on_perf_toggle,
+            bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
+            highlightthickness=0, bd=0, anchor="w", cursor="hand2",
+        )
+        dchk.grid(row=13, column=0, columnspan=2, sticky="w", pady=(12, 0))
+        self.perf_chk = dchk
+        self.perf_note = tk.StringVar(value=self._perf_note_text())
+        dn = tk.Label(t, textvariable=self.perf_note, bg=BG, fg=MUTED, anchor="w", justify="left")
+        dn.grid(row=14, column=0, columnspan=2, sticky="ew", padx=5)
+        dn.bind("<Configure>", lambda e, w=dn: w.configure(wraplength=max(120, e.width - 4)))
+        pb = LimButton(t, "전송 예정 데이터 보기", self._perf_preview)
+        pb.grid(row=15, column=0, sticky="ew", padx=3, pady=3)
+        pb2 = LimButton(t, "개인정보·수집 항목 안내", self._perf_policy)
+        pb2.grid(row=15, column=1, sticky="ew", padx=3, pady=3)
+        self._buttons += [pb, pb2]
+
+    # ---- 성능 진단(선택 참여)
+    def _telemetry_context(self) -> dict:
+        try:
+            import psutil
+            ram = float(psutil.virtual_memory().total)
+        except Exception:  # noqa: BLE001
+            ram = 0.0
+        try:
+            pct = float(self.root.winfo_fpixels("1i")) / 96.0 * 100.0
+        except tk.TclError:
+            pct = 100.0
+        return {"app_version": __version__, "ram_total": ram, "scale_pct": pct, "qml": bool(self.settings.qt_tools and qthub.available()), "ocr": True}
+
+    def _perf_note_text(self) -> str:
+        if self.telemetry.active():
+            return "참여 중: 이 PC 안에서 통계만 집계합니다. " + ("" if telemetry.TRANSMISSION_ENABLED else "아직 시험 단계라 외부로 전송되지 않습니다. ") + "끄면 보내지 않은 데이터가 삭제됩니다."
+        return "참여하지 않는 상태입니다. 측정도 전송도 하지 않으며 모든 기능은 똑같이 쓸 수 있습니다."
+
+    def _telemetry_startup(self) -> None:
+        try:
+            if self.telemetry.needs_prompt():
+                telemetry_ui.ConsentDialog(self.root, self._on_consent_done)
+            elif self.telemetry.active():
+                self.telemetry.start()
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _on_consent_done(self, agreed: bool) -> None:
+        self.telemetry.set_consent(agreed)
+        self.perf_var.set(self.telemetry.active())
+        self.perf_note.set(self._perf_note_text())
+
+    def _on_perf_toggle(self) -> None:
+        if self.perf_var.get():
+            self.perf_var.set(False)  # 동의창에서 '동의하고 계속' 을 눌러야 켜진다
+            telemetry_ui.ConsentDialog(self.root, self._on_consent_done)
+        else:
+            self.telemetry.withdraw()
+            self.perf_note.set(self._perf_note_text())
+            self.info_var.set("성능 진단 참여를 중단했고, 보내지 않은 진단 데이터를 삭제했습니다")
+
+    def _perf_preview(self) -> None:
+        telemetry_ui.TextDialog(self.root, "전송 예정 데이터", self.telemetry.preview_text(), width=54, height=22)
+
+    def _perf_policy(self) -> None:
+        telemetry_ui.TextDialog(self.root, "개인정보·수집 항목 안내", telemetry.consent_text())
 
     def _resync_tabs(self) -> None:
         for sf in self._tab_scrolls.values():
@@ -1582,12 +1648,17 @@ class App:
         self.root.after(200, self._follow)
         self.root.after(1500, self._startup_update_check)
         self.root.after(5000, self._startup_pack_check)
+        self.root.after(2500, self._telemetry_startup)
         self.root.mainloop()
 
     def close(self) -> None:
         self.settings.alpha = float(self.alpha_var.get())
         self.settings.icon_scale = float(self.scale_var.get())
         self.settings.save()
+        try:
+            self.telemetry.on_close()  # 동의한 경우에만 집계를 저장 (승인 전에는 전송 없음)
+        except Exception:  # noqa: BLE001
+            pass
         self.worker.stop()
         h = getattr(self, "_qthub", None)
         if h is not None:
