@@ -238,8 +238,8 @@ class IdentityImagesTest(unittest.TestCase):
             for name in [IN.BASE, *IN.NAMES[s]]:
                 im = II.load(slot, name)
                 self.assertIsNotNone(im, (s, name))
-                self.assertEqual(im.height, 96)  # 편성 화면에서 자르는 그림과 같은 높이·비율
-                self.assertTrue(76 <= im.width <= 80, im.size)
+                self.assertGreaterEqual(im.height, 96)  # 편성 화면에서 자르는 그림과 같은 비율, 더 큰 원본은 허용
+                self.assertAlmostEqual(im.width / im.height, 77 / 96, delta=0.02, msg=im.size)
         self.assertIsNone(II.load(0, "없는 이름"))
 
 
