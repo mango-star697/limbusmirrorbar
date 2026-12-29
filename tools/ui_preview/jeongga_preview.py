@@ -23,15 +23,15 @@ from geodeonbar.theme import FONT, apply_titlebar  # noqa: E402
 from geodeonbar.widgets import PillSelect  # noqa: E402
 
 # 색 (요청서 값)
-BG = "#12100D"
+BG = "#0E0C09"
 CARD = "#292219"
-SUBBG = "#1C1813"
+SUBBG = "#211C15"
 GOLD = "#C9A227"
 GOLD_HI = "#E6C580"
 TXT = "#E8E0D2"
 SUB = "#BCAE94"
 BAD = "#D48272"
-LINE = "#3F3624"
+LINE = "#4A402A"
 S = 3  # 안티앨리어싱용 확대 배수
 
 
@@ -52,8 +52,8 @@ def _grad(w: int, h: int, top, bot) -> Image.Image:
 
 
 @lru_cache(maxsize=512)
-def glass(w: int, h: int, r: int = 14, top: str = "#31281C", bot: str = "#241E15", line: str = LINE, glow: float = 0.0,
-          dashed: bool = False, alpha: int = 255, hl: bool = False) -> Image.Image:
+def glass(w: int, h: int, r: int = 12, top: str = "#211C15", bot: str = "#211C15", line: str = LINE, glow: float = 0.0,
+          dashed: bool = False, alpha: int = 255, hl: bool = False, radial: float = 0.0, rcx: float = 0.3) -> Image.Image:
     """유리질감 판: 세로 그라데이션 + 상단 하이라이트 + 얇은 테두리 (+ 안쪽 광원)."""
     W, H, R = w * S, h * S, r * S
     img = _grad(W, H, _hex(top, alpha), _hex(bot, alpha))
@@ -90,6 +90,12 @@ def glass(w: int, h: int, r: int = 14, top: str = "#31281C", bot: str = "#241E15
     else:
         bd.rounded_rectangle((0, 0, W - 1, H - 1), R, outline=_hex(line), width=S)
     img = Image.alpha_composite(img, border)
+    if radial > 0:  # 핵심 결과 카드 전용: 아주 은은한 황금색 방사형 빛
+        layer = Image.new("RGBA", (W, H), _hex(GOLD, 0))
+        cx, cy = W * rcx, H * 0.5
+        ImageDraw.Draw(layer).ellipse((cx - W * 0.36, cy - H * 0.75, cx + W * 0.36, cy + H * 0.75), fill=_hex(GOLD, int(255 * radial * 1.6)))
+        layer = layer.filter(ImageFilter.GaussianBlur(W * 0.12))
+        img = Image.alpha_composite(img, layer)
     img.putalpha(ImageChops.multiply(img.getchannel("A"), mask))
     return img.resize((w, h), Image.Resampling.LANCZOS)
 
@@ -97,7 +103,7 @@ def glass(w: int, h: int, r: int = 14, top: str = "#31281C", bot: str = "#241E15
 @lru_cache(maxsize=256)
 def seg_sel(w: int, h: int, r: int = 8) -> Image.Image:
     """세그먼트 선택 칸: 금빛 그라데이션 + 내부 광원."""
-    return glass(w, h, r, "#33291A", "#33291A", GOLD, glow=0.10)
+    return glass(w, h, r, "#3A2F18", "#3A2F18", GOLD, glow=0.08)
 
 
 @lru_cache(maxsize=64)
@@ -177,12 +183,95 @@ class _Img:
         return ph
 
 
+
+@lru_cache(maxsize=128)
+def persona_icon(kind: str, sinner: str, persona: str, px: int) -> Optional[Image.Image]:
+    """고른 인격/E.G.O 그림의 위쪽(얼굴 쪽)을 둥글게 잘라 금테를 두른 작은 그림."""
+    from geodeonbar import egoimgs
+    try:
+        src = egoimgs.load(sinner, persona) if kind == "E.G.O" else identityimgs.load(SINNERS.index(sinner), persona)
+    except Exception:  # noqa: BLE001
+        src = None
+    if src is None:
+        return None
+    w, h = src.size
+    side = min(w, round(h * 0.7)) if kind != "E.G.O" else min(w, h)
+    sq = src.crop(((w - side) // 2, 0, (w - side) // 2 + side, side)).resize((px * 3, px * 3), Image.Resampling.LANCZOS).convert("RGBA")
+    m = Image.new("L", (px * 3, px * 3), 0)
+    ImageDraw.Draw(m).ellipse((3, 3, px * 3 - 4, px * 3 - 4), fill=255)
+    out = Image.new("RGBA", (px * 3, px * 3), (0, 0, 0, 0))
+    out.paste(sq, (0, 0), m)
+    ImageDraw.Draw(out).ellipse((3, 3, px * 3 - 4, px * 3 - 4), outline=_hex(GOLD, 220), width=4)
+    return out.resize((px, px), Image.Resampling.LANCZOS)
+
+
+class _Style:
+    def configure(self, **kw) -> None:
+        self.__dict__.update(kw)
+
+
+class HeroCard(tk.Canvas):
+    """핵심 결과 카드: 글자를 캔버스에 직접 그려서 배경의 은은한 황금빛 방사형 그라데이션이 비치게 한다."""
+
+    def __init__(self, master, app):
+        super().__init__(master, bg=BG, highlightthickness=0, bd=0, height=180)
+        self.app, self._refs = app, []
+        self.bind("<Configure>", lambda e: self.render(e.width))
+
+    def render(self, w: Optional[int] = None) -> None:
+        a = self.app
+        w = w or self.winfo_width()
+        if w < 80:
+            return
+        self.delete("all")
+        self._refs = []
+        pad, s = 20, a.s
+        y = pad
+        cap = self.create_text(pad, y, text="추가 거울 던전 예상 횟수", fill=SUB, font=a.f, anchor="nw")
+        # 고른 인격/E.G.O 그림을 오른쪽 위에 겹쳐 놓는다
+        icons = []
+        for t in a.targets:
+            if t["persona"]:
+                ic = persona_icon(t["kind"], t["sinner"], t["persona"], round(40 * s))
+                if ic is not None:
+                    icons.append(ic)
+        x = w - pad
+        for ic in reversed(icons[:5]):
+            ph = _Img.tk(ic)
+            self._refs.append(ph)
+            self.create_image(x, pad - 4, image=ph, anchor="ne")
+            x -= round(ic.width * 0.72)
+        y = self.bbox(cap)[3] + 4
+        st = getattr(a.big_lb, "font", (FONT, a.f[1] + 24, "bold"))
+        big = self.create_text(pad, y, text=a.big.get(), fill=getattr(a.big_lb, "fg", GOLD_HI), font=st, anchor="nw")
+        y = self.bbox(big)[3] + 2
+        sub = a.sub.get()
+        if sub:
+            t = self.create_text(pad, y, text=sub, fill=SUB, font=a.fs, anchor="nw", width=w - 2 * pad)
+            y = self.bbox(t)[3] + 2
+        note = a.note.get()
+        if note:
+            y += 8
+            t = self.create_text(pad + 12, y + 10, text="ⓘ  " + note, fill=SUB, font=a.fs, anchor="nw", width=w - 2 * pad - 24)
+            b = self.bbox(t)
+            self.create_rectangle(pad, y, w - pad, b[3] + 10, fill="#15120D", outline="#2A2319", tags="gbox")
+            self.tag_raise(t)
+            y = b[3] + 10
+        h = y + pad
+        if int(self.cget("height")) != h:
+            self.configure(height=h)
+        self._bg = _Img.tk(glass(w, h, 12, "#231D15", "#231D15", _mix(LINE, GOLD, 0.5), radial=0.12, rcx=0.22))
+        self.create_image(0, 0, image=self._bg, anchor="nw", tags="bg")
+        self.tag_lower("bg")
+
+
 class GlassCard(tk.Canvas):
     """유리 카드: 내용은 .body. 마우스를 올리면 테두리와 밝기가 바뀐다."""
 
-    def __init__(self, master, pad=16, radius=12, hover=True, glow=0.0, top="#1C1813", bot="#1C1813", line=LINE, bg=BG, dashed=False,
-                 on_click: Optional[Callable] = None):
+    def __init__(self, master, pad=16, radius=12, hover=True, glow=0.0, top="#211C15", bot="#211C15", line=LINE, bg=BG, dashed=False,
+                 on_click: Optional[Callable] = None, radial: float = 0.0):
         super().__init__(master, bg=bg, highlightthickness=0, bd=0, height=10)
+        self.radial = radial
         self.pad, self.radius, self.glow, self.top, self.bot, self.line, self.dashed = pad, radius, glow, top, bot, line, dashed
         self.hover_on, self._hov = hover, False
         self.body = tk.Frame(self, bg=_mix(top, bot, 0.5))
@@ -238,7 +327,7 @@ class GlassCard(tk.Canvas):
             return
         line = _mix(self.line, GOLD, 0.55) if self._hov else self.line
         top, bot = self.top, self.bot
-        im = glass(w, h, self.radius, top, bot, line, self.glow, self.dashed)
+        im = glass(w, h, self.radius, top, bot, line, self.glow, self.dashed, radial=self.radial)
         self._img = _Img.tk(im)
         self.delete("bgimg")
         self.create_image(0, 0, image=self._img, anchor="nw", tags="bgimg")
@@ -386,7 +475,7 @@ class Segment(tk.Canvas):
         if w < 20:
             return
         n = len(self.options)
-        self._img = _Img.tk(glass(w, h, 10, "#14110D", "#14110D", "#2A2319"))
+        self._img = _Img.tk(glass(w, h, 10, "#17130E", "#17130E", "#3A3022"))
         self.create_image(0, 0, image=self._img, anchor="nw")
         cw = (w - 6) / n
         for i, (label, val) in enumerate(self.options):
@@ -467,7 +556,7 @@ class RoundEntry(tk.Canvas):
         if w < 20:
             return
         self.delete("bgimg")
-        self._img = _Img.tk(glass(w, self.hh, 8, "#17130D", "#17130D", GOLD if self._focus else "#3F3624", hl=False))
+        self._img = _Img.tk(glass(w, self.hh, 8, "#17130E", "#17130E", GOLD if self._focus else "#4A402A", hl=False))
         self.create_image(0, 0, image=self._img, anchor="nw", tags="bgimg")
         self.tag_lower("bgimg")
         self.itemconfigure(self._win, width=max(10, w - 20))
@@ -520,7 +609,7 @@ class Preview(JeonggaWindow):
         self.s = s
         fs = max(10, round(10.5 * s))
         self.f, self.fb, self.fh = (FONT, fs), (FONT, fs, "bold"), (FONT, fs + 2, "bold")
-        self.fs = (FONT, max(8, fs - 1))
+        self.fs = (FONT, fs)
         win = tk.Toplevel(parent)
         self.win = win
         win.title("정가 계산기 (시안)")
@@ -581,6 +670,7 @@ class Preview(JeonggaWindow):
         self.sc.cv.configure(yscrollcommand=self.sc.sb.set)
         self.root = self.sc.root
         self.root.configure(bg=BG)
+        self.sc.cv.configure(bg=BG)
         self.root.columnconfigure(0, weight=1)
         self.left = tk.Frame(self.root, bg=BG)
         self.left.grid(row=1, column=0, sticky="new", padx=(26, 24), pady=(0, 20))
@@ -628,7 +718,7 @@ class Preview(JeonggaWindow):
     # ---- 부품 ----
     def _title(self, master, text: str, no: str = "") -> None:
         f = tk.Frame(master, bg=BG)
-        f.pack(fill="x", pady=(18, 10))
+        f.pack(fill="x", pady=(14, 8))
         f.keep_bg = True
         if no:
             tk.Label(f, text=no, fg=_mix(GOLD, BG, 0.25), bg=BG, font=(FONT, self.f[1] + 1, "bold")).pack(side="left", padx=(2, 8))
@@ -641,7 +731,7 @@ class Preview(JeonggaWindow):
     def _card(self, master, **kw) -> GlassCard:
         kw.setdefault("hover", False)
         c = GlassCard(master, **kw)
-        c.pack(fill="x", pady=(0, 12))
+        c.pack(fill="x", pady=(0, 10))
         return c
 
     def _row(self, master, pady=5) -> tk.Frame:
@@ -672,7 +762,7 @@ class Preview(JeonggaWindow):
         self._title(L, "정가 대상", "01")
         self.tbox = tk.Frame(L, bg=BG)
         self.tbox.pack(fill="x")
-        self.add_btn = GlassCard(L, pad=3, radius=12, hover=True, dashed=True, top="#15120D", bot="#15120D", line="#52442A", on_click=self.add_target)
+        self.add_btn = GlassCard(L, pad=3, radius=12, hover=True, dashed=True, top="#171410", bot="#171410", line="#5A4B2E", on_click=self.add_target)
         self.add_btn.pack(fill="x", pady=(0, 6))
         inner = tk.Frame(self.add_btn.body, bg="#1C170F")
         inner.pack(pady=14)
@@ -725,22 +815,11 @@ class Preview(JeonggaWindow):
     def _build_right(self) -> None:
         R = self.right
         tk.Label(R, text="정가 계산 결과", fg=GOLD_HI, bg=BG, font=(FONT, self.f[1] + 3, "bold"), anchor="w").pack(fill="x", pady=(0, 10))
-        hero = GlassCard(R, pad=20, radius=12, hover=False, top="#1E1913", bot="#1E1913", line=_mix(LINE, GOLD, 0.5))
-        hero.pack(fill="x", pady=(0, 12))
-        b = hero.body
-        self._lbl(b, "추가 거울 던전 예상 횟수", SUB, self.f).pack(fill="x")
         self.big = tk.StringVar()
-        self.big_lb = self._lbl(b, var=self.big, fg=GOLD_HI, font=(FONT, self.f[1] + 24, "bold"))
-        self.big_lb.pack(fill="x", pady=(2, 0))
         self.sub = tk.StringVar()
-        self._lbl(b, var=self.sub, fg=SUB, font=self.fs, justify="left", wraplength=round(340 * self.s)).pack(fill="x", pady=(0, 2))
-        self.guide = tk.Frame(b, bg=b.cget("bg"))
-        self.guide_lb = tk.Label(self.guide, text="", fg=SUB, bg="#15120D", font=self.fs, justify="left", anchor="w",
-                                 wraplength=round(320 * self.s), padx=12, pady=9)
-        self.guide_lb.keep_bg = True
-        self.guide_lb.pack(fill="x")
-        self.guide.keep_bg = False
-        self.hero = hero
+        self.big_lb = _Style()
+        self.hero = HeroCard(R, self)
+        self.hero.pack(fill="x", pady=(0, 10))
 
         row = tk.Frame(R, bg=BG)
         row.pack(fill="x", pady=(0, 12))
@@ -762,7 +841,7 @@ class Preview(JeonggaWindow):
         self.box_vars = []
         for col, (name, per) in enumerate((("최소", J.BOX_MAX), ("평균", J.BOX_AVG), ("확정", J.BOX_MIN))):
             mid = name == "평균"
-            c = GlassCard(row, pad=12, radius=10, hover=True, top="#201A12" if mid else "#1C1813", bot="#201A12" if mid else "#1C1813",
+            c = GlassCard(row, pad=12, radius=10, hover=True, top="#261F15" if mid else "#211C15", bot="#261F15" if mid else "#211C15",
                           line=GOLD if mid else LINE)
             c.grid(row=0, column=col, sticky="nsew", padx=(0 if col == 0 else 5, 0 if col == 2 else 5))
             self._lbl(c.body, name, GOLD_HI if mid else TXT, self.fb).pack(fill="x")
@@ -782,8 +861,8 @@ class Preview(JeonggaWindow):
         self._photos = []
         PW, PH = round(108 * self.s), round(135 * self.s)  # 77x96 의 약 1.4배 (비율 0.8 유지)
         for i, t in enumerate(self.targets):
-            card = GlassCard(self.tbox, pad=16, radius=12, hover=True)
-            card.pack(fill="x", pady=(0, 12))
+            card = GlassCard(self.tbox, pad=14, radius=12, hover=True)
+            card.pack(fill="x", pady=(0, 10))
             cbg = card.body.cget("bg")
             row = tk.Frame(card.body, bg=cbg)
             row.pack(fill="x")
@@ -813,7 +892,7 @@ class Preview(JeonggaWindow):
 
             kv = tk.StringVar(value=t["kind"])
             self._seg(info, [("E.G.O" if k == "E.G.O" else k.replace(" 인격", ""), k) for k in J.TARGETS], kv,
-                      lambda i=i, kv=kv: self._set(i, "kind", kv.get()), pady=(8, 8))
+                      lambda i=i, kv=kv: self._set(i, "kind", kv.get()), pady=(6, 6))
             if t["kind"] == "E.G.O":
                 gv = tk.StringVar(value=t.get("grade", ""))
                 self._seg(info, [("전체", "")] + [(g, g) for g in egodata.grades_of(t["sinner"])], gv,
@@ -821,14 +900,14 @@ class Preview(JeonggaWindow):
             sel = tk.Frame(info, bg=cbg)
             sel.pack(fill="x")
             sv = tk.StringVar(value=t["sinner"])
-            kw = dict(font=self.f, bg=cbg, fill="#14110D", line="#3F3624", fg=TXT, accent=GOLD_HI, editable=False, flat=True, height=round(36 * self.s))
+            kw = dict(font=self.f, bg=cbg, fill="#17130E", line="#4A402A", fg=TXT, accent=GOLD_HI, editable=False, flat=True, height=round(36 * self.s))
             PillSelect(sel, sv, SINNERS, lambda v: v, width=round(124 * self.s), on_change=lambda i=i, sv=sv: self._set(i, "sinner", sv.get()), **kw).pack(side="left", padx=(0, 8))
             pv_var = tk.StringVar(value=t["persona"])
             PillSelect(sel, pv_var, [""] + [n for n in self.personas_of(t["sinner"], t["kind"], t.get("grade", "")) if n == t["persona"] or n not in self._taken(i)],
                        lambda v: v or "선택 안 함", width=120, placeholder="E.G.O 선택" if t["kind"] == "E.G.O" else "인격 선택",
                        on_change=lambda i=i, v=pv_var: self._set(i, "persona", v.get()), **kw).pack(side="left", fill="x", expand=True)
             cr = tk.Frame(info, bg=cbg)
-            cr.pack(fill="x", pady=(10, 0))
+            cr.pack(fill="x", pady=(6, 0))
             self._lbl(cr, f"{J.required_fragments(t['kind']):,}", GOLD_HI, (FONT, self.f[1] + 4, "bold")).pack(side="right")
             self._icon_label(cr, shard_icon(20)).pack(side="right", padx=(0, 6))
             self._lbl(cr, "필요 파편", SUB, self.f).pack(side="right", padx=(0, 8))
@@ -860,8 +939,8 @@ class Preview(JeonggaWindow):
             w.destroy()
         self.owned_vars, self.o_need, self.o_lack, self.o_bar, self.o_lackl, self._o_need_lbl = {}, {}, {}, {}, {}, {}
         for sinner in dict.fromkeys(t["sinner"] for t in self.targets):
-            c = GlassCard(self.obox, pad=16, radius=12, hover=True)
-            c.pack(fill="x", pady=(0, 12))
+            c = GlassCard(self.obox, pad=12, radius=12, hover=True)
+            c.pack(fill="x", pady=(0, 8))
             b = c.body
             cbg = b.cget("bg")
             v = tk.StringVar(value=self.owned_by.get(sinner, "0"))
@@ -869,31 +948,24 @@ class Preview(JeonggaWindow):
             self.owned_vars[sinner] = v
             top = tk.Frame(b, bg=cbg)
             top.pack(fill="x")
-            self._icon_label(top, sinner_icon(SINNERS.index(sinner), 36)).pack(side="left", padx=(0, 12))
-            self._lbl(top, f"{sinner} 자아 파편", TXT, (FONT, self.f[1] + 2, "bold")).pack(side="left")
-            self._icon_label(top, shard_icon(18)).pack(side="right")
-            bar = GoldBar(b, height=10, bg=cbg)
-            bar.pack(fill="x", pady=(12, 10))
-            self.o_bar[sinner] = bar
-            cols = tk.Frame(b, bg=cbg)
-            cols.pack(fill="x")
-            cols.columnconfigure((0, 1, 2), weight=1, uniform="o")
+            self._icon_label(top, sinner_icon(SINNERS.index(sinner), 34)).pack(side="left", padx=(0, 10))
+            self._lbl(top, f"{sinner} 자아 파편", TXT, (FONT, self.f[1] + 1, "bold")).pack(side="left")
             need, lack = tk.StringVar(), tk.StringVar()
             self.o_need[sinner], self.o_lack[sinner] = need, lack
-            for k, (cap) in enumerate(("현재 보유", "필요", "부족")):
-                cell = tk.Frame(cols, bg=cbg)
-                cell.grid(row=0, column=k, sticky="w")
-                self._lbl(cell, cap, SUB, (FONT, max(8, self.f[1] - 2))).pack(anchor="w")
-                if k == 0:
-                    self._entry(cell, v, 7).pack(anchor="w", pady=(3, 0))
-                elif k == 1:
-                    nv = tk.StringVar()
-                    need.trace_add("write", lambda *_a, need=need, nv=nv: nv.set(need.get().replace("/", "").strip()))
-                    self._lbl(cell, var=nv, fg=TXT, font=(FONT, self.f[1] + 4, "bold")).pack(anchor="w", pady=(8, 0))
-                else:
-                    lk = self._lbl(cell, var=lack, fg=BAD, font=(FONT, self.f[1] + 4, "bold"))
-                    lk.pack(anchor="w", pady=(8, 0))
-                    self.o_lackl[sinner] = lk
+            lk = self._lbl(top, var=lack, fg=BAD, font=(FONT, self.f[1] + 2, "bold"))
+            lk.pack(side="right")
+            self.o_lackl[sinner] = lk
+            nv = tk.StringVar()
+            need.trace_add("write", lambda *_a, need=need, nv=nv: nv.set("필요 " + need.get().replace("/", "").strip()))
+            self._lbl(top, var=nv, fg=SUB, font=self.f).pack(side="right", padx=(0, 14))
+            bar = GoldBar(b, height=8, bg=cbg)
+            bar.pack(fill="x", pady=(8, 6))
+            self.o_bar[sinner] = bar
+            r = tk.Frame(b, bg=cbg)
+            r.pack(fill="x")
+            self._lbl(r, "현재 보유", SUB, self.f).pack(side="left", padx=(0, 10))
+            e = RoundEntry(r, v, 8, self.f, bg=cbg, height=round(30 * self.s))
+            e.pack(side="left")
 
     # ---- 결과 표시 (계산은 원본 _show 그대로, 모양만 다듬는다) ----
     def _show(self, p, runs: bool, note: str = "") -> None:
@@ -905,9 +977,4 @@ class Preview(JeonggaWindow):
             self.big_lb.configure(font=(FONT, self.f[1] + 24, "bold"), fg=_mix(SUB, BG, 0.45))
         else:
             self.big_lb.configure(font=(FONT, self.f[1] + 10, "bold"), fg=GOLD_HI)
-        if note:
-            self.guide.pack(fill="x", pady=(10, 0))
-            self.guide_lb.configure(text="ⓘ  " + note, fg=SUB, bg="#15120D")
-        else:
-            self.guide.pack_forget()
-        pass
+        self.hero.render()
