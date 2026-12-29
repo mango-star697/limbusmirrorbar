@@ -1,0 +1,4106 @@
+[
+  {
+    "id": "identity:01_base",
+    "slot": 1,
+    "sinner_ko": "파우스트",
+    "index": null,
+    "name_ko": "LCB 수감자",
+    "name_en": null,
+    "rarity": null,
+    "file": "assets/identities/01_base.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/faust_lcb_sinner.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/a/a8/LCB_Sinner_Faust.png/revision/latest?cb=20230314110407",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:LCB_Sinner_Faust.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:01_00",
+    "slot": 1,
+    "sinner_ko": "파우스트",
+    "index": 0,
+    "name_ko": "검지 수행자:[쪽지]",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/01_00.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/faust_the_index_proselyte_paper_slip.webp",
+    "original_source": "https://i.namu.wiki/i/gZHlo4x2NEDDPuKePyc4a2boKfphtxjeI78KhbvKVEjeCDla3OjldsweVcg9NawtPwes8wbk64hzb30H88RKw-s-M9R1HMyBk8OwyvUAX0mwUjcUhcf1UduD5-dFNCYYJlwsG_dbZbwLW4QeyKreUg.webp",
+    "source_page": "https://namu.wiki/w/%ED%8C%8C%EC%9A%B0%EC%8A%A4%ED%8A%B8%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.9",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:01_01",
+    "slot": 1,
+    "sinner_ko": "파우스트",
+    "index": 1,
+    "name_ko": "새벽 사무소 해결사",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/01_01.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/faust_dawn_office_fixer.webp",
+    "original_source": "https://i.namu.wiki/i/pgVcQJGwo8J9t4AJ_ISQLSf7EG93bx7O8Juka-2x66MZwDAC5bRhssNQj-vieVPysbQ3DzTiR2DuAQxVDCsQlMD7Bvc733JNxavwwON6uxP35VCwW5rU2lRWN3V0otJwuUH_E76kqDEJo19h6cxmQw.webp",
+    "source_page": "https://namu.wiki/w/%ED%8C%8C%EC%9A%B0%EC%8A%A4%ED%8A%B8%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.11",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(center)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:01_02",
+    "slot": 1,
+    "sinner_ko": "파우스트",
+    "index": 2,
+    "name_ko": "거미집 약지 제자",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/01_02.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/faust_the_house_of_spiders_the_ring_apprentice.webp",
+    "original_source": "https://i.namu.wiki/i/b96u32Tj9s_0iBebC3c9hR0bFKLHKjsuP5oX02iLv-ORN9RlBIh0kGkA_8HnGxHRXx8KiqASRzyBCxc3lVUBIVF9WHes1Mi1asb-hH-32jrABVcBjh8gcDlpHW1aL8LJMezKRLzRzQEXnOEDi2Cpmg.webp",
+    "source_page": "https://namu.wiki/w/%ED%8C%8C%EC%9A%B0%EC%8A%A4%ED%8A%B8%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.10",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:01_03",
+    "slot": 1,
+    "sinner_ko": "파우스트",
+    "index": 3,
+    "name_ko": "흑수 - 묘 필두",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/01_03.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/faust_heishou_pack_mao_branch_adept.webp",
+    "original_source": "https://i.namu.wiki/i/1H3XDasQ8kYBCj0V3swmyl18w46rFoeJ91PtNRKa1wGo0Fx3tDcsK-7Aymk3joMSIZmMJeeuWjX3QDIISBidLCXChIt5yxzvzqvMQhGJEd-4cGGb3DvMQ4hQkH0LwqETisJZnUDuIf-meKc5-sDfTw.webp",
+    "source_page": "https://namu.wiki/w/%ED%8C%8C%EC%9A%B0%EC%8A%A4%ED%8A%B8%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.7",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:01_04",
+    "slot": 1,
+    "sinner_ko": "파우스트",
+    "index": 4,
+    "name_ko": "멀티크랙 사무소 대표",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/01_04.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/faust_multicrack_office_rep.webp",
+    "original_source": "https://i.namu.wiki/i/09fIztX8Pvcw8eL5IQfe2lJKfzXn1OY2mZm37WizaZAi398FD4Y1ycw1WHoDELxUxE9M23dCK20k0OMVHDmuk82n4hvVdr78jiClkW65yg_J26pihoOhysFdkpSdMlA2IC0jKABKo852Ke_cGsqjJw.webp",
+    "source_page": "https://namu.wiki/w/%ED%8C%8C%EC%9A%B0%EC%8A%A4%ED%8A%B8%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.5",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(face)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:01_05",
+    "slot": 1,
+    "sinner_ko": "파우스트",
+    "index": 5,
+    "name_ko": "남부 츠바이 협회 4과",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/01_05.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/faust_zwei_assoc_south_section_4.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/9/92/Zwei_Assoc._South_Section_4_Faust.png/revision/latest?cb=20230810171104",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Zwei_Assoc._South_Section_4_Faust.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:01_06",
+    "slot": 1,
+    "sinner_ko": "파우스트",
+    "index": 6,
+    "name_ko": "W사 2등급 정리 요원",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/01_06.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/faust_w_corp_l2_cleanup_agent.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/4/4e/W_Corp._L2_Cleanup_Agent_Faust.png/revision/latest?cb=20230313154409",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:W_Corp._L2_Cleanup_Agent_Faust.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:01_07",
+    "slot": 1,
+    "sinner_ko": "파우스트",
+    "index": 7,
+    "name_ko": "LCE E.G.O:: 홍염살",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/01_07.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/faust_lce_e_g_o_ardor_blossom_star.webp",
+    "original_source": "https://i.namu.wiki/i/l24-RsL5XjfXyHEJOsFb2LaRHVjenmnjeVUs4SVjoM-8TcYdLkrGzFbFi7KJoZCQoGV4cNu3T16V4vkhIAdBJbsSVFE4IjYIqFooXWO0a0BQKxtn3DYUlogG6Q7xMhc6YUMvv3Yct7DuOc5CTPMjBA.webp",
+    "source_page": "https://namu.wiki/w/%ED%8C%8C%EC%9A%B0%EC%8A%A4%ED%8A%B8%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.6",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:01_08",
+    "slot": 1,
+    "sinner_ko": "파우스트",
+    "index": 8,
+    "name_ko": "검계 살수",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/01_08.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/faust_blade_lineage_salsu.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/a/a0/Blade_Lineage_Salsu_Faust.png/revision/latest?cb=20240222034438",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Blade_Lineage_Salsu_Faust.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:01_09",
+    "slot": 1,
+    "sinner_ko": "파우스트",
+    "index": 9,
+    "name_ko": "로보토미 E.G.O:: 후회",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/01_09.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/faust_lobotomy_e_g_o_regret.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/d/df/Lobotomy_E.G.O_Regret_Faust.png/revision/latest?cb=20231026040805",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Lobotomy_E.G.O::Regret_Faust.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:01_10",
+    "slot": 1,
+    "sinner_ko": "파우스트",
+    "index": 10,
+    "name_ko": "쥐는 자",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/01_10.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/faust_the_one_who_grips.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/3/36/The_One_Who_Grips_Faust.png/revision/latest?cb=20230323045342",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:The_One_Who_Grips_Faust.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:01_11",
+    "slot": 1,
+    "sinner_ko": "파우스트",
+    "index": 11,
+    "name_ko": "동부 시 협회 3과",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/01_11.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/faust_shi_assoc_east_section_3.webp",
+    "original_source": "https://i.namu.wiki/i/NPO8bQ9z3G-AAJT471M7OGU8LdrolKUAD2_K_AkdUsmSM_rdMSHQJrwy8KqYMse43PZjZwTmYvtdU2E6JSotGVuCd0tEqbmbzZ0HjSGfq5qFp-8eBwLjTUy-HLOYfXze_kK-CTrhK68fX6tPlitWAQ.webp",
+    "source_page": "https://namu.wiki/w/%ED%8C%8C%EC%9A%B0%EC%8A%A4%ED%8A%B8%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.8",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:01_12",
+    "slot": 1,
+    "sinner_ko": "파우스트",
+    "index": 12,
+    "name_ko": "워더링하이츠 버틀러",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/01_12.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/faust_wuthering_heights_butler.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/f/fb/Wuthering_Heights_Butler_Faust.png/revision/latest?cb=20240404031400",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Wuthering_Heights_Butler_Faust.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:01_13",
+    "slot": 1,
+    "sinner_ko": "파우스트",
+    "index": 13,
+    "name_ko": "남부 세븐 협회 4과",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/01_13.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/faust_seven_assoc_south_section_4.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/e/e3/Seven_Assoc._South_Section_4_Faust.png/revision/latest?cb=20230907173821",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Seven_Assoc._South_Section_4_Faust.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:01_14",
+    "slot": 1,
+    "sinner_ko": "파우스트",
+    "index": 14,
+    "name_ko": "살아남은 로보토미 직원",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/01_14.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/faust_lobotomy_corp_remnant.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/e/ef/Lobotomy_Corp._Remnant_Faust.png/revision/latest?cb=20230228050533",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Lobotomy_Corp._Remnant_Faust.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:02_base",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": null,
+    "name_ko": "LCB 수감자",
+    "name_en": null,
+    "rarity": null,
+    "file": "assets/identities/02_base.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/don_lcb_sinner.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/5/55/LCB_Sinner_Don_Quixote.png/revision/latest?cb=20230310193701",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:LCB_Sinner_Don_Quixote.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:02_00",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 0,
+    "name_ko": "검지 대행자 - 개화 E.G.O:: 대행",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/02_00.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/don_the_index_proxy_effloresced_e_g_o_procuration.webp",
+    "original_source": "https://i.namu.wiki/i/fO9EgujkMoqgYSWa4n1YaLGBGn0xSaQ2_Zf9cnGXZVYx1D2PVLD9O03IQw6ToRxntiFHhpNB1cPMF8yqGyJfFQm2rT_5tWFqRkcS_JrfAxGXbh1T8tEtzJ4IHJF4J8xRYPCoT4pssEdDWJeekGOszw.webp",
+    "source_page": "https://namu.wiki/w/%EB%8F%88%ED%82%A4%ED%98%B8%ED%85%8C%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.9",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:02_02",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 2,
+    "name_ko": "오트쿠튀르:: 르누아르 브랜드 매니저",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/02_02.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/don_haute_couture_le_noir_brand_manager.webp",
+    "original_source": "https://limbuscompany.wiki.gg/images/Haute_Couture_Le_Noir_Brand_Manager_Don_Quixote.png",
+    "source_page": "https://limbuscompany.wiki.gg/wiki/File:Haute_Couture_Le_Noir_Brand_Manager_Don_Quixote.png",
+    "source_note": "wiki.gg 카드 이미지 (Chrome headless 캡처, curl 403으로 API 직접 다운로드 불가)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:02_03",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 3,
+    "name_ko": "흑수 - 미",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/02_03.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/don_heishou_pack_wei_branch.webp",
+    "original_source": "https://i.namu.wiki/i/VMcTtpSFFfEz40uH_bW5m-ewyAu2O47RPvlg1T4DQ0sO_gUgF-StD09tQQ_86ZTR0w13HAo-fLfUgnPSzC_or7HX0msXXapOLjs1PrGglflanWr8vVvg1u0rBq5ufAJz_mO__k8O1RXN8R-NqVsCpQ.webp",
+    "source_page": "https://namu.wiki/w/%EB%8F%88%ED%82%A4%ED%98%B8%ED%85%8C%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.8",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:02_04",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 4,
+    "name_ko": "동부 섕크 협회 3과",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/02_04.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/don_cinq_assoc_east_section_3.webp",
+    "original_source": "https://i.namu.wiki/i/sZsh1wEY00MKzD9-0xXCdELE2dGqkAasPKQHB6nMSKWzm9mXk1FwDaR5uR2jVi1rJlP5YYTuQaI_h9PRvDVoZz21rBPUBBW-xGwfkFHsIbVlmhP4I5HW6zeIplppLpiq00tPrZeYt1yYWtQU56L2rA.webp",
+    "source_page": "https://namu.wiki/w/%EB%8F%88%ED%82%A4%ED%98%B8%ED%85%8C%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.6",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:02_05",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 5,
+    "name_ko": "중지 작은 아우",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/02_05.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/don_the_middle_little_sister.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/1/14/The_Middle_Little_Sister_Don_Quixote.png/revision/latest?cb=20231123042257",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:The_Middle_Little_Sister_Don_Quixote.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:02_06",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 6,
+    "name_ko": "N사 중간 망치",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/02_06.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/don_n_corp_mittelhammer.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/2/23/N_Corp._Mittelhammer_Don_Quixote.png/revision/latest?cb=20230504045843",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:N_Corp._Mittelhammer_Don_Quixote.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:02_07",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 7,
+    "name_ko": "로보토미 E.G.O:: 사랑과 증오의 이름으로",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/02_07.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/don_lobotomy_e_g_o_in_the_name_of_love_and_hate.webp",
+    "original_source": "https://i.namu.wiki/i/4jhCvheGLymSg5JYvDqr3oeHwj4TH8pry9TAeAFOFKYgBxSAr7onycLSBa_bIi93Q8whcuoGeEB-RjKW3w8UZkCPFQE9oo3WPqhZLkzvg9zruYBc2Kk97ofqcSaVukZ58geX_a0lQzmzJYoSLcNgkQ.webp",
+    "source_page": "https://namu.wiki/w/%EB%8F%88%ED%82%A4%ED%98%B8%ED%85%8C%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.7",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(face)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:02_08",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 8,
+    "name_ko": "라만차랜드 실장",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/02_08.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/don_the_manager_of_la_manchaland.webp",
+    "original_source": "https://i.namu.wiki/i/XtllbsCt5x1Qq7ttFzEv_r4zON37neC1JgFOCDYiXzqsIc5Z1sIOcqbUv4q3-JEMzBUcvHpUdjNeYh4mcJ-cORNv1X7jy-KFxd4qrOOHzlbdKPmyAjEllpCj07YsFlBcr00r89q2f8e5BFTuuVpRZA.webp",
+    "source_page": "https://namu.wiki/w/%EB%8F%88%ED%82%A4%ED%98%B8%ED%85%8C%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.5",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:02_09",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 9,
+    "name_ko": "검계 살수",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/02_09.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/don_blade_lineage_salsu.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/4/4a/Blade_Lineage_Salsu_Don_Quixote.png/revision/latest?cb=20240222033909",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Blade_Lineage_Salsu_Don_Quixote.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:02_10",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 10,
+    "name_ko": "W사 3등급 정리 요원",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/02_10.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/don_w_corp_l3_cleanup_agent.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/4/4a/W_Corp._L3_Cleanup_Agent_Don_Quixote.png/revision/latest?cb=20230322230927",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:W_Corp._L3_Cleanup_Agent_Don_Quixote.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:02_11",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 11,
+    "name_ko": "T사 3등급 징수직 직원",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/02_11.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/don_t_corp_class_3_collection_staff.webp",
+    "original_source": "https://i.namu.wiki/i/6z2IgER1pml8-EWIq15scyVODZ7auPuKi8aEdPIpzNv4MT5uyO4YDQB6mZTGOnk6XPdQbE49sxXXtjLBXpMxiGrI1TuB1WPNb-3cWT7fnbvpQDKKVdsRdf6Gy3-qk_kFNXCtYZv7PsfLTRMrEIz4VA.webp",
+    "source_page": "https://namu.wiki/w/%EB%8F%88%ED%82%A4%ED%98%B8%ED%85%8C%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.4",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:02_12",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 12,
+    "name_ko": "로보토미 E.G.O:: 초롱",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/02_12.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/don_lobotomy_e_g_o_lantern.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/6/68/Lobotomy_E.G.O_Lantern_Don_Quixote.png/revision/latest?cb=20240111071821",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Lobotomy_E.G.O::Lantern_Don_Quixote.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:02_13",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 13,
+    "name_ko": "남부 섕크 협회 5과 부장",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/02_13.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/don_cinq_assoc_south_section_5_director.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/6/60/Cinq_Assoc._South_Section_5_Director_Don_Quixote.png/revision/latest?cb=20230720070112",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Cinq_Assoc._South_Section_5_Director_Don_Quixote.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:02_14",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 14,
+    "name_ko": "남부 시 협회 5과 부장",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/02_14.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/don_shi_assoc_south_section_5_director.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/8/8d/Shi_Assoc._South_Section_5_Director_Don_Quixote.png/revision/latest?cb=20230322230858",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Shi_Assoc._South_Section_5_Director_Don_Quixote.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:03_base",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": null,
+    "name_ko": "LCB 수감자",
+    "name_en": null,
+    "rarity": null,
+    "file": "assets/identities/03_base.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ryoshu_lcb_sinner.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/d/da/LCB_Sinner_Ry%C5%8Dsh%C5%AB.png/revision/latest?cb=20230313183627",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:LCB_Sinner_Ryōshū.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:03_00",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 0,
+    "name_ko": "에드가 가문 치프 버틀러",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/03_00.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ryoshu_edgar_family_chief_butler.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/b/bc/Edgar_Family_Chief_Butler_Ry%C5%8Dsh%C5%AB.png/revision/latest?cb=20240418033159",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Edgar_Family_Chief_Butler_Ryōshū.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:03_01",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 1,
+    "name_ko": "오트쿠튀르:: 르누아르 신발관",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/03_01.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ryoshu_haute_couture_le_noir_footwear_hall.webp",
+    "original_source": "https://i.namu.wiki/i/uqnJne0uLxlTQa_epC9W9mpi4hg7yw1Cn5I2KoeY7vNXm99dytuoBvC4mDeG2l-_NgcRgoYtEkj8ZcBhKTehMHvpaljPk0l4xT3yhrxVtgd-ltBuje52buSBOJJZbfhEY9Fs58ZQteODfwcpLM5ngQ.webp",
+    "source_page": "https://namu.wiki/w/%EB%A3%8C%EC%8A%88/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.11",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:03_02",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 2,
+    "name_ko": "거미집의 검",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/03_02.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ryoshu_blade_of_the_house_of_spiders.webp",
+    "original_source": "https://i.namu.wiki/i/Vg8JtHtTg3v286WXbeL7lHbvjqcTjuECav2DJIynPTm02LsyL_Pk38BMjICTN2tNKutKguGCHMGAcd0P3JfsQUEmcQkfG0yFlvqRXwm9RfLziRy1yOCPQaL1flSk5Ps9xxv_Vd6ah4CTgN9IkcWSZw.webp",
+    "source_page": "https://namu.wiki/w/%EB%A3%8C%EC%8A%88/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.10",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(face)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:03_03",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 3,
+    "name_ko": "로보토미 E.G.O:: 잔향·외로움",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/03_03.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ryoshu_lobotomy_e_g_o_faint_aroma_solitude.webp",
+    "original_source": "https://i.namu.wiki/i/E9nbDiw_OHYUXgWSS1Zb_pbD14N5iNbKX9ZncVM33L97r5iPzv2JO9Y5f0BgFwC8HK1PR0awfCfrmUu9eD759I0eO8UEAT_58vwd0PtkvPkCZ-Wb1-BzTZm9KTl3UXztdX5XrSB_Jk-OtNE4ynCaUw.webp",
+    "source_page": "https://namu.wiki/w/%EB%A3%8C%EC%8A%88/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.9",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(face)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:03_04",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 4,
+    "name_ko": "홍원 방랑무사",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/03_04.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ryoshu_drifting_blade_of_hongyuan.webp",
+    "original_source": "https://i.namu.wiki/i/3te0cY8UokkdrXfyqm7pMCh6yzl70TMxI5s5qYDhURoXJzRLJN6vssGV3NIh7xdnd4onuvW-ZN5gjUayxxV8FxWj9WWH5-CgUmo2Kss6UWcPeECy5rD4VA6MFCrXgNrnXZzURdOeQ8AfPSYcNtOOpQ.webp",
+    "source_page": "https://namu.wiki/w/%EB%A3%8C%EC%8A%88/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.8",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(face)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:03_05",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 5,
+    "name_ko": "흑수 - 묘",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/03_05.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ryoshu_heishou_pack_mao_branch.webp",
+    "original_source": "https://i.namu.wiki/i/dl4RO0nsbrgBgniLq5FedQ7g-5FNi19ukHvPBoGNlDaWF4pm5YFLrOzL4KLAWh6ION0MtFKvmrSi0wu1Lf8PZWQW0Qprex9jxiSIdC8aR1Xb6B3TqK9Fe9fXgU3UQnIAF7CAdNoI9G_6NLjUhwDSFA.webp",
+    "source_page": "https://namu.wiki/w/%EB%A3%8C%EC%8A%88/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.6",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(face)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:03_06",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 6,
+    "name_ko": "로보토미 E.G.O:: 적안·참회",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/03_06.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ryoshu_lobotomy_e_g_o_red_eyes_penitence.webp",
+    "original_source": "https://i.namu.wiki/i/DTn5BfIij2eg7u1BiTzzadCNIOs8X_YaqTr9PJprb2BxdirfRwLKM4WFCVN0OBTNVzl6c-_549s3lhBmo8o7KGoHg4zEqsOZTEgG-BMJFNUU8Z2FRA_-hmPCIWaGLOrk9cLRcZ7NJm1muzscxBOQQA.webp",
+    "source_page": "https://namu.wiki/w/%EB%A3%8C%EC%8A%88/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.5",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:03_07",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 7,
+    "name_ko": "LCCB 대리",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/03_07.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ryoshu_lccb_assistant_manager.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/e/e3/LCCB_Assistant_Manager_Ry%C5%8Dsh%C5%AB.png/revision/latest?cb=20231116061508",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:LCCB_Assistant_Manager_Ryōshū.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:03_08",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 8,
+    "name_ko": "N사 E.G.O:: 경멸, 경외",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/03_08.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ryoshu_n_corp_e_g_o_contempt_awe.webp",
+    "original_source": "https://i.namu.wiki/i/L52wkQqXTYV1hy2d5oYigsxaJrPMFHem9YeBRIVygFR5-iXCXPSz93dOxay6OXY47hjMIpf9T7dhQSAMobY18nuuo4nVRDOlwFP5waZ7i6bjpuigtc41rWHOKmBDYWcHnwb-tCIoEDEn6UQE9itFmA.webp",
+    "source_page": "https://namu.wiki/w/%EB%A3%8C%EC%8A%88/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.7",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:03_09",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 9,
+    "name_ko": "남부 리우 협회 4과",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/03_09.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ryoshu_liu_assoc_south_section_4.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/e/e0/Liu_Assoc._South_Section_4_Ry%C5%8Dsh%C5%AB.png/revision/latest?cb=20240307034313",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Liu_Assoc._South_Section_4_Ryōshū.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:03_10",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 10,
+    "name_ko": "W사 3등급 정리 요원",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/03_10.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ryoshu_w_corp_l3_cleanup_agent.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/0/0e/W_Corp._L3_Cleanup_Agent_Ry%C5%8Dsh%C5%AB.png/revision/latest?cb=20230824164450",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:W_Corp._L3_Cleanup_Agent_Ryōshū.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:03_11",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 11,
+    "name_ko": "20구 유로지비",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/03_11.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ryoshu_district_20_yurodivy.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/6/62/District_20_Yurodivy_Ry%C5%8Dsh%C5%AB.png/revision/latest?cb=20240613035936",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:District_20_Yurodivy_Ryōshū.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:03_12",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 12,
+    "name_ko": "흑운회 와카슈",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/03_12.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ryoshu_kurokumo_clan_wakashu.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/4/4e/Kurokumo_Clan_Wakashu_Ry%C5%8Dsh%C5%AB.png/revision/latest?cb=20230228050107",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Kurokumo_Clan_Wakashu_Ryōshū.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:03_13",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 13,
+    "name_ko": "료. 고. 파. 주방장",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/03_13.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ryoshu_r_b_chef_de_cuisine.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/7/71/R.B._Chef_de_Cuisine_Ry%C5%8Dsh%C5%AB.png/revision/latest?cb=20230420091417",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:R.B._Chef_de_Cuisine_Ryōshū.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:03_14",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 14,
+    "name_ko": "남부 세븐 협회 6과",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/03_14.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ryoshu_seven_assoc_south_section_6.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/f/fa/Seven_Assoc._South_Section_6_Ry%C5%8Dsh%C5%AB.png/revision/latest?cb=20230313110607",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Seven_Assoc._South_Section_6_Ryōshū.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:04_base",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": null,
+    "name_ko": "LCB 수감자",
+    "name_en": null,
+    "rarity": null,
+    "file": "assets/identities/04_base.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/meursault_lcb_sinner.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/1/11/LCB_Sinner_Meursault.png/revision/latest?cb=20230310193810",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:LCB_Sinner_Meursault.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:04_00",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 0,
+    "name_ko": "남부 디에치 협회 4과 부장",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/04_00.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/meursault_dieci_assoc_south_section_4_director.webp",
+    "original_source": "https://i.namu.wiki/i/uh7HossT2y21zxyalHVPH_03kh_XQ4u1beoCpk94V4oj2Xs0rAu0blM76xqDpN2K0c7cK3GzShNsWFkaCFRxli9OUcg9V0byTbV-8y4pE_teMxX3FouStIK_Tq4APKaLT2pHFdso-6_s9pMncNkoBw.webp",
+    "source_page": "https://namu.wiki/w/%EB%AB%BC%EB%A5%B4%EC%86%8C/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.5",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(center)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:04_02",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 2,
+    "name_ko": "약지 야수파 스튜던트",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/04_02.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/meursault_the_ring_fauvist_student.webp",
+    "original_source": "https://i.namu.wiki/i/YWoH-Rfm2tZCtfq-EFHWrXK89YWYkYbK9EYWubrtYxoXe4OrsnNtQB7m_J6-HMiFcm0d8PMPRNAS_NjoV8dWLfXm3bvaz3PpEpI43oMjGOMjprSnKNi8U7kQxPNobRgYRmw2hJrklqp_7Aj5O30hvA.webp",
+    "source_page": "https://namu.wiki/w/%EB%AB%BC%EB%A5%B4%EC%86%8C/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.10",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:04_03",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 3,
+    "name_ko": "로보토미 E.G.O:: 호넷 [변조]",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/04_03.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/meursault_lobotomy_e_g_o_hornet_alteration.webp",
+    "original_source": "https://i.namu.wiki/i/rAEo1yRr5LP5JnW-Jq4UTj2bvIJprb0XlhjiAuriSC51rSV8-BB85_3bRNZwC7GsZk6TBTFtGhhLsxCN5ddcitHE9nhNLqOtYOCqB5KFgdhHtcmFOeRkHNy_qMrzSV3fR6XH74OIXDrufk2fqr-DuA.webp",
+    "source_page": "https://namu.wiki/w/%EB%AB%BC%EB%A5%B4%EC%86%8C/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.9",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(center)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:04_04",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 4,
+    "name_ko": "동부 엄지 카포IIII",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/04_04.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/meursault_the_thumb_east_capo_iiii.webp",
+    "original_source": "https://i.namu.wiki/i/mWOFxTwFYtadPMUttsU72JDPfnaGP9bQeEG1ft6s49aaRpOkn8ZHTVhQP-IhME3R5TTy-3GL-IQdn67gKBhSERYSddd_irq6tj0NTh6Mv-ns9u1nWJIs4fI8J20fKiTtFRCrGp3oLO96tsrmLkX0xQ.webp",
+    "source_page": "https://namu.wiki/w/%EB%AB%BC%EB%A5%B4%EC%86%8C/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.7",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(center)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:04_05",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 5,
+    "name_ko": "서부 섕크 협회 3과",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/04_05.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/meursault_cinq_assoc_west_section_3.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/1/1b/Cinq_Assoc._West_Section_3_Meursault.png/revision/latest?cb=20251229190621",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Cinq_Assoc._West_Section_3_Meursault.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:04_06",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 6,
+    "name_ko": "중지 작은 아우",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/04_06.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/meursault_the_middle_little_brother.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/c/c7/The_Middle_Little_Brother_Meursault.png/revision/latest?cb=20231123045250",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:The_Middle_Little_Brother_Meursault.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:04_07",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 7,
+    "name_ko": "R사 제 4무리 코뿔소팀",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/04_07.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/meursault_r_corp_4th_pack_rhino.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/a/ab/R_Corp._4th_Pack_Rhino_Meursault.png/revision/latest?cb=20230713202815",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:R_Corp._4th_Pack_Rhino_Meursault.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:04_08",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 8,
+    "name_ko": "장미스패너 공방 해결사",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/04_08.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/meursault_rosespanner_workshop_fixer.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/b/b2/Rosespanner_Workshop_Fixer_Meursault.png/revision/latest?cb=20230601202718",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Rosespanner_Workshop_Fixer_Meursault.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:04_09",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 9,
+    "name_ko": "N사 큰 망치",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/04_09.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/meursault_n_corp_gro_hammer.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/c/c0/N_Corp._Gro%C3%9Fhammer_Meursault.png/revision/latest?cb=20230314005053",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:N_Corp._Großhammer_Meursault.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:04_10",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 10,
+    "name_ko": "라만차랜드 왕자",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/04_10.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/meursault_the_prince_of_la_manchaland.webp",
+    "original_source": "https://i.namu.wiki/i/FSlTJ81IhT2yh0xPVrGYmbUnZyV90VdUjnjVS34pcxXNZGgRnUd0BXYUrroGqwpn0Pq6Iut8lvQkTdptHnBfQHILuATPjIzaRF2Il28XZp2ysOqip_iIZrPBGFdNXCEXePWPPMziUtt78HzfT7XVig.webp",
+    "source_page": "https://namu.wiki/w/%EB%AB%BC%EB%A5%B4%EC%86%8C/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.8",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:04_11",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 11,
+    "name_ko": "검계 우두머리",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/04_11.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/meursault_blade_lineage_mentor.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/3/36/Blade_Lineage_Mentor_Meursault.png/revision/latest?cb=20240222033429",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Blade_Lineage_Mentor_Meursault.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:04_12",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 12,
+    "name_ko": "W사 2등급 정리 요원",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/04_12.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/meursault_w_corp_l2_cleanup_agent.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/a/a1/W_Corp._L2_Cleanup_Agent_Meursault.png/revision/latest?cb=20230228050443",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:W_Corp._L2_Cleanup_Agent_Meursault.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:04_13",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 13,
+    "name_ko": "데드레빗츠 보스",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/04_13.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/meursault_dead_rabbits_boss.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/7/7f/Dead_Rabbits_Boss_Meursault.png/revision/latest?cb=20240328033113",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Dead_Rabbits_Boss_Meursault.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:04_14",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 14,
+    "name_ko": "남부 리우 협회 6과",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/04_14.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/meursault_liu_assoc_south_section_6.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/5/57/Liu_Assoc._South_Section_6_Meursault.png/revision/latest?cb=20230228050204",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Liu_Assoc._South_Section_6_Meursault.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:05_base",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": null,
+    "name_ko": "LCB 수감자",
+    "name_en": null,
+    "rarity": null,
+    "file": "assets/identities/05_base.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/honglu_lcb_sinner.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/9/94/LCB_Sinner_Hong_Lu.png/revision/latest?cb=20230310193739",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:LCB_Sinner_Hong_Lu.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:05_00",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 0,
+    "name_ko": "남부 디에치 협회 4과",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/05_00.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/honglu_dieci_assoc_south_section_4.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/d/d4/Dieci_Assoc._South_Section_4_Hong_Lu.png/revision/latest?cb=20240202215836",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Dieci_Assoc._South_Section_4_Hong_Lu.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:05_02",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 2,
+    "name_ko": "동부 섕크 협회 3과",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/05_02.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/honglu_cinq_assoc_east_section_3.webp",
+    "original_source": "https://i.namu.wiki/i/ekOunj-FgBO-MhBykKw4EKIodbpa96Sb8J5r8MpMAw33UN5t2PZN1s1s4xp0puR_B1iIAqUWDsZ7vDb7zmyu-6-gl5k5CthqhTRNwrN3AGFyCGT3wyl3Q7Dtcx5zqe-JbZw2OqZH87w_W4QkZe4bVg.webp",
+    "source_page": "https://namu.wiki/w/%ED%99%8D%EB%A3%A8/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.10",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(center)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:05_03",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 3,
+    "name_ko": "거미집 약지 아비",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/05_03.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/honglu_the_house_of_spiders_the_ring_nursefather.webp",
+    "original_source": "https://i.namu.wiki/i/3OtceSNIBIsND16MvheiawEp-hQi3WNZWsM79MFMw7ozfg7875SGALq8LCQO7SgCij2WubIY55OkVMLl216-7eDB6Boe5VKWYLGG_y01JaKJdVtAtlInU9iR-e70SpzPXO4PlQOHssOKF9Q8aDtMbw.webp",
+    "source_page": "https://namu.wiki/w/%ED%99%8D%EB%A3%A8/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.8",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:05_04",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 4,
+    "name_ko": "홍원 군주",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/05_04.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/honglu_the_lord_of_hongyuan.webp",
+    "original_source": "https://i.namu.wiki/i/g2JzKdoILP04WYFTgWZ2ajSDFbSB2_O8CCEPSvx17r0VdUp2WtuWM2cumrSeFlgjcgyNGrj8ijZ8muUniUTo89bnBPFAnBV-_dwb87lHtmY3ROGiHxQG077y8Rv75crHoavnCba8P_NvoH8U4O3Few.webp",
+    "source_page": "https://namu.wiki/w/%ED%99%8D%EB%A3%A8/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.7",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:05_05",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 5,
+    "name_ko": "마침표 사무소 대표",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/05_05.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/honglu_full_stop_office_rep.webp",
+    "original_source": "https://i.namu.wiki/i/-Ir9qI9LfokNqQHufDmOMT_Fn9OwfBWQ5S7WTL1UDT93xH9ppuf01E6dgjDMFwhn2sU1vR0Ihg3ven6U-JT9m2qH9oiilt6q1rZb5ErqG6eWYXKkRtKAWrPh36EScAN11KgDtF3b-V2I6pZZveHSHQ.webp",
+    "source_page": "https://namu.wiki/w/%ED%99%8D%EB%A3%A8/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.5",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:05_06",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 6,
+    "name_ko": "S사 추노꾼",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/05_06.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/honglu_s_corp_ch_unokkun.webp",
+    "original_source": "https://i.namu.wiki/i/b5Kc9QxyvgghmOC9KqYMwzEPs1sxpmb1UJfr-LE0wP82wqEnTIIa8V1TO3zKhwD7H2zqLTJn_ZqbUdb4QLsucSPyxXOachU1Vyx5pXj8xAVM7tOuRBiv8vzT1zX15gzreCIEIZRnG0IWeUzJKHW-lA.webp",
+    "source_page": "https://namu.wiki/w/%ED%99%8D%EB%A3%A8/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.9",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(face)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:05_07",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 7,
+    "name_ko": "R사 제 4무리 순록팀",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/05_07.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/honglu_r_corp_4th_pack_reindeer.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/3/3c/R_Corp._4th_Pack_Reindeer_Hong_Lu.png/revision/latest?cb=20251231193527",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:R_Corp._4th_Pack_Reindeer_Hong_Lu.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:05_08",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 8,
+    "name_ko": "20구 유로지비",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/05_08.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/honglu_district_20_yurodivy.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/9/95/District_20_Yurodivy_Hong_Lu.png/revision/latest?cb=20240613035906",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:District_20_Yurodivy_Hong_Lu.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:05_09",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 9,
+    "name_ko": "W사 2등급 정리 요원",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/05_09.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/honglu_w_corp_l2_cleanup_agent.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/0/0a/W_Corp._L2_Cleanup_Agent_Hong_Lu.png/revision/latest?cb=20230824164439",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:W_Corp._L2_Cleanup_Agent_Hong_Lu.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:05_10",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 10,
+    "name_ko": "송곳니 사냥 사무소 해결사",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/05_10.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/honglu_fanghunt_office_fixer.webp",
+    "original_source": "https://i.namu.wiki/i/H3-HVfpu9vfNGdMMrI0nz3xajM0HB4yQQNXgfQTO5aOSqgTtLa5_3SnkShTB2VSvNwVV0ASj42dHV0JHnC4x262eCPJ0QI6F_mrjsjhymWYSbsI7K2sU-ylb5pZBhhiFmTD1ydZU1EhvvBkvc--rew.webp",
+    "source_page": "https://namu.wiki/w/%ED%99%8D%EB%A3%A8/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.2.5",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:05_11",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 11,
+    "name_ko": "갈고리 사무소 해결사",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/05_11.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/honglu_hook_office_fixer.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/1/18/Hook_Office_Fixer_Hong_Lu.png/revision/latest?cb=20231026040907",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Hook_Office_Fixer_Hong_Lu.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:05_12",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 12,
+    "name_ko": "K사 3등급 적출직 직원",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/05_12.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/honglu_k_corp_class_3_excision_staff.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/7/70/K_Corp._Class_3_Excision_Staff_Hong_Lu.png/revision/latest?cb=20230629174842",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:K_Corp._Class_3_Excision_Staff_Hong_Lu.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:05_13",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 13,
+    "name_ko": "흑운회 와카슈",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/05_13.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/honglu_kurokumo_clan_wakashu.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/5/55/Kurokumo_Clan_Wakashu_Hong_Lu.png/revision/latest?cb=20230228050118",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Kurokumo_Clan_Wakashu_Hong_Lu.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:05_14",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 14,
+    "name_ko": "콩콩이파 두목",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/05_14.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/honglu_tingtang_gang_gangleader.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/a/ac/Tingtang_Gang_Gangleader_Hong_Lu.png/revision/latest?cb=20230228050604",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Tingtang_Gang_Gangleader_Hong_Lu.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:05_15",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 15,
+    "name_ko": "남부 리우 협회 5과",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/05_15.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/honglu_liu_assoc_south_section_5.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/e/e0/Liu_Assoc._South_Section_5_Hong_Lu.png/revision/latest?cb=20230406052158",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Liu_Assoc._South_Section_5_Hong_Lu.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:06_base",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": null,
+    "name_ko": "LCB 수감자",
+    "name_en": null,
+    "rarity": null,
+    "file": "assets/identities/06_base.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/heathcliff_lcb_sinner.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/7/77/LCB_Sinner_Heathcliff.png/revision/latest?cb=20230309183656",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:LCB_Sinner_Heathcliff.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:06_00",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 0,
+    "name_ko": "와일드헌트",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/06_00.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/heathcliff_wild_hunt.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/3/39/Wild_Hunt_Heathcliff.png/revision/latest?cb=20260419133029",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Wild_Hunt_Heathcliff.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:06_02",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 2,
+    "name_ko": "거미집 엄지 제자",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/06_02.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/heathcliff_the_house_of_spiders_the_thumb_apprentice.webp",
+    "original_source": "https://i.namu.wiki/i/TYHFr4z6ZjflWzwTNYgTA5hYQBUQeCIrNHd--lixpWXJ6G3wjY6taOpFp02L7eo8IfIBnUHzG9O5_gR_DIzzvopeO47qKwhemcFgZVxnUa7aX5li8Ayva5d7hKcHgJXfY7eItpeJzfRNweAI79cnSQ.webp",
+    "source_page": "https://namu.wiki/w/%ED%9E%88%EC%8A%A4%ED%81%B4%EB%A6%AC%ED%94%84%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.11",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:06_03",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 3,
+    "name_ko": "중지 작은 형님",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/06_03.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/heathcliff_the_middle_big_brother.webp",
+    "original_source": "https://i.namu.wiki/i/HXxEpV4zqBNLkf36yE_HgYqJkJFIDoiRhCYXLYkHMbDv-FJkgpjqgCbWlbKwd5J4K9LifAqw749Of4UQ_u1dTC3r6xbnOSBC-aMzAyI2j0MjuFdUw7zpvmvmTXwoO_driY9D23cFhiUvjModST-Ayg.webp",
+    "source_page": "https://namu.wiki/w/%ED%9E%88%EC%8A%A4%ED%81%B4%EB%A6%AC%ED%94%84%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.10",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:06_04",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 4,
+    "name_ko": "흑수 - 유 필두",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/06_04.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/heathcliff_heishou_pack_you_branch_adept.webp",
+    "original_source": "https://i.namu.wiki/i/Hf33oTixqwAvXKvaSYGigKVeeAmU6FFh55TGXhQVfUxGJYV39MazfFi3zqsZ5NXZtb1XzaCcURr0iqI1SmgUhmCAmpGydDR7HkLC89NZBzA0sNscCAeOxiygvXPvYRhoEYRyFK2YyYtueMrJn6OnTw.webp",
+    "source_page": "https://namu.wiki/w/%ED%9E%88%EC%8A%A4%ED%81%B4%EB%A6%AC%ED%94%84%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.9",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:06_05",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 5,
+    "name_ko": "마침표 사무소 해결사",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/06_05.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/heathcliff_full_stop_office_fixer.webp",
+    "original_source": "https://i.namu.wiki/i/jBGHtvqMtloRIGQ6owYDFrgkwrY3UJlPWg68NS8j2oszoAAWyAnnuIDLMjFW-0aQL8mX7x7PkOqKpKU2ALqROwXzOAxpYD7KTOBtI7DK5QILYURwAqp9nQhDpplcMbwHh-N9F-7Qv_oJFhQQ-3nL0g.webp",
+    "source_page": "https://namu.wiki/w/%ED%9E%88%EC%8A%A4%ED%81%B4%EB%A6%AC%ED%94%84%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.6",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(face)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:06_06",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 6,
+    "name_ko": "W사 4등급 정리 요원 - CCA",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/06_06.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/heathcliff_w_corp_l4_cleanup_agent_cca.webp",
+    "original_source": "https://i.namu.wiki/i/xAJdKfCSxkdUQPWYOorjePaSPOEP0VnSpcJz-BSXl3n1aRGBZntnKEs38uLvXKRtnBVkI2FIEPMELBemIIzqB-C7BHN2SRFZdzO-y65sARbT8kFPjL-iI_Tl_p6KuO1FN2HLiSGRCAMYesoiq1f1Mw.webp",
+    "source_page": "https://namu.wiki/w/%ED%9E%88%EC%8A%A4%ED%81%B4%EB%A6%AC%ED%94%84%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.8",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:06_07",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 7,
+    "name_ko": "흑운회 와카슈",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/06_07.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/heathcliff_kurokumo_clan_wakashu.webp",
+    "original_source": "https://i.namu.wiki/i/sx8UHVEqz2d719Z9flI9jKgmk8hlZbgXb2rqMn7nXFFwR8_JY6ui-McAc2G0tsZZVXylSU-poxhZ-tw5S97uehQjjjE6ayd1hHFc7bKWXayHTNlaJTJl2f2z0S4MiAxIjNW2zXzmjOsESy4EanPMFw.webp",
+    "source_page": "https://namu.wiki/w/%ED%9E%88%EC%8A%A4%ED%81%B4%EB%A6%AC%ED%94%84%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.7",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:06_08",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 8,
+    "name_ko": "멀티크랙 사무소 해결사",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/06_08.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/heathcliff_multicrack_office_fixer.webp",
+    "original_source": "https://i.namu.wiki/i/ivVuRezRTxvt35devZnaazRwa_y6F70yAKmRabDft5d37DA6d_I5oAlU4V1FjYryKhGs1lpCTNIwuWsqIXnRNZkCyBJEg0leuiB-WZcqexfTmyfj3VbmhncRKGXWjME082w5591xqOc4wTL4-D2e3A.webp",
+    "source_page": "https://namu.wiki/w/%ED%9E%88%EC%8A%A4%ED%81%B4%EB%A6%AC%ED%94%84%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.2.4",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(face)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:06_09",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 9,
+    "name_ko": "피쿼드호 작살잡이",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/06_09.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/heathcliff_the_pequod_harpooneer.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/8/8a/The_Pequod_Harpooneer_Heathcliff.png/revision/latest?cb=20231207090218",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:The_Pequod_Harpooneer_Heathcliff.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:06_10",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 10,
+    "name_ko": "N사 작은 망치",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/06_10.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/heathcliff_n_corp_kleinhammer.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/f/f5/N_Corp._Kleinhammer_Heathcliff.png/revision/latest?cb=20230323045333",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:N_Corp._Kleinhammer_Heathcliff.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:06_12",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 12,
+    "name_ko": "남부 외우피 협회 3과",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/06_12.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/heathcliff_ufi_assoc_south_section_3.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/7/77/%C3%96ufi_Assoc._South_Section_3_Heathcliff.png/revision/latest?cb=20240321035407",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Öufi_Assoc._South_Section_3_Heathcliff.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:06_13",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 13,
+    "name_ko": "로보토미 E.G.O:: 여우비",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/06_13.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/heathcliff_lobotomy_e_g_o_sunshower.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/e/eb/Lobotomy_E.G.O_Sunshower_Heathcliff.png/revision/latest?cb=20230608040906",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Lobotomy_E.G.O::Sunshower_Heathcliff.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:06_14",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 14,
+    "name_ko": "남부 세븐 협회 4과",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/06_14.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/heathcliff_seven_assoc_south_section_4.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/4/42/Seven_Assoc._South_Section_4_Heathcliff.png/revision/latest?cb=20230907173819",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Seven_Assoc._South_Section_4_Heathcliff.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:06_15",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 15,
+    "name_ko": "남부 시 협회 5과",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/06_15.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/heathcliff_shi_assoc_south_section_5.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/e/e6/Shi_Assoc._South_Section_5_Heathcliff.png/revision/latest?cb=20230228050344",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Shi_Assoc._South_Section_5_Heathcliff.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:07_base",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": null,
+    "name_ko": "LCB 수감자",
+    "name_en": null,
+    "rarity": null,
+    "file": "assets/identities/07_base.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ishmael_lcb_sinner.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/8/81/LCB_Sinner_Ishmael.png/revision/latest?cb=20230309183548",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:LCB_Sinner_Ishmael.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:07_00",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 0,
+    "name_ko": "에드가 가문 버틀러",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/07_00.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ishmael_edgar_family_butler.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/f/ff/Edgar_Family_Butler_Ishmael.png/revision/latest?cb=20240418033238",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Edgar_Family_Butler_Ishmael.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:07_01",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 1,
+    "name_ko": "오트쿠튀르:: 르루주 부티크",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/07_01.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ishmael_haute_couture_boutique_du_rouge.webp",
+    "original_source": "https://i.namu.wiki/i/SOhd5YtFfyGYsnVtfGh8rOMOAlboNOkAre9bLxlF8mNRNgCfxwZ9acz-gCPnfGyTJFDEv5NF7aIAVWwaTbBZKfLdBZXp6IzfznsfDtAveoAL6dCakIsx5iUOmapNmQABjwZXfrebxsMLAT63pH2egA.webp",
+    "source_page": "https://namu.wiki/w/%EC%9D%B4%EC%8A%A4%EB%A7%88%EC%97%98%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.11",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:07_02",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 2,
+    "name_ko": "거미집 중지 제자",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/07_02.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ishmael_the_house_of_spiders_the_middle_apprentice.webp",
+    "original_source": "https://i.namu.wiki/i/GAzSJ3wVMuNKKO3DFtV78gIxS8De_mvSMj7XntcpersjZiTK27RzzbwVaZ4vSRe1vwN9b1pC2odiBG5fwHwtA0Zi6rsJLwh2dgZSs-Awhy_wiuRknPSgyrf_iSbLy7lHyjZU-DCPE37cMSr--15EDQ.webp",
+    "source_page": "https://namu.wiki/w/%EC%9D%B4%EC%8A%A4%EB%A7%88%EC%97%98%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.9",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(center)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:07_03",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 3,
+    "name_ko": "정사무소 대표",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/07_03.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ishmael_jeong_s_office_rep.webp",
+    "original_source": "https://i.namu.wiki/i/odyj5IZl6od17bGsUPNZXi62Ufc1cSOV2VecpAnBccgW0XO_mMrgVMYvFxO2aQ_KSfZJDYzeO-0779di9aK9hszIRNznpg5o2EzNTdTevtWRhe7fZnM0tDp9XDgvvpOF7rxGXvajWYtr19FUpRZfBw.webp",
+    "source_page": "https://namu.wiki/w/%EC%9D%B4%EC%8A%A4%EB%A7%88%EC%97%98%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.8",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:07_04",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 4,
+    "name_ko": "가주 후보",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/07_04.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ishmael_family_hierarch_candidate.webp",
+    "original_source": "https://i.namu.wiki/i/ATJPSpZp_N3z8NcUeWzwMSJKzu2bmWlnu64zp00SshBgSUNJP9AZ5Nl9m3gdyyeoGOwY8Pk7jzmwrkdyx0k_RVWNPM6uDpVDy7skcZfsDqIUC5BZL8vfYW8TEObYvtn4ZZO9xsSXFAjvPMjChkrHTw.webp",
+    "source_page": "https://namu.wiki/w/%EC%9D%B4%EC%8A%A4%EB%A7%88%EC%97%98%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.7",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:07_05",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 5,
+    "name_ko": "피쿼드호 선장",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/07_05.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ishmael_the_pequod_captain.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/8/8a/The_Pequod_Captain_Ishmael.png/revision/latest?cb=20240208033634",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:The_Pequod_Captain_Ishmael.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:07_06",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 6,
+    "name_ko": "남부 리우 협회 4과",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/07_06.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ishmael_liu_assoc_south_section_4.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/7/71/Liu_Assoc._South_Section_4_Ishmael.png/revision/latest?cb=20230706184934",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Liu_Assoc._South_Section_4_Ishmael.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:07_07",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 7,
+    "name_ko": "LCCB 대리",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/07_07.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ishmael_lccb_assistant_manager.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/0/04/LCCB_Assistant_Manager_Ishmael.png/revision/latest?cb=20230310181444",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:LCCB_Assistant_Manager_Ishmael.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:07_08",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 8,
+    "name_ko": "LCD 현장추리팀",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/07_08.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ishmael_lcd_osir_team.webp",
+    "original_source": "https://i.namu.wiki/i/2wEsIJPSET7v0SAZLKOuW9Q1wWe0iD5o1kxGVtN3wpJz6-vE8vM1TBdueuz9jaJkNgvNfutfA40yvJ7X3_4O0vdSO7bCFnX-YwC5lkFuryf6UqjhkK_NJIqX8ieEud9qwAIENXP75yu1FJvK2SKfUQ.webp",
+    "source_page": "https://namu.wiki/w/%EC%9D%B4%EC%8A%A4%EB%A7%88%EC%97%98%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.10",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:07_09",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 9,
+    "name_ko": "흑운회 부조장",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/07_09.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ishmael_kurokumo_clan_captain.webp",
+    "original_source": "https://i.namu.wiki/i/YZI97w7dtjUTTfw5qrD4yNJFRh1Nvg6kuqLssSm-VJlFLlocgeLlILkJP2bjzdarulTJVSNWDKfwv4jCA01fziSd39EBcENIVsBTtOvmZH0DbHjCcE_PjPVuBWEjnL9vjmhNgRWrt-ectMoCr27s_w.webp",
+    "source_page": "https://namu.wiki/w/%EC%9D%B4%EC%8A%A4%EB%A7%88%EC%97%98%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.6",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(face)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:07_10",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 10,
+    "name_ko": "어금니 보트 센터 해결사",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/07_10.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ishmael_molar_boatworks_fixer.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/7/7a/Molar_Boatworks_Fixer_Ishmael.png/revision/latest?cb=20230728134637",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Molar_Boatworks_Fixer_Ishmael.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:07_11",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 11,
+    "name_ko": "서부 츠바이 협회 3과",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/07_11.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ishmael_zwei_assoc_west_section_3.webp",
+    "original_source": "https://i.namu.wiki/i/vsFZxH5aQQDWd5G9L5EqycQ72f0aEcIrBxIYwS9-UkQ5JLsre_gouELT6OuVS_NDziqw9BwjaY5qNc5r8mwz6pzTxERalkMa9OOPFpY6oJJwJ_qnIe5P8DTm1DLiRKshmoykerXlpo-W-3PS2kXQjA.webp",
+    "source_page": "https://namu.wiki/w/%EC%9D%B4%EC%8A%A4%EB%A7%88%EC%97%98%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.5",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(center)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:07_12",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 12,
+    "name_ko": "R사 제 4무리 순록팀",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/07_12.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ishmael_r_corp_4th_pack_reindeer.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/a/ab/R_Corp._4th_Pack_Reindeer_Ishmael.png/revision/latest?cb=20230312191617",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:R_Corp._4th_Pack_Reindeer_Ishmael.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:07_13",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 13,
+    "name_ko": "남부 시 협회 5과",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/07_13.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ishmael_shi_assoc_south_section_5.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/2/29/Shi_Assoc._South_Section_5_Ishmael.png/revision/latest?cb=20230310183240",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Shi_Assoc._South_Section_5_Ishmael.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:07_14",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 14,
+    "name_ko": "로보토미 E.G.O:: 출렁임",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/07_14.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/ishmael_lobotomy_e_g_o_sloshing.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/6/62/Lobotomy_E.G.O_Sloshing_Ishmael.png/revision/latest?cb=20230615171254",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Lobotomy_E.G.O::Sloshing_Ishmael.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:08_base",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": null,
+    "name_ko": "LCB 수감자",
+    "name_en": null,
+    "rarity": null,
+    "file": "assets/identities/08_base.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/rodion_lcb_sinner.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/3/32/LCB_Sinner_Rodion.png/revision/latest?cb=20230310193833",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:LCB_Sinner_Rodion.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:08_00",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 0,
+    "name_ko": "로보토미 E.G.O:: 눈물로 벼려낸 검",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/08_00.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/rodion_lobotomy_e_g_o_the_sword_sharpened_with_tears.webp",
+    "original_source": "https://i.namu.wiki/i/abTkuPKggnmW7FkJBXcnRt4u2czVPegSUfbVk8v1nwsLXK382cDQA4xPCQvfviyr53q8YYLvJfDJq-rxkr_0fbFTyDZkGJo6pabHeK_C-QQE-XdTZ4o8vhihEEf8CbYA0Em82FL23iEoowVz_0v0Og.webp",
+    "source_page": "https://namu.wiki/w/%EB%A1%9C%EC%9F%88%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.8",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(face)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:08_01",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 1,
+    "name_ko": "오트쿠튀르:: 수선실",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/08_01.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/rodion_haute_couture_alteration_shop.webp",
+    "original_source": "https://i.namu.wiki/i/w6cILeT6rPCB8ffzGWLxP8x-gLEVhHm0AeHhnw2AgGGP0AKixrvPs5pZooIiRZICrKQKedeuAYUBJNMm6V_RcQTs2EKa8qXoRxpX8xR7r_8MMwhfoZEs4GNtX897SPUiwANO8hhJqb8s2l5Abn8ydg.webp",
+    "source_page": "https://namu.wiki/w/%EB%A1%9C%EC%9F%88%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.12",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:08_02",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 2,
+    "name_ko": "거미집 엄지 아비",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/08_02.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/rodion_the_house_of_spiders_the_thumb_nursefather.webp",
+    "original_source": "https://i.namu.wiki/i/UeOiaUfFJ3842-_uqloTvp9W1gZ808DUdlYLubxMfuWqFd3CG5QQc5-C09-upeuZs8CFymBHXkKlhR7Cs_ftrLQgTKzkF_6LTB3heF-yQ7hBC17lxP2TVngZ-6sxoqiqbzXdOqJfdkQHJmlNX__j9Q.webp",
+    "source_page": "https://namu.wiki/w/%EB%A1%9C%EC%9F%88%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.11",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(center)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:08_03",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 3,
+    "name_ko": "약지 야수파 도슨트",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/08_03.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/rodion_the_ring_fauvist_docent.webp",
+    "original_source": "https://i.namu.wiki/i/Kia5ZMuR262S5YWMhWK28Q7phhh1Q0L28vXmNQ14g7nIEkzo4Tp-rCEoe5oNSp02kDJ5nrc0R03kYO45kvNrdelyCMvZmKE4y2ElBec40gVfacfqLczpHsvwERdaVwdn8E9iuRSOFXc1rQP2yFGWUg.webp",
+    "source_page": "https://namu.wiki/w/%EB%A1%9C%EC%9F%88%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.10",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:08_04",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 4,
+    "name_ko": "흑수 - 사",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/08_04.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/rodion_heishou_pack_si_branch.webp",
+    "original_source": "https://i.namu.wiki/i/bnNbWScReLVoDk5UeEb-bAuDOctvrDeFNqVr9WWHn8pAJbZFKe68pvQCrER_gmoNfSsraNsRHkG-Mz4g8YiX1uuOZbcG2GB3W4OcGbWns3FOh2bQ3zXKWMvdttTyhQgrEHt-JFTiD6u7OnRHV7x0Bg.webp",
+    "source_page": "https://namu.wiki/w/%EB%A1%9C%EC%9F%88%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.7",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:08_05",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 5,
+    "name_ko": "남부 디에치 협회 4과",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/08_05.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/rodion_dieci_assoc_south_section_4.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/3/32/Dieci_Assoc._South_Section_4_Rodion.png/revision/latest?cb=20230921065744",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Dieci_Assoc._South_Section_4_Rodion.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:08_06",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 6,
+    "name_ko": "N사 중간 망치",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/08_06.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/rodion_n_corp_mittelhammer.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/1/1a/N_Corp._Mittelhammer_Rodion.png/revision/latest?cb=20230314005149",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:N_Corp._Mittelhammer_Rodion.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:08_07",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 7,
+    "name_ko": "라만차랜드 공주",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/08_07.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/rodion_the_princess_of_la_manchaland.webp",
+    "original_source": "https://i.namu.wiki/i/7LVjyUoncqgJo7S6eB0I9mJXYHTMv9KS_XnmxZCccMETQna___lTHJllPDf2W78hOT_qjMEMB2T6NRs7FCbxMLo3ZerYaVg-K5ZB4-PgIqegjUtZE_K8rAyxEH8EOQW74qIfulWbaASO5g77wxeWfw.webp",
+    "source_page": "https://namu.wiki/w/%EB%A1%9C%EC%9F%88%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.6",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:08_08",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 8,
+    "name_ko": "T사 2등급 징수직 직원",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/08_08.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/rodion_t_corp_class_2_collection_staff.webp",
+    "original_source": "https://i.namu.wiki/i/y4njxfNoViXOzXrqi5SU1akz10Fve2cwX1PCPTdswE7rG-QuyXoU_dEKnLb4m4LOf7tZS-GGHcKQQNw8qGP1vOZqhtK3Leob35jXgUhUVXh-PRuN5Nv6jCt9S71ZkrpkEvcMR6Do9xkYF1zM6j37fg.webp",
+    "source_page": "https://namu.wiki/w/%EB%A1%9C%EC%9F%88%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.2.4",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(face)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:08_09",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 9,
+    "name_ko": "남부 리우 협회 4과 부장",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/08_09.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/rodion_liu_assoc_south_section_4_director.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/d/dc/Liu_Assoc._South_Section_4_Director_Rodion.png/revision/latest?cb=20240307034222",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Liu_Assoc._South_Section_4_Director_Rodion.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:08_10",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 10,
+    "name_ko": "흑운회 와카슈",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/08_10.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/rodion_kurokumo_clan_wakashu.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/9/9e/Kurokumo_Clan_Wakashu_Rodion.png/revision/latest?cb=20230228050127",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Kurokumo_Clan_Wakashu_Rodion.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:08_11",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 11,
+    "name_ko": "R사 제 4무리 순록팀",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/08_11.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/rodion_r_corp_4th_pack_reindeer.webp",
+    "original_source": "https://i.namu.wiki/i/GJXP7wFm9SL2iOOnijl8IWKc8r4tF8wU7CokroY6-0E7ATRJhOIOImSnoyOeVCC0SbbudcicjhgAczIwT5h6twCHQmgSIF02bcWMYyhb-dQeYDDSQlwSiN8eGM-5L6WmOpIzveyIBkLmslGGuCHEWQ.webp",
+    "source_page": "https://namu.wiki/w/%EB%A1%9C%EC%9F%88%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.9",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(face)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:08_12",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 12,
+    "name_ko": "북부 제뱌찌 협회 3과",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/08_12.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/rodion_devyat_assoc_north_section_3.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/1/1b/Devyat%27_Assoc._North_Section_3_Rodion.png/revision/latest?cb=20260215143207",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Devyat'_Assoc._North_Section_3_Rodion.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:08_13",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 13,
+    "name_ko": "장미스패너 공방 대표",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/08_13.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/rodion_rosespanner_workshop_rep.webp",
+    "original_source": "https://i.namu.wiki/i/TBu8GXEiSeuEc872DmaytNSkXjuP0rbDEwir_FUUkETmj7Q2L7sG_rP0QZHhq6Pzv-OJ0iIHD1oftd9INTBhwYtahp8A6j2G4y0W6KSiVe1BVoQh_YwyHUGDgtL4h4p1z8nM3dBdf0lzzDjDH5f18w.webp",
+    "source_page": "https://namu.wiki/w/%EB%A1%9C%EC%9F%88%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.2",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:08_14",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 14,
+    "name_ko": "남부 츠바이 협회 5과",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/08_14.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/rodion_zwei_assoc_south_section_5.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/2/2e/Zwei_Assoc._South_Section_5_Rodion.png/revision/latest?cb=20230713204032",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Zwei_Assoc._South_Section_5_Rodion.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:08_15",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 15,
+    "name_ko": "LCCB 대리",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/08_15.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/rodion_lccb_assistant_manager.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/2/2f/LCCB_Assistant_Manager_Rodion.png/revision/latest?cb=20230228050524",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:LCCB_Assistant_Manager_Rodion.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:09_base",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": null,
+    "name_ko": "LCB 수감자",
+    "name_en": null,
+    "rarity": null,
+    "file": "assets/identities/09_base.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/sinclair_lcb_sinner.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/f/f2/LCB_Sinner_Sinclair.png/revision/latest?cb=20230318012203",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:LCB_Sinner_Sinclair.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:09_00",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 0,
+    "name_ko": "마리아치 보스",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/09_00.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/sinclair_los_mariachis_jefe.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/4/44/Los_Mariachis_Jefe_Sinclair.png/revision/latest?cb=20230228050614",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Los_Mariachis_Jefe_Sinclair.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:09_04",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 4,
+    "name_ko": "흑수 - 유",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/09_04.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/sinclair_heishou_pack_you_branch.webp",
+    "original_source": "https://i.namu.wiki/i/GP_scivXqL2wXw_Bwg4Fhv0X8pUHphDrr5cGsSvseDZF5RgvyjmALYj5wSKQjoaDcRPxv2A23OLL1Oe7WIP746qCLkCqrfuAkhaBKfZC39B0eTfdK2pTABENJkTq18wv5QYHnvCDeOgk7HNeXb-_cg.webp",
+    "source_page": "https://namu.wiki/w/%EC%8B%B1%ED%81%B4%EB%A0%88%EC%96%B4%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.8",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:09_05",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 5,
+    "name_ko": "동부 엄지 솔다토II",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/09_05.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/sinclair_the_thumb_east_soldato_ii.webp",
+    "original_source": "https://i.namu.wiki/i/6m71tg7-II-Cb-g-i0lqS3AzLG1BT2RiulpILjo27Ex-tzbl4zYjv5pivCvJmLQZHvhcMoi-t24l0ysT_ASi-LY1vHgh8VEpsWwnOwxVAPyTf2TZJH0ddlwu5NkV_Ib8PMRSdTxQOHRpiIe2LZtUuQ.webp",
+    "source_page": "https://namu.wiki/w/%EC%8B%B1%ED%81%B4%EB%A0%88%EC%96%B4%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.7",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:09_06",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 6,
+    "name_ko": "중지 작은 아우",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/09_06.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/sinclair_the_middle_little_brother.webp",
+    "original_source": "https://i.namu.wiki/i/xcLkKsqd5zUykqcfdDDngYgE_8z5a9KNYgk7Su3MmrDqoBL1UpqTXxwOrjBW0xro9b0L3Y5y9N9ixOgU57teZGOyyFIw1UcPKAtnrH9R99jplbkKnYF6m6CkIzchDJY5puUQ2i-z07hDqKiHzfe8-Q.webp",
+    "source_page": "https://namu.wiki/w/%EC%8B%B1%ED%81%B4%EB%A0%88%EC%96%B4%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.6",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(center)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:09_07",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 7,
+    "name_ko": "새벽 사무소 해결사",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/09_07.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/sinclair_dawn_office_fixer.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/9/95/Dawn_Office_Fixer_Sinclair.png/revision/latest?cb=20240502040501",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Dawn_Office_Fixer_Sinclair.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:09_08",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 8,
+    "name_ko": "거미집 소지 제자",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/09_08.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/sinclair_the_house_of_spiders_the_pinky_apprentice.webp",
+    "original_source": "https://i.namu.wiki/i/eJV_fC5jMnV_KnwxL2Yb4jBNLZAaZecQZL7MsdXxnPoIHy0Ib3s3X17m-DHsDOl6K4q6rE-JHdNvwZA9ozz8RuU3so57XmTvmaxZFlJ8gA7dm4gHt7Prp4pcm1uykQoCZk06fiqy5ruog6Y_YXO3Ng.webp",
+    "source_page": "https://namu.wiki/w/%EC%8B%B1%ED%81%B4%EB%A0%88%EC%96%B4%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.9",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:09_09",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 9,
+    "name_ko": "남부 섕크 협회 4과 부장",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/09_09.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/sinclair_cinq_assoc_south_section_4_director.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/6/6a/Cinq_Assoc._South_Section_4_Director_Sinclair.png/revision/latest?cb=20231221034013",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Cinq_Assoc._South_Section_4_Director_Sinclair.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:09_10",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 10,
+    "name_ko": "쥐어들 자",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/09_10.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/sinclair_the_one_who_shall_grip.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/d/d2/The_One_Who_Shall_Grip_Sinclair.png/revision/latest?cb=20230504045849",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:The_One_Who_Shall_Grip_Sinclair.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:09_11",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 11,
+    "name_ko": "검계 살수",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/09_11.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/sinclair_blade_lineage_salsu.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/c/cc/Blade_Lineage_Salsu_Sinclair.png/revision/latest?cb=20230228050139",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Blade_Lineage_Salsu_Sinclair.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:09_12",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 12,
+    "name_ko": "북부 제뱌찌 협회 3과",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/09_12.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/sinclair_devyat_assoc_north_section_3.webp",
+    "original_source": "https://i.namu.wiki/i/qgMiZBRh4bgYhdBZ6cmFb6B2ovFbVRwDdU8_u-8q680C7Ks9s2pedVWJelTz7zhD7bJHIA54F0T8LjV41MCibP4eF1TMrK9h6UE7Otr9Zp8UR3k45UhtYnHOKicqlGU6UPTQRqb-2lFwCo6VTi5V7w.webp",
+    "source_page": "https://namu.wiki/w/%EC%8B%B1%ED%81%B4%EB%A0%88%EC%96%B4%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.5",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(face)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:09_13",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 13,
+    "name_ko": "서부 츠바이 협회 3과",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/09_13.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/sinclair_zwei_assoc_west_section_3.webp",
+    "original_source": "https://i.namu.wiki/i/Pbl66ut26EV6-WR8RXKTtc-Cm6zyBZpPPTiUrkQcEbWLFia2avDcwjwic8QE6Je-0HpMdzk8Ec8TkUr_PTZzFl3nlisi-FAlFFKf3y4Eq-iFpfFUynoMahA25w01RS3HF4FdRM2danLQLisaZ7TtJA.webp",
+    "source_page": "https://namu.wiki/w/%EC%8B%B1%ED%81%B4%EB%A0%88%EC%96%B4%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.2.5",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(face)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:09_14",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 14,
+    "name_ko": "어금니 보트 센터 해결사",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/09_14.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/sinclair_molar_boatworks_fixer.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/4/41/Molar_Boatworks_Fixer_Sinclair.png/revision/latest?cb=20230728134638",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Molar_Boatworks_Fixer_Sinclair.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:09_15",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 15,
+    "name_ko": "남부 츠바이 협회 6과",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/09_15.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/sinclair_zwei_assoc_south_section_6.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/9/9c/Zwei_Assoc._South_Section_6_Sinclair.png/revision/latest?cb=20230228050226",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Zwei_Assoc._South_Section_6_Sinclair.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:09_16",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 16,
+    "name_ko": "로보토미 E.G.O:: 홍적",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/09_16.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/sinclair_lobotomy_e_g_o_red_sheet.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/3/3f/Lobotomy_E.G.O_Red_Sheet_Sinclair.png/revision/latest?cb=20230629174856",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Lobotomy_E.G.O::Red_Sheet_Sinclair.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:10_base",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": null,
+    "name_ko": "LCB 수감자",
+    "name_en": null,
+    "rarity": null,
+    "file": "assets/identities/10_base.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/outis_lcb_sinner.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/3/37/LCB_Sinner_Outis.png/revision/latest?cb=20230310193822",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:LCB_Sinner_Outis.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:10_00",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 0,
+    "name_ko": "워더링하이츠 치프 버틀러",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/10_00.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/outis_wuthering_heights_chief_butler.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/f/ff/Wuthering_Heights_Chief_Butler_Outis.png/revision/latest?cb=20240328033152",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Wuthering_Heights_Chief_Butler_Outis.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:10_02",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 2,
+    "name_ko": "거미집 중지 아비",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/10_02.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/outis_the_house_of_spiders_the_middle_nursefather.webp",
+    "original_source": "https://i.namu.wiki/i/MDiZgPm2mm2hxj19aLI84oq1EMdRly1BwGFu6aD0nng4_O5PVmL4adixx3F78H3c3LwYQbcazgO6ko9QcfCYbNwvUXQ6mJ2PkLXpS2Cc1beiHoeg_9tal1e0yQ0ZnazDI2PaMAa3A2EycDZfl71mwQ.webp",
+    "source_page": "https://namu.wiki/w/%EC%98%A4%ED%8B%B0%EC%8A%A4%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.10",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:10_03",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 3,
+    "name_ko": "LCA 우제트 선봉 3팀 팀장",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/10_03.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/outis_lca_udjat_vanguard_team_3_leader.webp",
+    "original_source": "https://i.namu.wiki/i/r9eTrkytKkUCeO0KmCEU9pUYoQPy_UNPIuykM_vHbdpWFUjNKcv7Hc_eXr1nT9uAMsdXNu_xNKOCKIZLFz8pyjkRfRZIwvPCSjHAJw2UhswyD3tNDyV2TuuxNcw86Q--n_oOlx3x_4EFBYT86PQWYw.webp",
+    "source_page": "https://namu.wiki/w/%EC%98%A4%ED%8B%B0%EC%8A%A4%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.9",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(face)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:10_04",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 4,
+    "name_ko": "흑수 - 묘",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/10_04.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/outis_heishou_pack_mao_branch.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/1/15/Heishou_Pack_-_Mao_Branch_Outis.png/revision/latest?cb=20260206063208",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Heishou_Pack_-_Mao_Branch_Outis.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:10_06",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 6,
+    "name_ko": "약지 점묘파 스튜던트",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/10_06.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/outis_the_ring_pointillist_student.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/e/e1/The_Ring_Pointillist_Student_Outis.png/revision/latest?cb=20240516032602",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:The_Ring_Pointillist_Student_Outis.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:10_07",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 7,
+    "name_ko": "어금니 사무소 해결사",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/10_07.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/outis_molar_office_fixer.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/9/96/Molar_Office_Fixer_Outis.png/revision/latest?cb=20230911180321",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Molar_Office_Fixer_Outis.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:10_08",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 8,
+    "name_ko": "T사 3등급 강력징수직 직원",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/10_08.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/outis_t_corp_class_3_vdcu_staff.webp",
+    "original_source": "https://i.namu.wiki/i/hXQXpIqn3BIDKUNqoork3KNjbn9pJhYOeIh1n4ftHqFYgxOn6oHJnZrqGtknxjN9BmvgHU1r63dgttNWLmcJ9zgYudolVL4QOs1Xd1L0vaD5PS6UfpZCm-OC_jk0ZwXM-li0kyt4RrkJuOCDJFq4Zg.webp",
+    "source_page": "https://namu.wiki/w/%EC%98%A4%ED%8B%B0%EC%8A%A4%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.8",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:10_09",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 9,
+    "name_ko": "라만차랜드 이발사",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/10_09.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/outis_the_barber_of_la_manchaland.webp",
+    "original_source": "https://i.namu.wiki/i/t31MxxOaMPNhBZG0AcZLtmF5dmz8irYEJGuh5mG4-7rQbfcvNtjA87di7EAarln5DHoiF6kiqpMXjTZh2YbPFDp3Gsz-LULVo55dNHSCgy_7DD8r_S8sRuMKTMJYE7fLrTLlH9WfPondZghjp1T26w.webp",
+    "source_page": "https://namu.wiki/w/%EC%98%A4%ED%8B%B0%EC%8A%A4%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.6",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(face)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:10_10",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 10,
+    "name_ko": "로보토미 E.G.O:: 마탄",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/10_10.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/outis_lobotomy_e_g_o_magic_bullet.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/b/b7/Lobotomy_E.G.O_Magic_Bullet_Outis.png/revision/latest?cb=20240111072748",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Lobotomy_E.G.O::Magic_Bullet_Outis.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:10_11",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 11,
+    "name_ko": "검계 살수",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/10_11.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/outis_blade_lineage_salsu.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/d/da/Blade_Lineage_Salsu_Outis.png/revision/latest?cb=20230318012154",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Blade_Lineage_Salsu_Outis.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:10_12",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 12,
+    "name_ko": "남부 섕크 협회 4과",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/10_12.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/outis_cinq_assoc_south_section_4.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/5/52/Cinq_Assoc._South_Section_4_Outis.png/revision/latest?cb=20231221034325",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Cinq_Assoc._South_Section_4_Outis.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:10_13",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 13,
+    "name_ko": "남부 세븐 협회 6과 부장",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/10_13.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/outis_seven_assoc_south_section_6_director.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/c/cc/Seven_Assoc._South_Section_6_Director_Outis.png/revision/latest?cb=20230406052200",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Seven_Assoc._South_Section_6_Director_Outis.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:10_14",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 14,
+    "name_ko": "G사 부장",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/10_14.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/outis_g_corp_head_manager.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/2/28/G_Corp._Head_Manager_Outis.png/revision/latest?cb=20230228050543",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:G_Corp._Head_Manager_Outis.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:11_base",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": null,
+    "name_ko": "LCB 수감자",
+    "name_en": null,
+    "rarity": null,
+    "file": "assets/identities/11_base.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/gregor_lcb_sinner.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/6/6c/LCB_Sinner_Gregor.png/revision/latest?cb=20230310193714",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:LCB_Sinner_Gregor.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:11_00",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 0,
+    "name_ko": "에드가 가문 승계자",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/11_00.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/gregor_edgar_family_heir.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/0/09/Edgar_Family_Heir_Gregor.png/revision/latest?cb=20240404031330",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Edgar_Family_Heir_Gregor.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:11_02",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 2,
+    "name_ko": "새벽 사무소 대표",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/11_02.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/gregor_dawn_office_rep.webp",
+    "original_source": "https://i.namu.wiki/i/_zoQft7dICVMMaMVy2P0EAV96yHu5h-WVU0ITqa-qT8Z4JpkoV2E2bIJvLjUfxzPPOBqDkMsAGsUsd9g-29t3VxG5D4nNfWDUsL-9HenQVPw_Wkajzeata5DV-UQ-gjTUK1i-gYws5vRvtsom8DWZw.webp",
+    "source_page": "https://namu.wiki/w/%EA%B7%B8%EB%A0%88%EA%B3%A0%EB%A5%B4%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.11",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:11_03",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 3,
+    "name_ko": "로보토미 E.G.O:: 램프",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/11_03.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/gregor_lobotomy_e_g_o_lamp.webp",
+    "original_source": "https://i.namu.wiki/i/wxO92NIYVwArKhThmwTfLdr6cBe2l54_lHfjGsfhyBOg0-lcgGb3yEmvkcNIEnsWLsFAEnSDRJS0z1DOYAI9rZFWMborAmZLhpP7JN7R4448mAL-aNmQ_9ica81v0OvcXgKitVqhUtX4IQXHxBPriQ.webp",
+    "source_page": "https://namu.wiki/w/%EA%B7%B8%EB%A0%88%EA%B3%A0%EB%A5%B4%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.9",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:11_04",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 4,
+    "name_ko": "밤의 송곳 카피타노",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/11_04.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/gregor_night_awls_capitano.webp",
+    "original_source": "https://i.namu.wiki/i/1g6vNKsxTmR3IG75Iwt8ofODOt0dktNUEP_K6krCikZ6ZilL1ZB-LswTKPFTgRcvuCEWq8_thaY9JQ85XoTpzaQaPSuQ71o-O_T5tv0jmQYhNRIMzsBXos-vkPJjuz2zN_krBHQfljJpeom6M_hi3A.webp",
+    "source_page": "https://namu.wiki/w/%EA%B7%B8%EB%A0%88%EA%B3%A0%EB%A5%B4%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.8",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:11_05",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 5,
+    "name_ko": "흑수 - 사",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/11_05.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/gregor_heishou_pack_si_branch.webp",
+    "original_source": "https://i.namu.wiki/i/nMXir5O1kuZN4WQVyP2wsOVtKrOnal2Z9D2fYycA3nJiNc9Ae-W1aMhkzdx_VLAX8aQHcl-tuBB1ekFijghKqNltx0Sk8jv5Yn-lRWMLdmdSEJAvJY09wQeVbRVrTqzP7xyVpJofP1scsW1lk9l94A.webp",
+    "source_page": "https://namu.wiki/w/%EA%B7%B8%EB%A0%88%EA%B3%A0%EB%A5%B4%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.7",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:11_06",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 6,
+    "name_ko": "장미스패너 공방 해결사",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/11_06.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/gregor_rosespanner_workshop_fixer.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/a/a9/Rosespanner_Workshop_Fixer_Gregor.png/revision/latest?cb=20230608041022",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Rosespanner_Workshop_Fixer_Gregor.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:11_07",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 7,
+    "name_ko": "LCE E.G.O:: AEDD",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/11_07.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/gregor_lce_e_g_o_aedd.webp",
+    "original_source": "https://i.namu.wiki/i/8ztqXl3bDbEWhNnuFUQjpzXAo3pmJqL36N4zrSZ2Q7QD4VmjYGLkk4jtf3DRpg9GebPx-dYWD7O8hejLcQ-qtiT4sw9PB4Q8ju87Wx_Gne2lFiqBYiH-LGXJBfzQusCoE2ffPIp3-Hluq2xpDnmwrQ.webp",
+    "source_page": "https://namu.wiki/w/%EA%B7%B8%EB%A0%88%EA%B3%A0%EB%A5%B4%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.10",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:11_08",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 8,
+    "name_ko": "불주먹 사무소 생존자",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/11_08.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/gregor_firefist_office_survivor.webp",
+    "original_source": "https://i.namu.wiki/i/BL-SuPWf4OEvlNo7Zr-WXBL8eoCDaBq9APDrpkC1rpYIeqng1BdaasOUGhuIBfdUGRckGo5D_MywM3z6yp0ZF32R-GWQLDBd5cOQX3G5grmZUfpfHjYFrnwdKToe1EJUaYO5hpW9o8UhfG6lzJbQkg.webp",
+    "source_page": "https://namu.wiki/w/%EA%B7%B8%EB%A0%88%EA%B3%A0%EB%A5%B4%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.6",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:11_09",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 9,
+    "name_ko": "라만차랜드 신부",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/11_09.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/gregor_the_priest_of_la_manchaland.webp",
+    "original_source": "https://i.namu.wiki/i/dIoyvCtb4-SeBbJWqaaU2ksCkpK2NdptPWdhqFHnI_uoclXScFy05HWFyiw2rLKmRDeao1uYnc_6nKgHERnQYBHb_LiUCaRnXEgoq3COY4R8fuuxMC1DK8jRpgsTbEsPFg5U8uin3oEc12tjFRWaGw.webp",
+    "source_page": "https://namu.wiki/w/%EA%B7%B8%EB%A0%88%EA%B3%A0%EB%A5%B4%28Project%20Moon%20%EC%84%B8%EA%B3%84%EA%B4%80%29/%EC%9D%B8%EA%B2%8C%EC%9E%84%20%EC%A0%95%EB%B3%B4#s-2.3.5",
+    "source_note": "나무위키 동기화 전 일러스트를 카드 비율로 크롭(manual)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:11_10",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 10,
+    "name_ko": "흑운회 부조장",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/11_10.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/gregor_kurokumo_clan_captain.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/8/8b/Kurokumo_Clan_Captain_Gregor.png/revision/latest?cb=20240222034921",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Kurokumo_Clan_Captain_Gregor.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:11_11",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 11,
+    "name_ko": "쌍갈고리 해적단 부선장",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/11_11.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/gregor_twinhook_pirates_first_mate.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/4/48/Twinhook_Pirates_First_Mate_Gregor.png/revision/latest?cb=20231116055141",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Twinhook_Pirates_First_Mate_Gregor.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:11_12",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 12,
+    "name_ko": "남부 츠바이 협회 4과",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/11_12.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/gregor_zwei_assoc_south_section_4.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/b/bf/Zwei_Assoc._South_Section_4_Gregor.png/revision/latest?cb=20230810171106",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Zwei_Assoc._South_Section_4_Gregor.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:11_13",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 13,
+    "name_ko": "료. 고. 파. 조수",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/11_13.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/gregor_r_b_sous_chef.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/5/5d/R.B._Sous-chef_Gregor.png/revision/latest?cb=20230420091418",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:R.B._Sous-chef_Gregor.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:11_14",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 14,
+    "name_ko": "남부 리우 협회 6과",
+    "name_en": null,
+    "rarity": 2,
+    "file": "assets/identities/11_14.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/gregor_liu_assoc_south_section_6.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/1/1c/Liu_Assoc._South_Section_6_Gregor.png/revision/latest?cb=20230228050212",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:Liu_Assoc._South_Section_6_Gregor.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  },
+  {
+    "id": "identity:11_15",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 15,
+    "name_ko": "G사 일등대리",
+    "name_en": null,
+    "rarity": 3,
+    "file": "assets/identities/11_15.jpg",
+    "exists": true,
+    "source": "https://raw.githubusercontent.com/raphon-create/limbus-tracker/main/img/gregor_g_corp_manager_corporal.webp",
+    "original_source": "https://static.wikia.nocookie.net/limbuscompany/images/b/ba/G_Corp._Manager_Corporal_Gregor.png/revision/latest?cb=20230228050555",
+    "source_page": "https://limbuscompany.fandom.com/wiki/File:G_Corp._Manager_Corporal_Gregor.png",
+    "source_note": "공식 인격 카드 이미지(동기화 전)",
+    "original_size": [
+      240,
+      370
+    ],
+    "output_size": [
+      308,
+      384
+    ],
+    "rights": "Project Moon; redistribution permission unverified"
+  }
+]
