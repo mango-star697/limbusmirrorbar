@@ -71,6 +71,15 @@ class MatchTest(unittest.TestCase):
         self.assertEqual(p.pack_name, "공장 자동화")
         self.assertIsNone(self.repo.match_pack_from_ocr("3층 탐사 중"))
 
+    def test_pack_match_by_cover(self):
+        """카드 그림이 팩 표지와 같으면 그림만으로 팩을 찾는다 (크기가 달라도)."""
+        from PIL import Image
+        pk = next(p for p in self.repo.packs if p.pack_name == "헬스치킨")
+        cover = self.repo.load_pack_cover(pk).convert("RGB")
+        card = cover.resize((218, 397), Image.Resampling.BILINEAR)
+        self.assertEqual(self.repo.match_pack_by_cover(card, 2).pack_name, "헬스치킨")
+        self.assertIsNone(self.repo.match_pack_by_cover(Image.new("RGB", (218, 397), (30, 30, 30)), 2))
+
     def test_pack_match_wrapped_name(self):
         """팩 이름이 두 줄로 꺾여 읽혀도(헬스 / 치킨) 찾는다."""
         for t in ("헬스\n치킨", "2층 탐사 중\n헬스\n치킨", "헬스 치킨", "헬스치킨"):

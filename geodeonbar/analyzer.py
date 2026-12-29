@@ -476,6 +476,15 @@ class ScreenAnalyzer:
         entries = []
         count = self._pack_select_count(frame)
         for i, (card, name_rect) in enumerate(pack_select_slots(frame.width, frame.height, count)):
+            pack = None
+            try:  # 카드 그림을 팩 표지와 먼저 견준다 (아주 닮을 때만 믿는다). 안 되면 이름 글자로
+                pack = self.repo.match_pack_by_cover(frame.crop(tuple(card)), floor)
+            except Exception:  # noqa: BLE001
+                pack = None
+            if pack is not None:
+                self.trace[f"pack_select_name{i}_cover"] = pack.pack_name
+                entries.append((card, pack.pack_id))
+                continue
             text = self._recognize(frame, name_rect, f"pack_select_name{i}", boost=True)
             pack = self.repo.match_pack_from_ocr(text) if len(re.sub(r"\s+", "", text)) >= 2 else None
             if pack is None:  # 대비를 올린 읽기가 실패하면 원본 그대로, 그다음 가로로 늘린 그림으로 한 번씩 더 읽는다

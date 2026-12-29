@@ -119,6 +119,7 @@ class PackRepository:
         self._gift_owner = None
         self._icon_cache.clear()
         self._icon_vectors = None
+        self._cover_feats = None
         try:
             raw = json.loads(self.json_file.read_text(encoding="utf-8"))
             self.version, self.packs = parse_config(raw)
@@ -226,6 +227,46 @@ class PackRepository:
                 img = None
         self._icon_cache[gift.icon] = img
         return img
+
+    # ---------- 카드 그림으로 팩 찾기 ----------
+    COVER_MIN_SCORE = 0.65  # 이 점수 이상이고
+    COVER_MIN_MARGIN = 0.08  # 2등과 이만큼 차이 날 때만 믿는다 (애매하면 이름 글자로 넘어간다)
+
+    @staticmethod
+    def _cover_feature(img: Image.Image):
+        import numpy as np
+
+        w, h = img.size
+        img = img.crop((int(w * 0.05), int(h * 0.03), int(w * 0.95), int(h * 0.6)))  # 위쪽 그림만 (이름 글자와 아래 표시는 뺀다)
+        a = np.asarray(img.convert("RGB").resize((36, 38), Image.Resampling.BOX), dtype=np.float32)
+        a = a - a.mean()
+        return (a / (float(np.linalg.norm(a)) + 1e-6)).ravel()
+
+    def match_pack_by_cover(self, card: Image.Image, floor: Optional[int] = None) -> Optional[Pack]:
+        """팩 선택 화면의 카드 그림을 팩 표지와 견줘서 아주 닮은 팩을 돌려준다 (확실하지 않으면 None).
+        층을 알면 그 층에 나오는 팩만 견준다."""
+        feats = getattr(self, "_cover_feats", None)
+        if feats is None:
+            feats = []
+            for p in self.packs:
+                cover = self.load_pack_cover(p)
+                if cover is None:
+                    continue
+                bg = Image.new("RGBA", cover.size, (36, 29, 26, 255))
+                feats.append((p, self._cover_feature(Image.alpha_composite(bg, cover.convert("RGBA")))))
+            self._cover_feats = feats
+        if not feats:
+            return None
+        v = self._cover_feature(card.convert("RGB"))
+        scored = sorted(
+            ((float(v @ f), p) for p, f in feats if floor is None or not p.floors or floor in p.floors),
+            key=lambda t: -t[0],
+        )
+        if not scored or scored[0][0] < self.COVER_MIN_SCORE:
+            return None
+        if len(scored) > 1 and scored[0][0] - scored[1][0] < self.COVER_MIN_MARGIN:
+            return None
+        return scored[0][1]
 
     # ---------- 문자열 매칭 ----------
     def match_pack_from_ocr(self, ocr_text: str) -> Optional[Pack]:
