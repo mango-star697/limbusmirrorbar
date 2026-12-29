@@ -257,8 +257,35 @@ Rectangle {
     Component {
         id: packsC
         Column {
-            spacing: 2
-            Repeater { model: modelData.items; Text { required property var modelData; text: modelData.pack + "    " + modelData.gifts.join(", "); color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 12 } }
+            spacing: 8
+            Repeater {
+                model: modelData.items
+                Row {
+                    required property var modelData
+                    spacing: 10
+                    Rectangle {  // 팩 표지
+                        width: 64; height: 64; radius: 8; color: "#1E1F1C"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.06); clip: true
+                        Image { anchors.fill: parent; anchors.margins: 2; source: modelData.cover; fillMode: Image.PreserveAspectFit; asynchronous: false; smooth: true }
+                    }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter; spacing: 4
+                        Text { text: modelData.pack; color: Tokens.champagne; font.family: Tokens.font; font.pixelSize: 13; font.bold: true }
+                        Flow {  // 이 팩에서 나오는 재료(에고 기프트) 그림
+                            width: 340; spacing: 8
+                            Repeater {
+                                model: modelData.gifts
+                                Row {
+                                    required property var modelData
+                                    spacing: 4
+                                    Image { width: 28; height: 28; source: modelData.img; fillMode: Image.PreserveAspectFit; asynchronous: false; smooth: true }
+                                    Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.name; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 12; font.underline: pgMa.containsMouse
+                                        MouseArea { id: pgMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bridge.gotoGift(modelData.name) } }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
     Component {

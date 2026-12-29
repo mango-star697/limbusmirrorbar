@@ -47,6 +47,10 @@ def gift_url(name: str, kw: str = "") -> str:
     return "image://gift/" + quote(f"{name}|{kw}", safe="")
 
 
+def pack_url(pack: str) -> str:
+    return "image://pack/" + quote(pack, safe="")
+
+
 class GiftImages(QQuickImageProvider):
     def __init__(self, icon_of: Callable[[str], object]):
         super().__init__(QQuickImageProvider.Image)
@@ -63,6 +67,25 @@ class GiftImages(QQuickImageProvider):
             if kw:
                 im = keywordicons.badge_for(im, kw)
             im.thumbnail((160, 160))  # 화면 2배까지만, 비율 유지
+            return QImage(im.tobytes(), im.width, im.height, QImage.Format_RGBA8888).copy()
+        except Exception:  # noqa: BLE001
+            return QImage()
+
+
+class PackImages(QQuickImageProvider):
+    """팩 표지 그림: image://pack/<팩 이름>"""
+
+    def __init__(self, cover_of: Callable[[str], object]):
+        super().__init__(QQuickImageProvider.Image)
+        self.cover_of = cover_of
+
+    def requestImage(self, id, size, requestedSize):  # noqa: A002
+        try:
+            im = self.cover_of(unquote(id))
+            if im is None:
+                return QImage()
+            im = im.convert("RGBA")
+            im.thumbnail((200, 200))
             return QImage(im.tobytes(), im.width, im.height, QImage.Format_RGBA8888).copy()
         except Exception:  # noqa: BLE001
             return QImage()
@@ -248,7 +271,8 @@ class DexBridge(QObject):
             for pack_name, _cover in packs:
                 groups.setdefault(pack_name, []).append(name)
         if groups:
-            sec.append({"type": "packs", "items": [{"pack": p, "gifts": g} for p, g in groups.items()]})
+            sec.append({"type": "packs", "items": [
+                {"pack": p, "cover": pack_url(p), "gifts": [{"name": n, "img": gift_url(n)} for n in g]} for p, g in groups.items()]})
 
     def _combos(self, r: dict, sec: list) -> None:
         try:
@@ -398,6 +422,21 @@ def make_bridge_from_repo(repo) -> DexBridge:
     return DexBridge(from_repo(repo), pack_of)
 
 
+def cover_loader(repo):
+    """팩 이름(' BokGak' 뺀 이름) -> 표지 그림. 같은 이름의 팩이 여럿이면 표지가 있는 첫 팩."""
+    from ..repository import normalize
+
+    def cover_of(name: str):
+        key = normalize(name)
+        for p in repo.packs:
+            if normalize(p.pack_name.replace(" BokGak", "").strip()) == key:
+                img = repo.load_pack_cover(p)
+                if img is not None:
+                    return img
+        return None
+    return cover_of
+
+
 def icon_loader(repo):
     from ..repository import normalize
 
@@ -452,6 +491,7 @@ def main(argv=None) -> int:
     view = QQuickView()
     view.setColor(QColor(0, 0, 0, 0))  # 창 전체 opacity 는 건드리지 않는다. 배경 면마다 알파를 따로 준다
     view.engine().addImageProvider("gift", GiftImages(icon_loader(repo)))
+    view.engine().addImageProvider("pack", PackImages(cover_loader(repo)))
     view.engine().addImportPath(str(QML_DIR.parent))
     br = make_bridge_from_repo(repo)
     br.view = view

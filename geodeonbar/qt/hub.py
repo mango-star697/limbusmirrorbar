@@ -124,6 +124,7 @@ def main(argv: Optional[list] = None) -> int:
             repo = state["repo"]
             v.setColor(QColor(0, 0, 0, 0))  # 창 전체 opacity 는 건드리지 않고 배경 면마다 알파를 준다
             v.engine().addImageProvider("gift", D.GiftImages(D.icon_loader(repo)))
+            v.engine().addImageProvider("pack", D.PackImages(D.cover_loader(repo)))
             b = D.make_bridge_from_repo(repo)
             b.view = v
             pp = Path(msg.get("prefs", "")) if msg.get("prefs") else None

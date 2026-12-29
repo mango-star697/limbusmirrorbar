@@ -155,3 +155,24 @@ def test_dex_close_and_resize_controls(tmp_path):
     QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(x, 29))
     QTest.qWait(100)
     assert not v.isVisible()
+
+
+def test_dex_detail_shows_pack_cover_and_gift_images():
+    from geodeonbar.qt import giftdex_qml as D
+    from geodeonbar.repository import PackRepository
+    from pathlib import Path
+    repo = PackRepository(Path(__file__).resolve().parent.parent / "LimbusOverlay")
+    b = D.make_bridge_from_repo(repo)
+    seen = 0
+    for r in b.rows:
+        det = b._detail_for(r) if hasattr(b, "_detail_for") else None
+        if det is None:
+            break
+        for sec in det.get("sections", []) if isinstance(det, dict) else []:
+            for it in sec.get("items", []):
+                if sec.get("type") == "packs":
+                    assert it["cover"].startswith("image://pack/") and all(g["img"].startswith("image://gift/") for g in it["gifts"])
+                    seen += 1
+    cover = D.cover_loader(repo)
+    names = {p.pack_name.replace(" BokGak", "").strip() for p in repo.packs if p.pack_image}
+    assert names and all(cover(n) is not None for n in list(names)[:5])  # 표지 그림이 실제로 읽힌다
