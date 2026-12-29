@@ -48,8 +48,9 @@ def test_enhanceable_gifts_have_stage_tabs():
     for n, v in basickwdata.BASIC_GIFTS.items():
         if v["enh"] == "가능":
             assert effectstages.split_stages(v["effect"]), n  # 강화 가능이면 단계가 나뉘어 있다
-        elif "* 기본 효과" in v["effect"]:
-            assert n == "억류된 찬송", n  # 문서 원문이 '강화 불가'인데 단계를 적어 둔 유일한 항목 (원문 그대로 둔다)
+        else:
+            assert "* 기본 효과" not in v["effect"], n  # 강화 불가인데 단계가 있는 항목은 없다 (억류된 찬송은 원문 오기라 가능으로 고쳤다)
+    assert row("억류된 찬송")["enh"] == "가능"
 
 
 def test_moon_memory_ingredients():

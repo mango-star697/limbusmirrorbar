@@ -68,8 +68,13 @@ def parse(text: str) -> dict:
     return out
 
 
+FIXES = {"억류된 찬송": {"enh": "가능"}}  # 문서 원문의 오기 (단계가 +/++ 까지 있는데 '불가'로 적혀 있다)
+
+
 def main() -> None:
     data = parse(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    for n, fix in FIXES.items():
+        data[n].update(fix)
     dest = Path(__file__).resolve().parent.parent / "geodeonbar" / "basickwdata.py"
     body = pprint.pformat(data, width=120, sort_dicts=False)
     dest.write_text(
