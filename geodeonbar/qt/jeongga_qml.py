@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 import sys
+from collections import OrderedDict
 from pathlib import Path
 from typing import Optional
 
@@ -19,22 +20,39 @@ QML_DIR = Path(__file__).resolve().parent.parent / "qml"
 
 
 class Portraits(QQuickImageProvider):
+    """인격/E.G.O 그림 제공. 화면에는 77x96(2배 154x192)만 쓰므로 원본(450x562 등)은 캐시하지 않고,
+    줄인 그림만 상한이 있는 LRU 로 둔다 (원본을 256장 캐시하면 수백 MB 가 상주했다)."""
+    CACHE_MAX = 192
+
     def __init__(self):
         super().__init__(QQuickImageProvider.Image)
+        self._cache: "OrderedDict[str, QImage]" = OrderedDict()
 
     def requestImage(self, id, size, requestedSize):  # noqa: A002
+        hit = self._cache.get(id)
+        if hit is not None:
+            self._cache.move_to_end(id)
+            return hit
         from urllib.parse import unquote
         from .. import egoimgs, identityimgs
         try:
             sinner, kind, persona = unquote(id).split("|", 2)
-            img = egoimgs.load(sinner, persona) if kind == "E.G.O" else identityimgs.load(SINNERS.index(sinner), persona)
+            # __wrapped__: 원본 크기 그림을 lru_cache 에 남기지 않고 한 번 읽어 줄인다
+            if kind == "E.G.O":
+                img = egoimgs.load.__wrapped__(sinner, persona)
+            else:
+                img = identityimgs.load.__wrapped__(SINNERS.index(sinner), persona)
         except Exception:  # noqa: BLE001
             img = None
         if img is None:
             return QImage()
         im = img.convert("RGBA")
         im.thumbnail((154, 192))  # 화면 2배 크기까지만 (비율 유지)
-        return QImage(im.tobytes(), im.width, im.height, QImage.Format_RGBA8888).copy()
+        out = QImage(im.tobytes(), im.width, im.height, QImage.Format_RGBA8888).copy()
+        self._cache[id] = out
+        while len(self._cache) > self.CACHE_MAX:
+            self._cache.popitem(last=False)
+        return out
 
 
 class Bridge(QObject):

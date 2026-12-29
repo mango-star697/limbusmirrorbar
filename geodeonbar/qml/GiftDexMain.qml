@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls.Basic
 import "."
 
 // 기프트 도감 (QML). 왼쪽 = 검색 + 이미지 카드 목록, 오른쪽 = 상세 (목록과 분리된 패널). 선택된 카드에만 골드 강조.
@@ -60,56 +61,78 @@ Rectangle {
                         Text { text: root.d.count; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 12 }
                     }
                 }
-                ScrollArea {
-                    id: listScroll
+                GridView {   // 보이는 카드만 만든다 (기프트가 수백 개여도 그림·객체가 화면 분량만 메모리에 있다)
+                    id: grid
                     anchors { top: lhead.bottom; topMargin: 8; left: parent.left; right: parent.right; bottom: parent.bottom }
-                    Flow {
-                        id: grid
-                        width: listScroll.width - 12; spacing: 8
-                        readonly property bool cards: root.d.mode === "gift"
-                        readonly property int cols: Math.max(2, Math.floor((width + spacing) / 110))
-                        readonly property real cw: cards ? (width - spacing * (cols - 1)) / cols : width
-                        Repeater {
-                            model: root.d.items
-                            Rectangle {
-                                id: card
-                                required property var modelData
-                                required property int index
-                                readonly property bool on: index === root.d.sel
-                                width: grid.cw; height: grid.cards ? grid.cw + 36 : 40
-                                radius: Tokens.cardRadius - 2
-                                gradient: Gradient {
-                                    GradientStop { position: 0; color: Qt.alpha(card.on ? "#44381F" : (ma.containsMouse ? "#363733" : "#2E2F2B"), root.cardA) }
-                                    GradientStop { position: 1; color: Qt.alpha(card.on ? "#32291A" : (ma.containsMouse ? "#2A2B28" : "#232421"), root.cardA) }
-                                }
-                                border.width: on ? 1 : 0; border.color: Tokens.champagne
-                                Rectangle {  // 상단 빛 반사
-                                    x: parent.radius; y: 1; width: parent.width - parent.radius * 2; height: 1
-                                    gradient: Gradient { orientation: Gradient.Horizontal
-                                        GradientStop { position: 0; color: "transparent" }
-                                        GradientStop { position: 0.5; color: Qt.rgba(0.94, 0.84, 0.64, 0.28) }
-                                        GradientStop { position: 1; color: "transparent" } }
-                                }
-                                Image {
-                                    visible: grid.cards
-                                    anchors { top: parent.top; topMargin: 6; left: parent.left; right: parent.right }
-                                    height: grid.cw - 12; source: modelData.img; fillMode: Image.PreserveAspectFit; asynchronous: false; smooth: true
-                                }
-                                Text {
-                                    visible: grid.cards
-                                    anchors { bottom: parent.bottom; bottomMargin: 4; left: parent.left; right: parent.right; leftMargin: 4; rightMargin: 4 }
-                                    horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                                    text: (modelData.tier ? modelData.tier + " " : "") + modelData.name
-                                    color: card.on ? Tokens.champagne : Tokens.text; font.family: Tokens.font; font.pixelSize: 13
-                                }
-                                RowLayout {
-                                    visible: !grid.cards
-                                    anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
-                                    Text { text: modelData.name; color: card.on ? Tokens.champagne : Tokens.text; font.family: Tokens.font; font.pixelSize: 13; Layout.fillWidth: true; elide: Text.ElideRight }
-                                    Text { text: modelData.kw; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 11 }
-                                }
-                                MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: bridge.select(card.index) }
+                    clip: true; boundsBehavior: Flickable.StopAtBounds; cacheBuffer: 240
+                    readonly property bool cards: root.d.mode === "gift"
+                    readonly property real avail: width - 12
+                    readonly property int cols: cards ? Math.max(2, Math.floor((avail + 8) / 118)) : 1
+                    readonly property real cw: (avail - 8 * (cols - 1)) / cols
+                    cellWidth: cw + 8; cellHeight: (cards ? cw + 36 : 40) + 8
+                    model: bridge.items
+                    Connections { target: bridge.items; function onModelReset() { grid.positionViewAtBeginning() } }
+                    NumberAnimation { id: gslide; target: grid; property: "contentY"; duration: 160; easing.type: Easing.OutCubic }
+                    WheelHandler {
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                        onWheel: (e) => {
+                            var max = Math.max(0, grid.contentHeight - grid.height)
+                            var base = gslide.running ? gslide.to : grid.contentY
+                            gslide.stop(); gslide.from = grid.contentY
+                            gslide.to = Math.max(0, Math.min(max, base - e.angleDelta.y * 0.6)); gslide.start()
+                        }
+                    }
+                    ScrollBar.vertical: ScrollBar {
+                        policy: grid.contentHeight > grid.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                        implicitWidth: 8
+                        contentItem: Rectangle { implicitWidth: 6; radius: 3; color: parent.pressed || parent.hovered ? Tokens.bronze : "#3C3D38" }
+                        background: Item {}
+                    }
+                    delegate: Item {
+                        id: cell
+                        required property string name
+                        required property string tier
+                        required property string kw
+                        required property string img
+                        required property int index
+                        width: grid.cellWidth; height: grid.cellHeight
+                        Rectangle {
+                            id: card
+                            readonly property bool on: cell.index === root.d.sel
+                            width: grid.cw; height: grid.cards ? grid.cw + 36 : 40
+                            radius: Tokens.cardRadius - 2
+                            gradient: Gradient {
+                                GradientStop { position: 0; color: Qt.alpha(card.on ? "#44381F" : (ma.containsMouse ? "#363733" : "#2E2F2B"), root.cardA) }
+                                GradientStop { position: 1; color: Qt.alpha(card.on ? "#32291A" : (ma.containsMouse ? "#2A2B28" : "#232421"), root.cardA) }
                             }
+                            border.width: on ? 1 : 0; border.color: Tokens.champagne
+                            Rectangle {  // 상단 빛 반사
+                                x: parent.radius; y: 1; width: parent.width - parent.radius * 2; height: 1
+                                gradient: Gradient { orientation: Gradient.Horizontal
+                                    GradientStop { position: 0; color: "transparent" }
+                                    GradientStop { position: 0.5; color: Qt.rgba(0.94, 0.84, 0.64, 0.28) }
+                                    GradientStop { position: 1; color: "transparent" } }
+                            }
+                            Image {
+                                visible: grid.cards
+                                anchors { top: parent.top; topMargin: 6; left: parent.left; right: parent.right }
+                                height: grid.cw - 12; source: cell.img; fillMode: Image.PreserveAspectFit; asynchronous: false; smooth: true
+                                sourceSize.width: 160; sourceSize.height: 160
+                            }
+                            Text {
+                                visible: grid.cards
+                                anchors { bottom: parent.bottom; bottomMargin: 4; left: parent.left; right: parent.right; leftMargin: 4; rightMargin: 4 }
+                                horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                                text: (cell.tier ? cell.tier + " " : "") + cell.name
+                                color: card.on ? Tokens.champagne : Tokens.text; font.family: Tokens.font; font.pixelSize: 13
+                            }
+                            RowLayout {
+                                visible: !grid.cards
+                                anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
+                                Text { text: cell.name; color: card.on ? Tokens.champagne : Tokens.text; font.family: Tokens.font; font.pixelSize: 13; Layout.fillWidth: true; elide: Text.ElideRight }
+                                Text { text: cell.kw; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 11 }
+                            }
+                            MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: bridge.select(cell.index) }
                         }
                     }
                 }

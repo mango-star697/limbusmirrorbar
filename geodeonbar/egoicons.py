@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import io
+from collections import OrderedDict
 import json
 import threading
 import zipfile
@@ -19,7 +20,9 @@ from .stopwatch_assets import asset_path
 _STRIP = " \t\r\n·•.,:;：'\"!?()[]-"
 _index: Optional[Dict[str, str]] = None
 _tiers: Dict[str, str] = {}
-_cache: Dict[str, Optional[Image.Image]] = {}
+# 디코딩한 그림(256x256 RGBA 약 256KB)을 최근 것부터 이만큼만 쥐고 있는다. 444장을 다 훑어도 120MB 가 쌓이지 않게 하는 상한이다 (없는 그림(None)은 몇 바이트뿐이라 같이 센다).
+CACHE_MAX = 128
+_cache: "OrderedDict[str, Optional[Image.Image]]" = OrderedDict()
 _lock = threading.Lock()
 
 
@@ -65,8 +68,10 @@ def has(name: str) -> bool:
 def load(name: str) -> Optional[Image.Image]:
     """원본 크기(256x256) 그림. 없으면 None."""
     k = _key(name)
-    if k in _cache:
-        return _cache[k]
+    with _lock:
+        if k in _cache:
+            _cache.move_to_end(k)
+            return _cache[k]
     img: Optional[Image.Image] = None
     member = _load_index().get(k)
     if member and "/" not in member and ".." not in member:
@@ -77,5 +82,9 @@ def load(name: str) -> Optional[Image.Image]:
                     img = Image.open(io.BytesIO(z.read(member))).convert("RGBA")
             except (KeyError, OSError, zipfile.BadZipFile):
                 img = None
-    _cache[k] = img
+    with _lock:
+        _cache[k] = img
+        _cache.move_to_end(k)
+        while len(_cache) > CACHE_MAX:
+            _cache.popitem(last=False)
     return img

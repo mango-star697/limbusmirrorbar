@@ -244,7 +244,13 @@ class Worker(threading.Thread):
         log.info("정가 계산기 읽기 %s: %s", what, detail)
         try:
             self.diag_dir.mkdir(parents=True, exist_ok=True)
-            with open(self.diag_dir / "jeongga_read.txt", "a", encoding="utf-8") as f:
+            path = self.diag_dir / "jeongga_read.txt"
+            try:
+                if path.stat().st_size > 256_000:  # 끝없이 커지지 않게 한 번 넘기면 지난 것을 .old 로 밀고 새로 쓴다
+                    path.replace(path.with_suffix(".old.txt"))
+            except OSError:
+                pass
+            with open(path, "a", encoding="utf-8") as f:
                 f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')}  {what}: {detail}\n")
         except OSError:
             pass

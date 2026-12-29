@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Callable, List, Optional
 from urllib.parse import quote, unquote
 
-from PySide6.QtCore import Property, QObject, QTimer, QUrl, Signal, Slot
+from PySide6.QtCore import Property, QAbstractListModel, QModelIndex, QObject, Qt, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QImage
 from PySide6.QtQuick import QQuickImageProvider
 
@@ -51,13 +51,11 @@ class GiftImages(QQuickImageProvider):
     def __init__(self, icon_of: Callable[[str], object]):
         super().__init__(QQuickImageProvider.Image)
         self.icon_of = icon_of
-        self._cache: dict = {}  # 한 번 만든 그림은 다시 만들지 않는다 (QML 쪽은 동기 로딩 - 그림 읽기 스레드와 파이썬이 서로 기다리는 문제를 피한다)
+        # QML 쪽은 동기 로딩 (그림 읽기 스레드와 파이썬이 서로 기다리는 문제를 피한다). 캐시는 Qt 픽스맵 캐시에 맡긴다
 
     def requestImage(self, id, size, requestedSize):  # noqa: A002
         try:
             name, kw = unquote(id).split("|", 1)
-            if id in self._cache:
-                return self._cache[id]
             im = self.icon_of(name)
             if im is None:
                 return QImage()
@@ -65,11 +63,37 @@ class GiftImages(QQuickImageProvider):
             if kw:
                 im = keywordicons.badge_for(im, kw)
             im.thumbnail((160, 160))  # 화면 2배까지만, 비율 유지
-            out = QImage(im.tobytes(), im.width, im.height, QImage.Format_RGBA8888).copy()
-            self._cache[id] = out
-            return out
+            return QImage(im.tobytes(), im.width, im.height, QImage.Format_RGBA8888).copy()
         except Exception:  # noqa: BLE001
             return QImage()
+
+
+class ItemModel(QAbstractListModel):
+    """목록 카드용 모델. 수백 개짜리 목록을 JS 배열(QVariantMap 묶음)로 넘기면 바뀔 때마다 카드가 다시 만들어지며 네이티브 메모리가 계속 쌓여서, 행 모델로 넘긴다."""
+    ROLES = ("name", "tier", "kw", "color", "img")
+
+    def __init__(self):
+        super().__init__()
+        self.rows: list = []
+
+    def roleNames(self):  # noqa: N802
+        return {Qt.UserRole + i: r.encode() for i, r in enumerate(self.ROLES)}
+
+    def rowCount(self, parent=QModelIndex()):  # noqa: N802
+        return 0 if parent.isValid() else len(self.rows)
+
+    def data(self, index, role=Qt.DisplayRole):
+        i = role - Qt.UserRole
+        if not index.isValid() or not 0 <= i < len(self.ROLES):
+            return None
+        return self.rows[index.row()].get(self.ROLES[i], "")
+
+    def set_rows(self, rows: list) -> None:
+        if rows == self.rows:
+            return  # 같으면 건드리지 않는다 (카드를 다시 만들지 않는다)
+        self.beginResetModel()
+        self.rows = rows
+        self.endResetModel()
 
 
 class DexBridge(QObject):
@@ -91,6 +115,7 @@ class DexBridge(QObject):
         self.alpha = ALPHA_DEFAULT
         self.acrylic = False
         self.view = None
+        self.model = ItemModel()
         self._d: dict = {}
         self._refresh()
 
@@ -111,12 +136,12 @@ class DexBridge(QObject):
         d = {"alpha": self.alpha, "acrylic": self.acrylic, "acrylicAvail": dwmglass.supported(), "mode": self.mode, "query": self.query, "kw": self.kw, "kws": [ALL] + keywords(self.rows), "ret": self.ret}
         if self.mode == "gift":
             self.sel = min(self.sel, max(0, len(self.shown) - 1))
-            d["items"] = [self._label(r) for r in self.shown]
+            self.model.set_rows([self._label(r) for r in self.shown])
             d["count"] = f"{len(self.shown)}개"
             d["detail"] = self._gift_detail(self.shown[self.sel]) if self.shown else {"empty": "맞는 기프트가 없어요"}
         else:
             self.sel = min(self.sel, max(0, len(self.pconds) - 1))
-            d["items"] = [{"name": c, "tier": "", "kw": f"인격 {len(persondata.members(c))}개", "color": KW_COLOR.get(c, ""), "img": ""} for c in self.pconds]
+            self.model.set_rows([{"name": c, "tier": "", "kw": f"인격 {len(persondata.members(c))}개", "color": KW_COLOR.get(c, ""), "img": ""} for c in self.pconds])
             d["count"] = f"{len(self.pconds)}개"
             d["detail"] = self._persona_detail(self.pconds[self.sel]) if self.pconds else {"empty": "고를 조건이 없어요"}
         d["sel"] = self.sel
@@ -254,6 +279,10 @@ class DexBridge(QObject):
     @Property("QVariantMap", notify=changed)
     def d(self):  # noqa: D401
         return self._d
+
+    @Property(QObject, constant=True)
+    def items(self):
+        return self.model
 
     def _emit(self) -> None:
         self._build()

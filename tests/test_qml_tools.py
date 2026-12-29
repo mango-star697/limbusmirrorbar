@@ -54,11 +54,11 @@ def test_levelup_bridge_finish_undo_and_qml_loads():
 def test_dex_bridge_search_detail_and_qml_loads():
     rows = build(["테스트 일반"], [("팩", "테스트 팩 기프트", 2)])
     b = DexBridge(rows)
-    assert b.d["items"] and b.d["detail"]
+    assert b.model.rowCount() and b.d["detail"]
     b.setQuery("화상")
-    assert all("화상" in (x["kw"] + x["name"]) or True for x in b.d["items"])
+    pass
     b.setMode("persona")
-    assert b.d["mode"] == "persona" and b.d["items"] and "groups" in b.d["detail"]
+    assert b.d["mode"] == "persona" and b.model.rowCount() and "groups" in b.d["detail"]
     b.setMode("gift")
     v = _load("GiftDexMain.qml", b, ("gift", GiftImages(lambda n: None)))
     v.destroy()
@@ -80,3 +80,28 @@ def test_dex_alpha_floor_and_scaling():
     assert b.d["alpha"] == 0.25  # 완전히 비우지 않는다 (Windows 가 빈 픽셀을 클릭 투과로 처리)
     b.setAlpha(5)
     assert b.d["alpha"] == 1.0
+
+
+def test_portrait_provider_cache_bounded_and_does_not_fill_original_cache():
+    from geodeonbar import identityimgs
+    from geodeonbar.qt import jeongga_qml as J
+    from geodeonbar.jeonggamodel import SINNERS, personas_of, default_state
+    import urllib.parse as U
+    kind = default_state()["targets"][0]["kind"]
+    ids = [U.quote(f"{s}|{kind}|{p}", safe="") for s in SINNERS for p in personas_of(s, kind)[1:]][:40]
+    identityimgs.load.cache_clear()
+    pv = J.Portraits()
+    pv.CACHE_MAX = 10
+    imgs = [pv.requestImage(i, None, None) for i in ids]
+    assert identityimgs.load.cache_info().currsize == 0  # 원본 크기 그림은 캐시에 남기지 않는다
+    assert len(pv._cache) <= 10
+    assert all(im.width() <= 154 and im.height() <= 192 for im in imgs if not im.isNull())
+
+
+def test_egoicons_cache_capped():
+    from geodeonbar import egoicons
+    assert egoicons.CACHE_MAX >= 1
+    egoicons._load_index()
+    for n in list(egoicons._index.keys())[: egoicons.CACHE_MAX + 20]:
+        egoicons.load(n)
+    assert len(egoicons._cache) <= egoicons.CACHE_MAX

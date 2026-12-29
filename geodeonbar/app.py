@@ -18,11 +18,11 @@ def _setup_logging() -> None:
     if sys.stderr is None:
         sys.stderr = open(os.devnull, "w", encoding="utf-8")
     try:
+        from logging.handlers import RotatingFileHandler  # 로그 파일이 끝없이 커지지 않게: 1MB 짜리 3개까지만 (지난 로그는 geodeonbar.log.1~2)
         logging.basicConfig(
-            filename=str(app_dir() / "geodeonbar.log"),
             level=logging.INFO,
             format="%(asctime)s %(levelname)s %(message)s",
-            encoding="utf-8",
+            handlers=[RotatingFileHandler(str(app_dir() / "geodeonbar.log"), maxBytes=1_000_000, backupCount=2, encoding="utf-8")],
         )
     except OSError:
         logging.basicConfig(level=logging.INFO)
