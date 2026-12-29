@@ -30,7 +30,7 @@ from .tracker import Action
 from .theme import BG, EDGE, GOLD, LINE, MUTED, PANEL, PANEL2, TAN, TEXT, Check, Header, IconTextButton, LimButton, VScroll, apply_titlebar, card, section, setup_style
 from .widgets import NAME_W, OverlayMinimap, Segmented, SliderRow, TabBar, fit_wrap
 from .winutil import make_click_through
-from . import diagsend
+from . import diagsend, qthub
 from .diagnose import clear_diagnostics, count_diagnostics
 from .worker import Msg, Worker
 
@@ -636,6 +636,9 @@ class App:
         lb = LimButton(t, "인격 레벨링 계산기", self.open_levelup)
         lb.grid(row=11, column=0, columnspan=2, sticky="ew", padx=3, pady=3)
         self._buttons.append(lb)
+        mb = LimButton(t, "미니 오버레이", self.open_mini)
+        mb.grid(row=12, column=0, columnspan=2, sticky="ew", padx=3, pady=3)
+        self._buttons.append(mb)
 
     def _resync_tabs(self) -> None:
         for sf in self._tab_scrolls.values():
@@ -839,6 +842,8 @@ class App:
 
     def open_levelup(self) -> None:
         """인격 레벨링 경험치 · 학습 티켓 계산기 (별도 창)."""
+        if self._hub_open("levelup", state=dict(self.settings.levelup)):
+            return
         from .levelupui import LevelUpWindow
         win = getattr(self, "_levelup_win", None)
         if win is not None and win.alive():
@@ -852,7 +857,7 @@ class App:
 
     def open_jeongga(self) -> None:
         """정가 계산기 (별도 창). 패스 화면 · 선택 상자 수량은 게임 화면을 한 번 캡처해서 읽는다."""
-        if self.settings.qt_tools and not getattr(sys, "frozen", False) and self._open_jeongga_qt():
+        if self._hub_open("jeongga", path=str(Path(self.settings.path).parent / "jeongga.json")):
             return
         from .jeonggaui import JeonggaWindow
         win = getattr(self, "_jeongga_win", None)
@@ -863,21 +868,97 @@ class App:
             self.root, Path(self.settings.path).parent / "jeongga.json", float(self.settings.ui_scale),
             on_read_pass=lambda: self.worker.command("pass_read"), on_read_boxes=lambda: self.worker.command("box_read"))
 
-    def _open_jeongga_qt(self) -> bool:
-        """PySide6 시험판 정가 계산기를 별도 프로세스로 연다 (이미 떠 있으면 그대로 둔다). 못 열면 False → 기존 창."""
-        import subprocess
-        proc = getattr(self, "_jeongga_qt_proc", None)
-        if proc is not None and proc.poll() is None:
-            return True
+    # ---------- Qt 허브 (정가 · 레벨링 · 도감 · 미니를 한 프로세스에서) ----------
+    def _hub(self):
+        if getattr(self, "_qthub", None) is None:
+            self._qthub = qthub.HubClient(self.settings.qt_render)
+        return self._qthub
+
+    def _hub_open(self, tool: str, **kw) -> bool:
+        """설정에서 켜 두었고 Qt 가 있으면 허브로 연다 (이미 떠 있으면 새 창 없이 앞으로). 못 열면 False -> 기존 Tkinter 창."""
+        if not self.settings.qt_tools or not qthub.available():
+            return False
+        if tool in getattr(self, "_hub_failed", set()):
+            return False
         try:
-            import PySide6  # noqa: F401
-            self._jeongga_qt_proc = subprocess.Popen([sys.executable, "-m", "geodeonbar.qt.jeongga_qt", str(Path(self.settings.path).parent / "jeongga.json")])
-            return True
+            return self._hub().open(tool, **kw)
         except Exception:  # noqa: BLE001
             return False
 
+    def _hub_event(self, m: dict) -> None:
+        ev = m.get("evt")
+        if ev == "read":
+            self.worker.command("pass_read" if m.get("what") == "pass" else "box_read")
+        elif ev == "levelup_save":
+            self.settings.levelup = m["state"]
+            self.settings.save()
+        elif ev == "mini_dex":
+            self.open_synth()
+        elif ev == "mini_full" or (ev == "closed" and m.get("tool") == "mini"):
+            self._leave_mini()
+            if ev == "mini_full":
+                self._hub().send({"cmd": "close", "tool": "mini"})
+        elif ev == "error":
+            tool = m.get("tool", "")
+            self.info_var.set(f"{tool} Qt 창을 열지 못해 기존 창으로 엽니다")
+            if m.get("why") != "render":
+                self._hub_failed = getattr(self, "_hub_failed", set()) | {tool}
+                {"jeongga": self.open_jeongga, "levelup": self.open_levelup, "dex": self.open_synth}.get(tool, lambda: None)()
+            if tool == "mini":
+                self._leave_mini()
+        elif ev == "render_fallback":  # 그래픽 가속이 안 돼서 software 로 다시 띄웠다 -> 열려 있던 도구를 다시 연다
+            for msg in m.get("reopen", []):
+                self._hub().open(msg["tool"], **{k: v for k, v in msg.items() if k not in ("cmd", "tool")})
+        elif ev == "hub_exit":
+            self._leave_mini()  # 허브가 사라져도 메인 창은 반드시 돌려 놓는다
+
+    def _push_mini(self) -> None:
+        """미니 오버레이에 게임 상태를 보낸다 (이미 읽은 값만 - 새 OCR 은 없다). 바뀐 때만, 2초에 한 번 이하."""
+        h = getattr(self, "_qthub", None)
+        if h is None or not h.is_open("mini"):
+            return
+        try:
+            d = self.routes.detail(0)
+            packs = d["packs"]
+            floor = max(packs) if packs else None
+            ids = {g for gl in d["gifts"].values() for g in gl} | set(d["unknown"])
+            from . import keywordicons
+            kw: dict = {}
+            for gid in ids:
+                k = keywordicons.keyword_of(self._gift_name_of(gid) or "")
+                if k:
+                    kw[k] = kw.get(k, 0) + 1
+            sw = self.stopwatch.sw
+            st = {"floor": floor, "pack": packs[floor].name if floor else "", "difficulty": getattr(self, "_run_difficulty", None),
+                  "elapsed": float(sw.elapsed()), "running": bool(sw.running), "total": len(ids), "kw": kw}
+        except Exception:  # noqa: BLE001
+            return
+        if st != getattr(self, "_mini_last", None):
+            self._mini_last = st
+            h.send({"cmd": "mini_state", "state": st})
+
+    def open_mini(self) -> None:
+        """미니 오버레이로 전환: 메인 창은 숨기고(같은 인식 스레드·기록을 그대로 쓴다) 작은 창을 띄운다."""
+        if not self._hub_open("mini", prefs=str(Path(self.settings.path).parent / "mini_qml.json")):
+            self.info_var.set("미니 오버레이는 PySide6 가 있는 상태에서 설정의 qt_tools 를 켜야 열립니다")
+            return
+        self._mini_last = None
+        self.root.withdraw()
+        self.root.after(300, self._push_mini)
+
+    def _leave_mini(self) -> None:
+        try:
+            if str(self.root.state()) == "withdrawn":
+                self.root.deiconify()
+                self.root.lift()
+        except tk.TclError:
+            pass
+
     def open_synth(self) -> None:
         """합성 E.G.O 기프트 조합식 · 효과 보기 (별도 창)."""
+        if self._hub_open("dex", data_dir=str(self.repo.data_dir), user_icon_dir=str(self.repo.user_icon_dir or ""), topmost=bool(self.settings.synth_topmost),
+                          prefs=str(Path(self.settings.path).parent / "dex_qml.json")):
+            return
         from .synthui import SynthWindow
         win = getattr(self, "_synth_win", None)
         if win is not None and win.alive():
@@ -1406,6 +1487,12 @@ class App:
             win = getattr(self, "_jeongga_win", None)
             if win is not None and win.alive():
                 (win.apply_pass if msg.kind == "jeongga_pass" else win.apply_boxes)(msg.payload)
+            elif getattr(self, "_qthub", None) is not None and self._qthub.is_open("jeongga"):
+                rd = msg.payload
+                if msg.kind == "jeongga_pass":
+                    self._qthub.send({"cmd": "read_result", "what": "pass", "rd": {"is_pass_screen": bool(rd.is_pass_screen), "level": rd.level, "xp": rd.xp, "paid": rd.paid}})
+                else:
+                    self._qthub.send({"cmd": "read_result", "what": "box", "rd": {"found": bool(rd.found), "count": rd.count}})
         elif msg.kind == "schema_cards":
             self._on_schema_cards(*msg.payload)
         elif msg.kind == "update_notice":
@@ -1471,6 +1558,12 @@ class App:
                 self._handle(self.out_q.get_nowait())
         except queue.Empty:
             pass
+        h = getattr(self, "_qthub", None)
+        if h is not None:
+            h.drain(self._hub_event)
+            self._mini_tick = getattr(self, "_mini_tick", 0) + 1
+            if self._mini_tick % 20 == 0:
+                self._push_mini()
         self.root.after(100, self._poll)
 
     def run(self) -> None:
@@ -1496,6 +1589,9 @@ class App:
         self.settings.icon_scale = float(self.scale_var.get())
         self.settings.save()
         self.worker.stop()
+        h = getattr(self, "_qthub", None)
+        if h is not None:
+            h.stop()  # 남는 Qt 프로세스가 없게
         self.overlay.hide()
         updater.cleanup_active()  # 받다 만 zip/임시 파일 정리 (교체 중인 것은 제외)
         self.root.destroy()

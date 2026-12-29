@@ -39,12 +39,15 @@ class Portraits(QQuickImageProvider):
 
 class Bridge(QObject):
     changed = Signal()
+    readRequested = Signal(str)   # 'pass' / 'box' - 읽기는 메인 앱(OCR 스레드)이 한다. 여기서는 요청만 보내고 결과를 기다린다
 
     def __init__(self, path: Path):
         super().__init__()
         self.path = Path(path)
         self.st = load_state(self.path)
         self._d: dict = {}
+        self.msgs = {"pass": "", "box": ""}
+        self.reading = {"pass": False, "box": False}
         self._saver = QTimer(self)
         self._saver.setSingleShot(True)
         self._saver.setInterval(250)
@@ -79,6 +82,7 @@ class Bridge(QObject):
             "remain": int(st.get("remain", 3)) if str(st.get("remain", 3)).isdigit() else 3, "mode": st.get("mode", J.MODES[0]),
             "haveSum": have_sum, "needSum": need_sum, "pct": (have_sum / need_sum) if need_sum else 1.0,
             "pctText": f"{(have_sum * 100 / need_sum) if need_sum else 100:.1f}%",
+            "passMsg": self.msgs["pass"], "boxMsg": self.msgs["box"], "readingPass": self.reading["pass"], "readingBox": self.reading["box"],
             "extra": list(v.extra_boxes), "boxNote": v.box_note, "runs": runs_txt,
             "runsNote": v.note or ("예상 결과" if v.runs is not None else ""), "isNote": bool(v.note),
         }
@@ -118,6 +122,29 @@ class Bridge(QObject):
             t["persona"] = ""
         if key in ("sinner", "kind"):
             t["grade"] = ""
+        self._touch()
+
+    @Slot(str)
+    def requestRead(self, what):
+        if what not in self.reading or self.reading[what]:
+            return  # 읽는 중이면 또 요청하지 않는다
+        self.reading[what] = True
+        self.msgs[what] = "화면을 읽는 중입니다..."
+        self._touch()
+        self.readRequested.emit(what)
+        QTimer.singleShot(20000, lambda w=what: self._timeout(w))  # 답이 없으면 풀어 준다 (입력은 그대로)
+
+    def _timeout(self, what):
+        if self.reading[what]:
+            self.reading[what] = False
+            self.msgs[what] = "읽지 못했습니다. 직접 입력해 주세요."
+            self._touch()
+
+    def apply_read(self, what: str, rd: dict) -> None:
+        """메인 앱이 보낸 읽기 결과. 못 읽은 값은 기존 입력을 덮어쓰지 않는다."""
+        from ..jeonggamodel import apply_boxes, apply_pass
+        self.reading[what] = False
+        self.msgs[what] = apply_pass(self.st, rd) if what == "pass" else apply_boxes(self.st, rd)
         self._touch()
 
     @Slot()

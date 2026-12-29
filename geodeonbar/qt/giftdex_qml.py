@@ -379,6 +379,29 @@ def icon_loader(repo):
     return icon_of
 
 
+def attach_prefs(br: DexBridge, prefs_path: Optional[Path]) -> dict:
+    """배경 알파 · 아크릴 설정을 파일에 저장하고 불러온다 (설정 파일은 메인 앱만 쓰므로 도감 전용 작은 파일)."""
+    pr: dict = {}
+    if prefs_path is not None:
+        try:
+            pr = json.loads(Path(prefs_path).read_text(encoding="utf-8"))
+            br.alpha = max(ALPHA_MIN, min(1.0, float(pr.get("alpha", ALPHA_DEFAULT))))
+        except (OSError, ValueError, TypeError):
+            pr = {}
+
+    def save_pref(key, val):
+        pr[key] = val
+        if prefs_path is not None:
+            try:
+                Path(prefs_path).write_text(json.dumps(pr), encoding="utf-8")
+            except OSError:
+                pass
+    br.prefsChanged.connect(save_pref)
+    br.pref_acrylic = bool(pr.get("acrylic"))
+    br._emit()
+    return pr
+
+
 def main(argv=None) -> int:
     from PySide6.QtGui import QGuiApplication
     from PySide6.QtQuick import QQuickView
@@ -397,21 +420,7 @@ def main(argv=None) -> int:
     view.engine().addImportPath(str(QML_DIR.parent))
     br = make_bridge_from_repo(repo)
     br.view = view
-    prefs_path = Path(data_dir()).parent / "dex_qml.json"
-    try:
-        pr = json.loads(prefs_path.read_text(encoding="utf-8"))
-        br.alpha = max(ALPHA_MIN, min(1.0, float(pr.get("alpha", ALPHA_DEFAULT))))
-    except (OSError, ValueError, TypeError):
-        pr = {}
-
-    def save_pref(key, val):
-        pr[key] = val
-        try:
-            prefs_path.write_text(json.dumps(pr), encoding="utf-8")
-        except OSError:
-            pass
-    br.prefsChanged.connect(save_pref)
-    br._emit()
+    pr = attach_prefs(br, Path(data_dir()).parent / "dex_qml.json")
     if "--query" in argv:
         br.setQuery(argv[argv.index("--query") + 1])
     view.rootContext().setContextProperty("bridge", br)

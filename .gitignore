@@ -7,3 +7,4 @@ geodeonbar.log
 selftest.txt
 diagnostics/
 .pytest_cache/
+dex_qml.json

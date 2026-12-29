@@ -8,6 +8,7 @@ Item {
     property bool accent: false
     signal clicked()
     implicitHeight: 34
+    opacity: enabled ? 1 : 0.5
     implicitWidth: label.implicitWidth + 28
 
     Rectangle {  // 발광: 켜졌을 때만 보인다

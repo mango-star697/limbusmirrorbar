@@ -111,6 +111,9 @@ def _selftest_body(print=print) -> int:  # noqa: A002
 
 
 def main(argv=None) -> int:
+    if "--qt-hub" in (sys.argv[1:] if argv is None else argv):  # Qt 를 넣은 시험 exe 에서 허브 프로세스로 쓰인다
+        from .qt.hub import main as hub_main
+        return hub_main(sys.argv[1:] if argv is None else argv)
     ap = argparse.ArgumentParser(prog="Geodeonbar", description="거던바 PC")
     ap.add_argument("--image", metavar="PNG", help="스크린샷 1장을 분석하고 진단 파일을 이미지 옆에 저장")
     ap.add_argument("--selftest", action="store_true", help="패키징/모듈 점검")

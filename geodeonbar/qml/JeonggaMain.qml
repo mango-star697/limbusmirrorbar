@@ -114,6 +114,11 @@ Rectangle {
                                 Item { Layout.fillWidth: true }
                                 Field { Layout.preferredWidth: 84; text: root.d.boxes; onEdited: (t) => bridge.setField("boxes", t) }
                             }
+                            RowLayout {
+                                width: parent.width; spacing: 8
+                                Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: root.d.boxMsg; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 12 }
+                                Btn { text: root.d.readingBox ? "읽는 중..." : "화면에서 읽기"; enabled: !root.d.readingBox; onClicked: bridge.requestRead("box") }
+                            }
                         }
                     }
                     Text { text: "03  림버스 패스"; color: Tokens.gold; font.family: Tokens.font; font.pixelSize: 14; font.bold: true; topPadding: 2 }
@@ -130,8 +135,11 @@ Rectangle {
                                 Text { text: "/ 10"; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 12 }
                                 Choice { Layout.fillWidth: true; options: [{label: "무료", value: "free"}, {label: "유료", value: "paid"}]; current: root.d.paid; onPicked: (v) => bridge.setField("paid", v) }
                             }
-                            Text { width: parent.width; wrapMode: Text.Wrap; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 12
-                                text: "패스·상자 화면 읽기는 시험판에서는 아직 연결하지 않았습니다. 직접 입력해 주세요." }
+                            RowLayout {
+                                width: parent.width; spacing: 8
+                                Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: root.d.passMsg; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 12 }
+                                Btn { text: root.d.readingPass ? "읽는 중..." : "화면에서 읽기"; enabled: !root.d.readingPass; onClicked: bridge.requestRead("pass") }
+                            }
                         }
                     }
                 }

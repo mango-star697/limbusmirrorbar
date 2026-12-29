@@ -136,3 +136,31 @@ def compute_view(st: dict) -> View:
     v.box_totals = [f"총 {x:,}개 필요" for x in p.total_boxes]
     v.box_note = f"보유 상자 {boxes:,}개 차감"
     return v
+
+
+PASS_WRONG = "패스 화면을 확인해 주세요."
+BOX_MISS = "선택 상자가 보이도록 스크롤하거나 개수를 입력해 주세요."
+NEED = "확인 필요"
+
+
+def apply_pass(st: dict, rd: dict) -> str:
+    """패스 화면 읽기 결과(dict: is_pass_screen, level, xp, paid)를 입력에 반영한다. 못 읽은 값(None)은 기존 값을 그대로 두고 '확인 필요'만 알린다 (Tk 창과 같은 규칙)."""
+    if not rd.get("is_pass_screen"):
+        return PASS_WRONG
+    if rd.get("level") is not None:
+        st["level"] = str(rd["level"])
+    if rd.get("xp") is not None:
+        st["xp"] = str(rd["xp"])
+    if rd.get("paid") is not None:
+        st["paid"] = "paid" if rd["paid"] else "free"
+    lv = f"Lv.{rd['level']}" if rd.get("level") is not None else f"패스 레벨 {NEED}"
+    xp = f"경험치 {rd['xp']}/10" if rd.get("xp") is not None else f"경험치 {NEED}"
+    pd = ("유료 패스" if rd["paid"] else "무료 패스") if rd.get("paid") is not None else f"유료 패스 {NEED}"
+    return f"{lv}　{xp}　{pd}"
+
+
+def apply_boxes(st: dict, rd: dict) -> str:
+    if rd.get("found") and rd.get("count") is not None:
+        st["boxes"] = str(rd["count"])
+        return f"선택 상자 {rd['count']:,}개를 읽었습니다."
+    return BOX_MISS
