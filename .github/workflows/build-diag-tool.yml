@@ -1,0 +1,30 @@
+name: build-diag-tool
+
+# 장시간 자원 진단 도구(GeodeonbarDiag.exe)를 만든다. 수동 실행(workflow_dispatch) 전용 — 릴리스·태그와 무관하고 Artifacts 로만 올린다.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        shell: pwsh
+        run: python -m pip install --upgrade pip psutil pyinstaller pytest
+      - name: Test
+        shell: pwsh
+        run: python -m pytest -q tests/test_longrun_monitor.py
+      - name: Build exe
+        shell: pwsh
+        run: python -m PyInstaller --noconfirm --clean --onefile --console --name GeodeonbarDiag --exclude-module tkinter --exclude-module matplotlib --exclude-module numpy tools/longrun_monitor.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GeodeonbarDiag
+          path: dist/GeodeonbarDiag.exe
