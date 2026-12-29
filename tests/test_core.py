@@ -71,6 +71,11 @@ class MatchTest(unittest.TestCase):
         self.assertEqual(p.pack_name, "공장 자동화")
         self.assertIsNone(self.repo.match_pack_from_ocr("3층 탐사 중"))
 
+    def test_pack_match_wrapped_name(self):
+        """팩 이름이 두 줄로 꺾여 읽혀도(헬스 / 치킨) 찾는다."""
+        for t in ("헬스\n치킨", "2층 탐사 중\n헬스\n치킨", "헬스 치킨", "헬스치킨"):
+            self.assertEqual(self.repo.match_pack_from_ocr(t).pack_name, "헬스치킨", t)
+
     def test_icon_matching_accuracy(self):
         """아이콘(비율 유지)을 슬롯 안에 80% 크기로 넣었을 때: 오답은 거의 없고 대부분 맞혀야 한다.
 

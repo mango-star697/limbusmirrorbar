@@ -249,6 +249,25 @@ class PackRepository:
                     if dist <= allowed and dist < best_score:
                         best_score = dist
                         best = pack
+        if best is not None:
+            return best
+        # 팩 이름이 두 줄로 꺾여 읽힌 경우("헬스" / "치킨"): 이웃한 줄을 이어 붙여 다시 찾는다 (세 글자 이상 이름만)
+        norm_lines = [n for n in (normalize(l) for l in cleaned.splitlines()) if n]
+        joined = [("".join(norm_lines[i : i + n]), n) for n in (2, 3) for i in range(len(norm_lines) - n + 1)]
+        for pack, cands in self._pack_cands:
+            for cand in cands:
+                if len(cand) < 3:
+                    continue
+                allowed = _max_allowed(cand)
+                for text, _n in joined:
+                    if cand in text:
+                        return pack
+                    if abs(len(text) - len(cand)) > allowed:
+                        continue
+                    dist = levenshtein(text, cand)
+                    if dist <= allowed and dist < best_score:
+                        best_score = dist
+                        best = pack
         return best
 
     def hidden_pool(self, floor: Optional[int]) -> List[Gift]:
