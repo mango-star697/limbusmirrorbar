@@ -143,7 +143,12 @@ t = pick("치성").splitlines()
 i = t.index("편성 조건: 출혈 인격 5명 이상")
 assert t[i + 1] == "조건에 맞는 인격 보기" and t[i - 1].strip()
 t = pick("이전칠자").splitlines()
-assert "편성 조건: 파열 인격 5명 이상" in t and "조건에 맞는 인격 보기" not in t
+j = t.index("편성 조건: 파열 인격 5명 이상")
+assert t[j + 1] == "조건에 맞는 인격 보기"  # 파열 인격 목록이 있으니 조건 바로 아래에 링크
+w._link_persona(); pump(0.3)
+pt = w.txt.get("1.0", "end")
+assert w.mode == "persona" and "수감자 12명, 인격 52개" in pt and "흑수 - 오 필두" in pt and "LCE E.G.O::AEDD" in pt, pt[:200]
+w.back_to_gift(); pump(0.3)
 t = pick("거대한 선물 보따리")
 assert "편성 조건" not in t
 print("formation ok")

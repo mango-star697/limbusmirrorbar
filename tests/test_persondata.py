@@ -207,6 +207,18 @@ class VibrationSinkingTest(unittest.TestCase):
                     self.assertIn(pid, P.members(kw), (kw, pid))
 
 
+class BurstTest(unittest.TestCase):
+    def test_burst_list(self):
+        m = P.members("파열")
+        self.assertEqual((len(m), len(set(m))), (52, 52))
+        self.assertEqual([sum(1 for s, _ in m if s == no) for no in range(1, 13)], [5, 3, 4, 4, 5, 5, 5, 3, 3, 5, 4, 6])
+        for pid in m:
+            self.assertIn(pid, P.NAMES)
+        self.assertEqual(P.NAMES[(1, 16)], "LCE E.G.O::차원찢개")
+        self.assertEqual(P.NAMES[P.find_by_name(10, "취수야객")[0]], "취수야객")
+        self.assertEqual(len(P.find_by_name(4, "LCCB 대리")), 1)  # 료슈 · 이스마엘 대리는 수감자별로 따로
+
+
 class BreathChargeTest(unittest.TestCase):
     def per(self, ids):
         return [sum(1 for s, _ in ids if s == no) for no in range(1, 13)]

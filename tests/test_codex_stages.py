@@ -53,8 +53,9 @@ def test_all_marked_gifts_split():
     ("C형 정리 요원 장비 세트", "충전"),  # 편성된 수
     ("거대한 선물 보따리", None),  # 호흡은 아군에게 부여하는 효과
     ("혈염도", None),  # 인격이 자기 화상을 얻는 효과
-    ("거울 속의 꽃", None),  # 파열, 호흡 : 인격 도감에 파열 목록이 없다
-    ("황홀경", None),
+    ("거울 속의 꽃", None),  # 파열, 호흡 : 키워드가 둘이라 한 목록으로 보여 줄 수 없다
+    ("황홀경", "파열"),  # 파열 인격 목록이 생겨 링크가 붙는다
+    ("이전칠자", "파열"),
     ("수술용 메스", None),  # 참격 공격 스킬 보유 인격 (목록 없음)
     ("장관", None),  # 소속 조건
 ])
@@ -75,7 +76,7 @@ def test_formation_condition():
     f = persondata.formation_condition
     assert f(BY["치성"]["effect"]) == ("출혈", 5)
     assert f(BY["이전칠자"]["effect"]) == ("파열", 5)  # 파열 인격 목록은 아직 없지만 조건은 보인다
-    assert persondata.condition_from_effect(BY["이전칠자"]["effect"]) is None  # 목록이 없으니 링크는 없다
+    assert persondata.condition_from_effect(BY["이전칠자"]["effect"]) == "파열"
     for n in ("거대한 선물 보따리", "혈염도", "수술용 메스", "만년 화롯불"):
         assert f(BY[n]["effect"]) is None, n
     n = [r["name"] for r in ROWS if f(r["effect"] or "")]
