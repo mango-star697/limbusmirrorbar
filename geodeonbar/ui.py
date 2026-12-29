@@ -608,6 +608,9 @@ class App:
         self.ui_var = tk.DoubleVar(value=self.settings.ui_scale)
         self.ui_row = SliderRow(t, "글자 크기", self.ui_var, 0.9, 2.6, lambda v: f"{v:.1f}x", on_release=self._on_ui_scale)
         self.ui_row.grid(row=8, column=0, columnspan=2, sticky="ew", pady=(12, 0))
+        jb = LimButton(t, "정가 계산기", self.open_jeongga)
+        jb.grid(row=9, column=0, columnspan=2, sticky="ew", padx=3, pady=(12, 3))
+        self._buttons.append(jb)
 
     def _resync_tabs(self) -> None:
         for sf in self._tab_scrolls.values():
@@ -804,6 +807,17 @@ class App:
             name = self._gift_name_of(gid)
             if name and win.follow(name):
                 break
+
+    def open_jeongga(self) -> None:
+        """정가 계산기 (별도 창). 패스 화면 · 선택 상자 수량은 게임 화면을 한 번 캡처해서 읽는다."""
+        from .jeonggaui import JeonggaWindow
+        win = getattr(self, "_jeongga_win", None)
+        if win is not None and win.alive():
+            win.win.lift()
+            return
+        self._jeongga_win = JeonggaWindow(
+            self.root, Path(self.settings.path).parent / "jeongga.json", float(self.settings.ui_scale),
+            on_read_pass=lambda: self.worker.command("pass_read"), on_read_boxes=lambda: self.worker.command("box_read"))
 
     def open_synth(self) -> None:
         """합성 E.G.O 기프트 조합식 · 효과 보기 (별도 창)."""
@@ -1327,6 +1341,10 @@ class App:
             self.settings.save()
         elif msg.kind == "pack_update":
             self._ask_pack_update(msg.payload)
+        elif msg.kind in ("jeongga_pass", "jeongga_boxes"):
+            win = getattr(self, "_jeongga_win", None)
+            if win is not None and win.alive():
+                (win.apply_pass if msg.kind == "jeongga_pass" else win.apply_boxes)(msg.payload)
         elif msg.kind == "schema_cards":
             self._on_schema_cards(*msg.payload)
         elif msg.kind == "update_notice":

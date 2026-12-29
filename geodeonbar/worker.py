@@ -371,6 +371,20 @@ class Worker(threading.Thread):
                             except Exception as e:  # noqa: BLE001
                                 log.exception("고난 카드 읽기 실패")
                                 self._post("info", f"고난 카드를 읽지 못했어요: {e!r}")
+                    elif cmd in ("pass_read", "box_read"):
+                        if analyzer is None or last_frame is None:
+                            self._post("info", "읽을 화면이 아직 없어요 (OCR 준비 / 게임 창 확인)")
+                        else:
+                            try:
+                                if cmd == "pass_read":
+                                    from .passscreen import read_pass
+                                    self.out_q.put(Msg("jeongga_pass", payload=read_pass(last_frame.image, analyzer.ocr.recognize)))
+                                else:
+                                    from .inventoryscreen import read_selection_box
+                                    self.out_q.put(Msg("jeongga_boxes", payload=read_selection_box(last_frame.image, analyzer.ocr.recognize)))
+                            except Exception as e:  # noqa: BLE001
+                                log.exception("정가 계산기 화면 읽기 실패")
+                                self._post("info", f"화면을 읽지 못했어요: {e!r}")
                     elif cmd == "diagnose":
                         if analyzer is None or last_frame is None:
                             self._post("info", "진단할 화면이 아직 없습니다 (OCR 준비/게임 창 확인)")
