@@ -10,12 +10,15 @@ from . import screenfit
 from .theme import FONT, apply_titlebar
 from .widgets import PillSelect
 
-from .calcui import BAD, CARD, CARD_LINE, GOLD, INNER, MODE_SHORT, OK, SUB, TXT, WIN_BG, Bar, CalcScroll, ChoiceRow, RoundCard, _num
+from .calcui import ActionButton, BAD, CARD, CARD_LINE, GOLD, INNER, MODE_SHORT, OK, SUB, TXT, WIN_BG, Bar, CalcScroll, ChoiceRow, RoundCard, _num
 
 
 class LevelUpWindow:
-    def __init__(self, parent: tk.Misc, scale: float = 1.0, on_close: Optional[Callable[[], None]] = None):
+    def __init__(self, parent: tk.Misc, scale: float = 1.0, on_close: Optional[Callable[[], None]] = None,
+                 state: Optional[dict] = None, on_save: Optional[Callable[[dict], None]] = None):
         self.on_close = on_close
+        self.on_save = on_save
+        self._left: Optional[List[int]] = None  # 지금 추천 조합을 쓰고 남는 티켓 수량 (레벨링 완료용)
         s = max(0.8, float(scale))
         self.s = s
         fs = max(9, round(10 * s))
@@ -41,6 +44,7 @@ class LevelUpWindow:
         self.head = tk.StringVar()   # 요약 (달성 가능 여부)
         self.lines = tk.StringVar()  # 요약 (글로 된 전체 결과 / 오류 안내)
 
+        self._restore(state or {})
         self.sc = CalcScroll(win)
         self.sc.on_width = self._on_width
         self.root = self.sc.root
@@ -49,6 +53,38 @@ class LevelUpWindow:
         self._build()
         for v in (self.cur, self.tgt, self.exp, *self.own):
             v.trace_add("write", lambda *_: self.schedule())
+        self.compute()
+
+    def _restore(self, st: dict) -> None:
+        """마지막으로 입력한 값을 되살린다 (값이 이상하면 그 항목만 기본값 그대로)."""
+        for var, key in ((self.cur, "cur"), (self.tgt, "tgt"), (self.exp, "exp")):
+            v = st.get(key)
+            if isinstance(v, str) and v.isdigit():
+                var.set(v)
+        own = st.get("own")
+        if isinstance(own, list) and len(own) == len(self.own):
+            for var, v in zip(self.own, own):
+                if isinstance(v, str) and v.isdigit():
+                    var.set(v)
+        if st.get("mode") in {m for m, _ in L.MODES}:
+            self.mode.set(st["mode"])
+
+    def _save(self) -> None:
+        if self.on_save is None:
+            return
+        try:
+            self.on_save({"cur": self.cur.get(), "tgt": self.tgt.get(), "exp": self.exp.get(),
+                          "own": [v.get() for v in self.own], "mode": self.mode.get()})
+        except Exception:  # noqa: BLE001
+            pass
+
+    def finish_leveling(self) -> None:
+        """레벨링 완료: 지금 고른 최적화 방식의 추천 조합을 쓴 만큼 보유 티켓에서 빼서 저장한다."""
+        if self._left is None:
+            return
+        for v, n in zip(self.own, self._left):
+            v.set(str(n))
+        self.done_msg.set("추천 조합에 쓴 티켓을 보유 수량에서 뺐습니다.")
         self.compute()
 
     def _on_width(self, width: int) -> None:
@@ -183,6 +219,11 @@ class LevelUpWindow:
             lb = self._label(r, var=self.sum_vars[k], fg=TXT, font=(FONT, self.f[1] + 4, "bold"))
             lb.pack(side="right")
             self.sum_labels.append(lb)
+        self.done_msg = tk.StringVar()
+        dr = tk.Frame(R, bg=WIN_BG)
+        dr.pack(fill="x", pady=(8, 0))
+        ActionButton(dr, "레벨링 완료", self.finish_leveling, self.f, accent=True, bg=WIN_BG).pack(side="right")
+        self._label(dr, var=self.done_msg, fg=SUB, font=(FONT, max(8, self.f[1] - 1)), bg=WIN_BG).pack(side="left")
         self.err = tk.StringVar()
         self.err_before = self.sum_labels[0].master.master.master
         self.err_lb = self._label(R, var=self.err, fg=BAD, justify="left", wraplength=round(430 * s))
@@ -216,9 +257,11 @@ class LevelUpWindow:
         for v, d in ((self.cur, "1"), (self.tgt, "65"), (self.exp, "0"), *((o, "0") for o in self.own)):
             v.set(d)
         self.mode.set("waste")
+        self.done_msg.set("")
         self.compute()
 
     def _fail(self, msg: str) -> None:
+        self._left = None
         self.head.set("")
         self.lines.set(msg)
         self.err.set(msg)
@@ -260,6 +303,8 @@ class LevelUpWindow:
         self.err.set("")
         self.err_lb.pack_forget()
         c = L.best_combo(need, own, self.mode.get())
+        self._left = list(c.left) if (c.ok and c.total_used) else None
+        self._save()
         frac = (c.owned_exp / need) if need else 1.0
         self.need_var.set(f"{need:,}")
         self.need_bar.set(frac)

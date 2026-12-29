@@ -844,7 +844,11 @@ class App:
         if win is not None and win.alive():
             win.win.lift()
             return
-        self._levelup_win = LevelUpWindow(self.root, float(self.settings.ui_scale))
+        def _save_levelup(d: dict) -> None:
+            self.settings.levelup = d
+            self.settings.save()
+
+        self._levelup_win = LevelUpWindow(self.root, float(self.settings.ui_scale), state=dict(self.settings.levelup), on_save=_save_levelup)
 
     def open_jeongga(self) -> None:
         """정가 계산기 (별도 창). 패스 화면 · 선택 상자 수량은 게임 화면을 한 번 캡처해서 읽는다."""
