@@ -1,0 +1,67 @@
+name: build-test-exe
+
+# Windows 실환경 검수용 테스트 빌드 (수동 실행 전용). 릴리스·태그·자동 업데이트와 무관하게 Artifacts 로만 올린다.
+# PySide6(QML 도구·미니 오버레이)를 넣고, 시험용 settings.json(qt_tools 켬)을 같이 넣는다. 사용자 배포용(build-exe.yml)과 별개.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt PySide6 pyinstaller pytest
+
+      - name: Unit tests
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: python -m pytest -q tests
+
+      - name: Build exe (Qt included)
+        shell: pwsh
+        run: python -m PyInstaller --noconfirm --clean --windowed --icon assets/icon.ico --add-data "assets;assets" --add-data "geodeonbar/qml;geodeonbar/qml" --add-data "geodeonbar/qt/arrow.svg;geodeonbar/qt" --name Geodeonbar main.py
+
+      - name: Copy data + test settings
+        shell: pwsh
+        run: |
+          Copy-Item -Recurse -Force LimbusOverlay dist/Geodeonbar/LimbusOverlay
+          '{"qt_tools": true}' | Out-File -Encoding ascii dist/Geodeonbar/settings.json
+          "시험용 빌드입니다. 성능 진단 동의창은 기본 미동의이며 외부 전송은 코드에서 꺼져 있습니다. 체크리스트: docs/windows_checklist_memory.md" | Out-File -Encoding utf8 dist/Geodeonbar/READ_ME_TEST.txt
+
+      - name: Self-test the built exe
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist/Geodeonbar/Geodeonbar.exe -ArgumentList "--selftest" -Wait -PassThru
+          if (Test-Path dist/Geodeonbar/selftest.txt) { Get-Content dist/Geodeonbar/selftest.txt }
+          if ($p.ExitCode -ne 0) { throw "selftest failed ($($p.ExitCode))" }
+
+      - name: Zip + SHA-256
+        shell: pwsh
+        run: |
+          Remove-Item dist/Geodeonbar/selftest.txt -ErrorAction SilentlyContinue
+          Remove-Item dist/Geodeonbar/geodeonbar.log -ErrorAction SilentlyContinue
+          Compress-Archive -Path dist/Geodeonbar -DestinationPath Geodeonbar-test-win64.zip
+          $h = (Get-FileHash Geodeonbar-test-win64.zip -Algorithm SHA256).Hash.ToLower()
+          "$h  Geodeonbar-test-win64.zip" | Out-File -Encoding ascii SHA256SUMS-test.txt
+          Get-Content SHA256SUMS-test.txt
+          "{0:N1} MB" -f ((Get-Item Geodeonbar-test-win64.zip).Length / 1MB)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Geodeonbar-test-win64
+          path: |
+            Geodeonbar-test-win64.zip
+            SHA256SUMS-test.txt
