@@ -289,3 +289,12 @@ class SumsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+def test_prerelease_ordering():
+    from geodeonbar import updater as u
+    assert u.is_newer("v1.0.0", "1.0.0-rc.1")  # 정식판은 시험판을 대체한다
+    assert not u.is_newer("1.0.0-rc.1", "1.0.0")
+    assert u.is_newer("1.0.0-rc.2", "1.0.0-rc.1")
+    assert u.is_newer("1.0.0-rc.1", "0.2.18") and not u.is_newer("0.2.18", "1.0.0-rc.1")
+    assert u.is_newer("0.2.19", "0.2.18") and not u.is_newer("0.2.18", "0.2.18") and u.is_newer("0.3", "0.2.18")

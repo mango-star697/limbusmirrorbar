@@ -68,10 +68,19 @@ def parse_version(s: str) -> Tuple[int, ...]:
     return tuple(nums) if nums else (0,)
 
 
+def _release_key(s: str) -> Tuple[Tuple[int, ...], int, Tuple[int, ...]]:
+    """1.0.0-rc.1 < 1.0.0 (시험판은 같은 숫자의 정식판보다 낮다). 숫자 부분 길이가 달라도 0 으로 채워 비교."""
+    s = s.strip().lstrip("vV")
+    core, _, pre = s.partition("-")
+    nums = tuple(int(x) for x in re.findall(r"\d+", core)) or (0,)
+    nums = nums + (0,) * (3 - len(nums)) if len(nums) < 3 else nums
+    while len(nums) > 3 and nums[-1] == 0:
+        nums = nums[:-1]
+    return nums, (0 if pre else 1), tuple(int(x) for x in re.findall(r"\d+", pre))
+
+
 def is_newer(remote: str, local: str) -> bool:
-    a, b = parse_version(remote), parse_version(local)
-    n = max(len(a), len(b))
-    return a + (0,) * (n - len(a)) > b + (0,) * (n - len(b))
+    return _release_key(remote) > _release_key(local)
 
 
 # ---------------- 네트워크 (테스트에서 교체 가능) ----------------
