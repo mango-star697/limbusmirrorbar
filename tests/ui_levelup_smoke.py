@@ -23,6 +23,13 @@ p.toggle(); root.update()
 assert p._pop is not None
 p._pop.winfo_children()[0].selection_clear(0, "end"); p._pop.winfo_children()[0].selection_set(9); p._pick(p._pop.winfo_children()[0])
 assert w.cur.get() == "10" and p._pop is None and "10레벨" in w.lines.get()
+# 숫자 직접 입력 · 휠
+p.entry.focus_set(); root.update()
+p.ev.set("42"); p._typed(); assert w.cur.get() == "42"
+p.ev.set("999"); p._commit(); assert w.cur.get() == "65" and p.ev.get() == "65"
+p.ev.set("abc"); p._commit(); assert p.ev.get() == "65"
+p._step(-1); assert w.cur.get() == "64"
+p._step(1); p._step(1); assert w.cur.get() == "65"
 w.schedule(); root.update(); root.after(300, root.quit); root.mainloop()
 w.reset(); assert w.cur.get() == "1" and w.tgt.get() == "65" and w.mode.get() == "waste"
 w.close(); root.destroy(); print("OK")

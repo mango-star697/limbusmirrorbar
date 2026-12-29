@@ -328,12 +328,68 @@ class PillSelect(tk.Canvas):
         self.w, self.h = width, height
         self._pop: Optional[tk.Toplevel] = None
         self._hover = False
-        self.bind("<Button-1>", lambda _e: self.toggle())
-        self.bind("<Enter>", lambda _e: self._set_hover(True))
-        self.bind("<Leave>", lambda _e: self._set_hover(False))
+        import tkinter.font as tkfont
+
+        self._font = tkfont.Font(font=font) if font else tkfont.nametofont("TkDefaultFont")
+        self._prefix = fmt("") if fmt("") != "" else ""
+        self.ev = tk.StringVar(value=variable.get())
+        self.entry = tk.Entry(self, textvariable=self.ev, bg=self.fill, fg=self.fg, insertbackground=self.accent, relief="flat", bd=0,
+                              highlightthickness=0, font=font, width=4)
+        self.entry.bind("<KeyRelease>", lambda _e: self._typed())
+        self.entry.bind("<Return>", lambda _e: self._commit())
+        self.entry.bind("<FocusOut>", lambda _e: self._commit())
+        self.entry.bind("<Up>", lambda _e: self._step(1))
+        self.entry.bind("<Down>", lambda _e: self._step(-1))
+        self.entry.bind("<FocusIn>", lambda _e: self.entry.select_range(0, "end"))
+        self.bind("<Button-1>", self._click)
+        for w in (self, self.entry):
+            w.bind("<Enter>", lambda _e: self._set_hover(True))
+            w.bind("<Leave>", lambda _e: self._set_hover(False))
+            w.bind("<MouseWheel>", lambda e: self._step(1 if e.delta > 0 else -1))
+            w.bind("<Button-4>", lambda _e: self._step(1))
+            w.bind("<Button-5>", lambda _e: self._step(-1))
         self.bind("<Configure>", lambda e: self._resize(e.width, e.height))
-        variable.trace_add("write", lambda *_: self.draw())
+        variable.trace_add("write", lambda *_: self._sync())
         self.draw()
+
+    def _sync(self) -> None:
+        if self.focus_get() is not self.entry:
+            self.ev.set(self.var.get())
+        self.draw()
+
+    def _click(self, e) -> None:
+        if e.x >= self.w - self.h:  # 오른쪽 화살표: 목록 열기
+            self.toggle()
+        else:
+            self.entry.focus_set()
+
+    def _typed(self) -> None:
+        """숫자를 치는 대로 범위 안의 값이면 바로 반영한다 (비어 있거나 범위 밖이면 칸을 떠날 때 되돌린다)."""
+        t = self.ev.get().strip()
+        if t.isdigit() and str(int(t)) in self.values:
+            self.var.set(str(int(t)))
+            if self.on_change:
+                self.on_change()
+
+    def _commit(self) -> None:
+        t = self.ev.get().strip()
+        if t.isdigit() and self.values:
+            n = min(max(int(t), int(self.values[0])), int(self.values[-1]))
+            if str(n) in self.values:
+                self.var.set(str(n))
+                if self.on_change:
+                    self.on_change()
+        self.ev.set(self.var.get())
+
+    def _step(self, d: int) -> str:
+        cur = self.var.get()
+        i = self.values.index(cur) if cur in self.values else 0
+        j = min(max(i + d, 0), len(self.values) - 1)
+        self.var.set(self.values[j])
+        self.ev.set(self.values[j])
+        if self.on_change:
+            self.on_change()
+        return "break"
 
     def _resize(self, w: int, h: int) -> None:
         if (w, h) != (self.w, self.h) and w > 4 and h > 4:
@@ -357,8 +413,10 @@ class PillSelect(tk.Canvas):
             t = math.radians(k + 90)
             flat += [r + (r - 1) * math.cos(t), r + (r - 1) * math.sin(t)]
         self.create_polygon(flat, fill=self.fill, outline=self.accent if self._hover or self._pop else self.line, width=1)
-        v = self.var.get()
-        self.create_text(r, h / 2, text=self.fmt(v) if v != "" else "선택", anchor="w", fill=self.fg, font=self.font)
+        pre = self.fmt("") if self.fmt("") else ""
+        self.create_text(r, h / 2, text=pre, anchor="w", fill=self.fg, font=self.font)
+        px = r + self._font.measure(pre) + 2
+        self.create_window(px, h / 2, window=self.entry, anchor="w", width=max(20, int(w - h - px)))
         cx, cy = w - r, h / 2
         self.create_line(cx - 5, cy - 2, cx, cy + 3, cx + 5, cy - 2, fill=self.line if not self._pop else self.accent, width=2)
 
