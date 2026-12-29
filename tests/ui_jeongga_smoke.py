@@ -32,7 +32,7 @@ w.level.set("")
 w.paid.set("")
 w.apply_pass(P.read_pass(pas, lambda i: ""))
 m = w.pass_msg.get()
-assert "경험치 9/10" in m and "패스 레벨 확인 필요" in m and "유료 패스 확인 필요" in m, m
+assert "경험치 9/10" in m and "Lv.484" in m and "유료 패스 확인 필요" in m, m  # 레벨은 OCR 없이도 글자 모양으로 읽힌다
 assert w.paid.get() == "" and w.level.get() == ""
 
 # 다른 화면: 기존 값 유지

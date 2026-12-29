@@ -12,6 +12,8 @@ from typing import Callable, List, Optional, Tuple
 import numpy as np
 from PIL import Image, ImageOps
 
+from . import digitfont
+
 # 영역 = (오른쪽에서 먼 쪽, 가까운 쪽, 위, 아래) 를 화면 높이 H 로 나눈 값. x = W - 값*H
 LEVEL_BOX = (0.500, 0.395, 0.762, 0.835)  # 패스 레벨 숫자 칸
 BANNER_BOX = (0.385, 0.075, 0.665, 0.738)  # 'LIMBUS PASS 사용 중'
@@ -72,6 +74,10 @@ def count_lit(scores: List[float]) -> Optional[int]:
     return n
 
 
+def _on_level(a):
+    return (a[..., 0] >= 240) & (a[..., 1] >= 230)
+
+
 def prep_digits(crop: Image.Image) -> Image.Image:
     """레벨 숫자: 가장 밝은 글자 속(흰빛 노랑)만 남겨 검은 글자 흰 바탕으로, 크게 키운다 (OCR 이 읽기 쉽게)."""
     c = crop.convert("RGB")
@@ -111,12 +117,21 @@ def read_pass(img: Image.Image, ocr: Optional[Callable[[Image.Image], str]]) -> 
     rd.lit = tuple(diamond_scores(img))
     rd.xp = count_lit(list(rd.lit))
     seen = False
+    shape = digitfont.read_digits_rgb(img.crop(_box(img.size, LEVEL_BOX)), _on_level)
+    if shape is not None and not (1 <= shape <= 9999):
+        shape = None
     if ocr is not None:
         try:
             rd.level_text = ocr(prep_digits(img.crop(_box(img.size, LEVEL_BOX))))
             rd.level = parse_level(rd.level_text)
         except Exception:  # noqa: BLE001
             rd.level = None
+        # 레벨 숫자는 Windows OCR 이 자주 놓친다: OCR 이 못 읽었으면 글자 모양 맞춤 결과를 쓰고, 둘이 다르게 읽히면 믿지 않는다
+        if shape is not None:
+            if rd.level is None:
+                rd.level, rd.level_text = shape, rd.level_text or f"(글자 모양 {shape})"
+            elif rd.level != shape:
+                rd.level = None
         try:
             bn = img.crop(_box(img.size, BANNER_BOX)).convert("RGB")
             rd.banner = ocr(bn.resize((bn.width * 3, bn.height * 3), Image.LANCZOS))

@@ -17,7 +17,7 @@ from . import personarity
 from . import screenfit
 from .calcui import (BAD, CARD, CARD_LINE, GOLD, GOLD_LINE, INNER, OK, SUB, TXT, WIN_BG, ActionButton, Bar, CalcScroll, ChoiceRow,
                      RoundCard, _round_pts)
-from .theme import FONT, apply_titlebar
+from .theme import FONT, VScroll, apply_titlebar
 from .widgets import PillSelect
 
 SINNERS = ("이상", "파우스트", "돈키호테", "료슈", "뫼르소", "홍루", "히스클리프", "이스마엘", "로쟈", "싱클레어", "오티스", "그레고르")
@@ -52,7 +52,7 @@ class JeonggaWindow:
         win.title("정가 계산기")
         apply_titlebar(win)
         win.configure(bg=WIN_BG)
-        w, h = screenfit.clamp_size(win, round(1120 * s), round(860 * s))
+        w, h = screenfit.clamp_size(win, round(1120 * s), round(700 * s))
         win.geometry(f"{w}x{h}")
         win.minsize(round(420 * s), 360)
         win.protocol("WM_DELETE_WINDOW", self.close)
@@ -99,11 +99,12 @@ class JeonggaWindow:
 
         # 머리글: 제목과 보조 제목 (장식 아이콘 없음)
         hd = tk.Frame(root, bg=WIN_BG)
-        hd.grid(row=0, column=0, sticky="ew", padx=26, pady=(18, 0))
+        self._hd = hd
+        hd.grid(row=0, column=0, sticky="ew", padx=20, pady=(8, 0))
         tf = tk.Frame(hd, bg=WIN_BG)
         tf.pack(side="left")
-        tk.Label(tf, text="정가 계산기", fg=TXT, bg=WIN_BG, font=(FONT, fs + 12, "bold")).pack(anchor="w")
-        tk.Label(tf, text="E.G.O SHARD EXCHANGE PLANNER", fg=SUB, bg=WIN_BG, font=(FONT, max(8, fs - 1))).pack(anchor="w", pady=(0, 4))
+        tk.Label(tf, text="정가 계산기", fg=TXT, bg=WIN_BG, font=(FONT, fs + 10, "bold")).pack(side="left")
+        tk.Label(tf, text="E.G.O SHARD EXCHANGE PLANNER", fg=SUB, bg=WIN_BG, font=(FONT, max(8, fs - 1))).pack(side="left", padx=(12, 0), anchor="s", pady=(0, 6))
         rs = tk.Label(hd, text="초기화", fg=SUB, bg=WIN_BG, font=self.f, cursor="hand2")
         rs.pack(side="right", anchor="n")
         rs.bind("<Button-1>", lambda _e: self.reset())
@@ -111,14 +112,21 @@ class JeonggaWindow:
         rs.bind("<Leave>", lambda _e: rs.configure(fg=SUB))
 
         self.body = tk.Frame(root, bg=WIN_BG)
-        self.body.grid(row=1, column=0, sticky="nsew", padx=26, pady=(0, 18))
-        self.left = tk.Frame(self.body, bg=WIN_BG)
+        self.body.grid(row=1, column=0, sticky="nsew", padx=20, pady=(0, 4))
+        # 왼쪽 칸은 창보다 길어지면 왼쪽만 따로 스크롤된다 (오른쪽 계산 결과는 그대로 보인다)
+        self.lwrap = VScroll(self.body, WIN_BG, max_height=self._left_cap, inner_bg=WIN_BG)
+        self.left = self.lwrap.inner
         self.right = tk.Frame(self.body, bg=WIN_BG)
+        self.sc.nested.append(self.lwrap)
         for fr in (self.left, self.right):
             fr.columnconfigure(0, weight=1)
         self._build_left()
         self._build_right()
         self._on_width(w)
+        win.update_idletasks()
+        w2, h2 = screenfit.clamp_size(win, w, self.sc.root.winfo_reqheight() + 4)  # 내용만큼만 열고, 화면 쓸 수 있는 영역을 넘지 않는다
+        win.geometry(f"{w2}x{max(360, h2)}")
+        win.bind("<Configure>", lambda e: self.win.after_idle(self._sync_scrolls) if e.widget is self.win else None, add="+")
         self._read_boxes_val: Optional[str] = None
         self._read_pass_val: Optional[tuple] = None
         for v in (self.boxes, self.level, self.xp, self.paid):
@@ -142,30 +150,53 @@ class JeonggaWindow:
         if wide == self._layout_wide:
             return
         self._layout_wide = wide
-        self.left.grid_forget()
+        self.lwrap.grid_forget()
         self.right.grid_forget()
         if wide:
             self.body.columnconfigure(0, weight=6, uniform="col")
             self.body.columnconfigure(1, weight=5, uniform="col")
-            self.left.grid(row=0, column=0, sticky="new", padx=(0, 18))
+            self.lwrap.grid(row=0, column=0, sticky="new", padx=(0, 18))
             self.right.grid(row=0, column=1, sticky="new")
         else:
             self.body.columnconfigure(0, weight=1, uniform="col")
             self.body.columnconfigure(1, weight=0, uniform="")
-            self.left.grid(row=0, column=0, sticky="new")
+            self.lwrap.grid(row=0, column=0, sticky="new")
             self.right.grid(row=1, column=0, sticky="new", pady=(8, 0))
 
     # ---- 공통 만들기 ----
     def _lbl(self, master, text="", fg=TXT, font=None, var=None, bg=None, **kw) -> tk.Label:
         return tk.Label(master, text=text, textvariable=var, fg=fg, bg=bg or master.cget("bg"), font=font or self.f, **{"anchor": "w", **kw})
 
-    def _title(self, master, text: str) -> None:
-        self._lbl(master, text, GOLD, (FONT, self.f[1] + 2, "bold")).pack(fill="x", pady=(14, 8))
+    def _title(self, master, text: str, first: bool = False) -> tk.Frame:
+        """구역 제목 줄 (오른쪽에 단추를 둘 수 있다). 구역 사이 여백 12."""
+        fr = tk.Frame(master, bg=WIN_BG)
+        fr.pack(fill="x", pady=(0 if first else 12, 6))
+        self._lbl(fr, text, GOLD, (FONT, self.f[1] + 2, "bold")).pack(side="left")
+        return fr
 
-    def _card(self, master) -> RoundCard:
-        c = RoundCard(master, pad=12)
-        c.pack(fill="x", pady=(0, 10))
+    def _card(self, master, top: int = 0) -> RoundCard:
+        c = RoundCard(master, pad=10)
+        c.pack(fill="x", pady=(top, 0))
         return c
+
+    def _hint(self, master, var, btn_text: str, cmd, link: bool = False) -> tk.Label:
+        """안내 글(왼쪽, 줄이 길면 접힘)과 단추(오른쪽) 한 줄. 글의 접힘 너비를 단추 자리를 뺀 만큼으로 맞춰 서로 겹치지 않는다."""
+        r = tk.Frame(master, bg=CARD)
+        r.pack(fill="x", pady=(6, 0))
+        b = ActionButton(r, btn_text, cmd, self.f, bg=CARD, height=round(28 * self.s))
+        b.pack(side="right", padx=(10, 0))
+        if link:
+            self.pass_link = self._lbl(r, var=self.pass_link_txt, fg=GOLD, font=self.fs, cursor="hand2")
+            self.pass_link.pack(side="right", padx=(6, 0))
+            self.pass_link.bind("<Button-1>", lambda _e: self._link_click())
+        lb = self._lbl(r, var=var, fg=SUB, font=self.fs, justify="left", wraplength=200)
+        lb.pack(side="left", fill="x", expand=True)
+
+        def fit(_e=None) -> None:
+            extra = (self.pass_link.winfo_reqwidth() + 6) if link else 0
+            lb.configure(wraplength=max(80, r.winfo_width() - b.winfo_reqwidth() - extra - 24))
+        r.bind("<Configure>", fit)
+        return lb
 
     def _row(self, master, pady=4) -> tk.Frame:
         r = tk.Frame(master, bg=CARD)
@@ -176,82 +207,110 @@ class JeonggaWindow:
         return tk.Entry(master, textvariable=var, width=width, bg=INNER, fg=fg, insertbackground=TXT, relief="flat", bd=0,
                         highlightthickness=0, justify="right", font=font or (FONT, self.f[1] + 2))
 
-    # ---- 왼쪽: 입력 ----
+    # ---- 왼쪽: 정가 대상 · 보유 자원 · 림버스 패스 ----
+    def _avail_h(self) -> int:
+        h = self.win.winfo_height()
+        if h < 100:  # 아직 창이 안 열렸으면 쓸 수 있는 화면 높이로 본다
+            h = screenfit.work_area(self.win)[1] - screenfit.TITLE_MARGIN
+        return h - self._hd.winfo_reqheight() - 24
+
+    def _left_cap(self) -> int:
+        """왼쪽 칸이 커질 수 있는 가장 큰 높이. 좁은 한 줄 배치일 때는 제한 없이 바깥 창이 스크롤한다."""
+        try:
+            return max(200, self._avail_h()) if self._layout_wide else 10 ** 6
+        except tk.TclError:
+            return 10 ** 6
+
+    def _sync_scrolls(self) -> None:
+        self.ls.sync()
+        self.lwrap.sync()
+
+    def _targets_cap(self) -> int:
+        """정가 대상 목록이 커질 수 있는 가장 큰 높이: 창에서 머리글과 그 아래 다른 칸을 뺀 만큼 (넘치면 목록만 따로 스크롤)."""
+        try:
+            avail = self._avail_h()
+            other = self.left.winfo_reqheight() - self.ls.cv.winfo_reqheight()
+            return max(150, avail - other)
+        except tk.TclError:
+            return 10 ** 6
+
     def _build_left(self) -> None:
         L = self.left
-        self._title(L, "01  정가 대상")
-        self.tbox = tk.Frame(L, bg=WIN_BG)
-        self.tbox.pack(fill="x")
-        ActionButton(L, "+  정가 대상 추가", self.add_target, self.f, bg=WIN_BG, height=round(34 * self.s)).pack(fill="x")
+        hd = self._title(L, "01  정가 대상", first=True)
+        ActionButton(hd, "+  정가 대상 추가", self.add_target, self.f, bg=WIN_BG, height=round(28 * self.s)).pack(side="right")
+        self.ls = VScroll(L, WIN_BG, max_height=self._targets_cap, inner_bg=WIN_BG)
+        self.ls.pack(fill="x")
+        self.sc.nested.append(self.ls)
+        self.lwrap.child_scrolls.append(self.ls)
+        self.tbox = self.ls.inner
 
         self._title(L, "02  보유 자원")
-        self.obox = tk.Frame(L, bg=WIN_BG)
+        b = self._card(L).body  # 수감자별 자아 파편과 선택 상자를 한 카드에
+        self.obox = tk.Frame(b, bg=CARD)
         self.obox.pack(fill="x")
-        bc = self._card(L)
-        r = self._row(bc.body)
+        tk.Frame(b, bg=CARD_LINE, height=1).pack(fill="x", pady=(8, 6))
+        r = self._row(b, pady=0)
         self._lbl(r, "자아 파편 선택 상자").pack(side="left")
-        self._entry(r, self.boxes, 8).pack(side="right", ipady=5)
-        r = self._row(bc.body)
-        ActionButton(r, "화면에서 읽기", self._read_boxes, self.f, bg=CARD, height=round(30 * self.s)).pack(side="right", ipadx=10)
-        self._lbl(r, var=self.box_msg, fg=SUB, font=self.fs, justify="left", wraplength=round(330 * self.s)).pack(side="left", fill="x")
+        self._entry(r, self.boxes, 8).pack(side="right", ipady=4)
+        self._hint(b, self.box_msg, "화면에서 읽기", self._read_boxes)
 
         self._title(L, "03  림버스 패스")
         b = self._card(L).body
-        r = self._row(b)
+        r = self._row(b, pady=0)  # 레벨 · 경험치 · 무료/유료 한 줄
         self._lbl(r, "Lv.").pack(side="left")
-        self.level_entry = self._entry(r, self.level, 6)
-        self.level_entry.pack(side="left", ipady=5)
-        self._lbl(r, "  EXP").pack(side="left")
-        self._entry(r, self.xp, 3).pack(side="left", ipady=5)
+        self.level_entry = self._entry(r, self.level, 5)
+        self.level_entry.pack(side="left", ipady=4, padx=(4, 0))
+        self._lbl(r, "   EXP").pack(side="left")
+        self._entry(r, self.xp, 3).pack(side="left", ipady=4, padx=(4, 0))
         self._lbl(r, " / 10").pack(side="left")
-        r = self._row(b)
-        ChoiceRow(r, [("무료", "free"), ("유료", "paid")], self.paid, self.refresh, self.f, bg=CARD, pad=6).pack(side="left", fill="x", expand=True, padx=(0, 10))
-        ActionButton(r, "화면에서 읽기", self._read_pass, self.f, bg=CARD, height=round(30 * self.s)).pack(side="right", ipadx=10)
-        r = self._row(b, pady=(4, 0))
-        self._lbl(r, var=self.pass_msg, fg=SUB, font=self.fs, justify="left", wraplength=round(360 * self.s)).pack(side="left")
-        self.pass_link = self._lbl(r, var=self.pass_link_txt, fg=GOLD, font=self.fs, cursor="hand2")
-        self.pass_link.pack(side="left", padx=(6, 0))
-        self.pass_link.bind("<Button-1>", lambda _e: self._link_click())
-
-        self._title(L, "04  주간 보너스")
-        b = self._card(L).body
-        r = self._row(b)
-        self._lbl(r, "남은 횟수").pack(side="left", padx=(0, 10))
-        ChoiceRow(r, [(str(i), str(i)) for i in range(4)], self.remain, self.refresh, self.f, bg=CARD, pad=6).pack(side="left", fill="x", expand=True)
-        r = self._row(b)
-        ChoiceRow(r, [(m, m) for m in J.MODES], self.mode, self.refresh, self.f, bg=CARD, pad=6).pack(fill="x")
+        ChoiceRow(r, [("무료", "free"), ("유료", "paid")], self.paid, self.refresh, self.f, bg=CARD, pad=5).pack(side="left", fill="x", expand=True, padx=(14, 0))
+        self._hint(b, self.pass_msg, "화면에서 읽기", self._read_pass, link=True)
         self._build_targets()
 
-    # ---- 오른쪽: 결과 ----
+    # ---- 오른쪽: 결과 · 상자 개봉 결과별 필요량 · 주간 보너스 ----
     def _build_right(self) -> None:
         R = self.right
-        self._title(R, "정가 계산 결과")
+        self._title(R, "정가 계산 결과", first=True)
         b = self._card(R).body
-        self._lbl(b, "추가 거울 던전 예상 횟수", SUB).pack(fill="x")
+        b.columnconfigure(0, weight=1)
+        left = tk.Frame(b, bg=CARD)  # 예상 횟수(왼쪽)와 안내 글(오른쪽)을 가로로 놓아 세로를 아낀다
+        left.grid(row=0, column=0, sticky="nw")
+        self._lbl(left, "추가 거울 던전 예상 횟수", SUB).pack(fill="x")
         self.big = tk.StringVar()
-        self.big_lb = self._lbl(b, var=self.big, fg=GOLD, font=(FONT, self.f[1] + 18, "bold"))
-        self.big_lb.pack(fill="x")
+        self.big_lb = self._lbl(left, var=self.big, fg=GOLD, font=(FONT, self.f[1] + 14, "bold"))
+        self.big_lb.pack(fill="x", pady=(0, 2))
+        side = tk.Frame(b, bg=CARD)
+        side.grid(row=0, column=1, sticky="ne", padx=(12, 0))
         self.sub = tk.StringVar()
-        self._lbl(b, var=self.sub, fg=SUB, font=self.fs, justify="left", wraplength=round(420 * self.s)).pack(fill="x", pady=(0, 2))
-        self._lbl(b, var=self.note, fg=BAD, font=self.fs, justify="left", wraplength=round(420 * self.s)).pack(fill="x")
-        b = self._card(R).body
+        self._lbl(side, var=self.sub, fg=SUB, font=self.fs, justify="left", wraplength=round(190 * self.s)).pack(fill="x")
+        self._lbl(side, var=self.note, fg=BAD, font=self.fs, justify="left", wraplength=round(190 * self.s)).pack(fill="x")
+        b = self._card(R, top=6).body  # 부족한 파편 / 추가 필요 상자: 두 칸 가로
         self.h_short, self.h_extra = tk.StringVar(), tk.StringVar()
-        for t, v, fg in (("부족한 파편", self.h_short, TXT), ("추가 필요 상자 (평균)", self.h_extra, GOLD)):
-            r = self._row(b, pady=6)
-            self._lbl(r, t, SUB).pack(side="left")
-            self._lbl(r, var=v, fg=fg, font=(FONT, self.f[1] + 6, "bold")).pack(side="right")
-        self._title(R, "상자 개봉 결과별 추가 필요량")
+        for c, (t, v, fg) in enumerate((("부족한 파편", self.h_short, TXT), ("추가 필요 상자 (평균)", self.h_extra, GOLD))):
+            b.columnconfigure(c, weight=1, uniform="stat")
+            cell = tk.Frame(b, bg=CARD)
+            cell.grid(row=0, column=c, sticky="w", padx=(0 if c == 0 else 10, 0))
+            self._lbl(cell, t, SUB).pack(fill="x")
+            self._lbl(cell, var=v, fg=fg, font=(FONT, self.f[1] + 6, "bold")).pack(fill="x")
+        th = self._title(R, "상자 개봉 결과별 추가 필요량")
+        self.box_note = tk.StringVar()
+        self._lbl(th, var=self.box_note, fg=SUB, font=self.fs).pack(side="right")  # 보유 상자 차감 안내는 제목 줄 오른쪽에
         b = self._card(R).body
         self.box_vars = []
         for name, per in (("최소", J.BOX_MAX), ("평균", J.BOX_AVG), ("확정", J.BOX_MIN)):
-            r = self._row(b, pady=6)
+            r = self._row(b, pady=1)
             self._lbl(r, name, TXT, (FONT, self.f[1] + 1, "bold")).pack(side="left")
             self._lbl(r, f"{per}개 / 상자", SUB, self.fs).pack(side="left", padx=12)
             v, t = tk.StringVar(), tk.StringVar()
             self._lbl(r, var=v, fg=GOLD, font=(FONT, self.f[1] + 5, "bold")).pack(side="right")
             self.box_vars.append((v, t))
-        self.box_note = tk.StringVar()
-        self._lbl(R, var=self.box_note, fg=SUB, font=self.fs, justify="left", wraplength=round(430 * self.s)).pack(fill="x")
+        self._title(R, "04  주간 보너스")
+        b = self._card(R).body
+        r = self._row(b, pady=(0, 3))
+        self._lbl(r, "남은 횟수").pack(side="left", padx=(0, 10))
+        ChoiceRow(r, [(str(i), str(i)) for i in range(4)], self.remain, self.refresh, self.f, bg=CARD, pad=4).pack(side="left", fill="x", expand=True)
+        r = self._row(b, pady=(3, 0))
+        ChoiceRow(r, [(m, m) for m in J.MODES], self.mode, self.refresh, self.f, bg=CARD, pad=4).pack(fill="x")
 
     # ---- 정가 대상 카드 ----
     @staticmethod
@@ -290,8 +349,8 @@ class JeonggaWindow:
         self.portraits = []
         self._photos = []
         for i, t in enumerate(self.targets):
-            card = RoundCard(self.tbox, pad=12)
-            card.pack(fill="x", pady=(0, 10))
+            card = RoundCard(self.tbox, pad=10)
+            card.pack(fill="x", pady=(0, 8) if i < len(self.targets) - 1 else (0, 0))
             row = tk.Frame(card.body, bg=CARD)
             row.pack(fill="x")
             # 그림은 원본 크기(77x96) 칸에 비율을 지켜 가운데 둔다 (늘리거나 자르지 않는다)
@@ -308,26 +367,24 @@ class JeonggaWindow:
                        on_change=lambda i=i, sv=sv: self._set(i, "sinner", sv.get())).pack(side="left")
             if len(self.targets) > 1:
                 x = tk.Label(top, text="×", fg=SUB, bg=INNER, font=(FONT, self.f[1] + 2), width=3, cursor="hand2")
-                x.pack(side="right", ipady=2)
+                x.pack(side="right", ipady=2, padx=(8, 0))
                 x.bind("<Button-1>", lambda _e, i=i: self.remove_target(i))
                 x.bind("<Enter>", lambda _e, x=x: x.configure(fg=BAD))
                 x.bind("<Leave>", lambda _e, x=x: x.configure(fg=SUB))
+            self._lbl(top, f"{J.required_fragments(t['kind'])}", GOLD, self.fb).pack(side="right")  # 필요 파편은 윗줄 오른쪽에
+            self._lbl(top, "필요 파편  ", GOLD, self.fb).pack(side="right")
             kv = tk.StringVar(value=t["kind"])
             ChoiceRow(info, [("E.G.O" if k == "E.G.O" else k.replace(" 인격", ""), k) for k in J.TARGETS], kv,
-                      lambda i=i, kv=kv: self._set(i, "kind", kv.get()), self.f, bg=CARD, pad=5).pack(fill="x", pady=5)
+                      lambda i=i, kv=kv: self._set(i, "kind", kv.get()), self.f, bg=CARD, pad=4).pack(fill="x", pady=4)
             if t["kind"] == "E.G.O":
                 gv = tk.StringVar(value=t.get("grade", ""))
                 ChoiceRow(info, [("전체", "")] + [(g, g) for g in egodata.grades_of(t["sinner"])], gv,
-                          lambda i=i, gv=gv: self._set(i, "grade", gv.get()), self.f, bg=CARD, pad=4).pack(fill="x", pady=(0, 5))
+                          lambda i=i, gv=gv: self._set(i, "grade", gv.get()), self.f, bg=CARD, pad=3).pack(fill="x", pady=(0, 4))
             pv_var = tk.StringVar(value=t["persona"])
             PillSelect(info, pv_var, [""] + [n for n in self.personas_of(t["sinner"], t["kind"], t.get("grade", "")) if n == t["persona"] or n not in self._taken(i)],
-                       lambda v: v or "선택 안 함", width=220, height=round(34 * self.s), font=self.f, bg=CARD, fill=INNER, line=CARD_LINE, fg=TXT,
+                       lambda v: v or "선택 안 함", width=220, height=round(32 * self.s), font=self.f, bg=CARD, fill=INNER, line=CARD_LINE, fg=TXT,
                        accent=GOLD, editable=False, flat=True, placeholder="E.G.O 선택" if t["kind"] == "E.G.O" else "인격 선택",
                        on_change=lambda i=i, v=pv_var: self._set(i, "persona", v.get())).pack(fill="x")
-            cr = tk.Frame(info, bg=CARD)
-            cr.pack(fill="x", pady=(5, 0))
-            self._lbl(cr, f"{J.required_fragments(t['kind'])}", GOLD, self.fb).pack(side="right")
-            self._lbl(cr, "필요 파편   ", GOLD, self.fb).pack(side="right")
             self._paint_portrait(i)
         self._build_owned()
 
@@ -370,10 +427,9 @@ class JeonggaWindow:
         for w in self.obox.winfo_children():
             w.destroy()
         self.owned_vars, self.o_need, self.o_lack, self.o_bar, self.o_lackl = {}, {}, {}, {}, {}
-        for sinner in dict.fromkeys(t["sinner"] for t in self.targets):
-            c = RoundCard(self.obox, pad=12)
-            c.pack(fill="x", pady=(0, 10))
-            b = c.body
+        for n, sinner in enumerate(dict.fromkeys(t["sinner"] for t in self.targets)):
+            b = tk.Frame(self.obox, bg=CARD)
+            b.pack(fill="x", pady=(0 if n == 0 else 8, 0))
             v = tk.StringVar(value=self.owned_by.get(sinner, "0"))
             v.trace_add("write", lambda *_a, sn=sinner, v=v: (self.owned_by.__setitem__(sn, v.get()), self.refresh()))
             self.owned_vars[sinner] = v
@@ -383,9 +439,9 @@ class JeonggaWindow:
             need = tk.StringVar()
             self.o_need[sinner] = need
             self._lbl(top, var=need, fg=SUB, font=self.fs).pack(side="right", padx=(6, 0))
-            self._entry(top, v, 7).pack(side="right", ipady=5)
+            self._entry(top, v, 7).pack(side="right", ipady=4)
             bar = Bar(b, bg=CARD)
-            bar.pack(fill="x", pady=(8, 2))
+            bar.pack(fill="x", pady=(6, 1))
             self.o_bar[sinner] = bar
             lack = tk.StringVar()
             self.o_lack[sinner] = lack
@@ -467,7 +523,7 @@ class JeonggaWindow:
         self.sub.set("")
         if runs and p.runs_expected is not None:
             self.big.set(f"{p.runs_expected:,} 판")
-            self.big_lb.configure(font=(FONT, self.f[1] + 18, "bold"))
+            self.big_lb.configure(font=(FONT, self.f[1] + 14, "bold"))
             pas = "유료" if self.paid.get() == "paid" else "무료"
             self.sub.set(f"예상, {pas} 패스 및 주간 보너스 기준" + (f"\n확정 기준 약 {p.runs_confirmed:,}판" if p.runs_confirmed else ""))
         else:

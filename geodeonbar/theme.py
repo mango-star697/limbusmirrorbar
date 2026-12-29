@@ -375,16 +375,17 @@ class VScroll(tk.Frame):
 
     SB = 12
 
-    def __init__(self, master, bg: str, max_height=None):
+    def __init__(self, master, bg: str, max_height=None, inner_bg=None):
         super().__init__(master, bg=bg, highlightthickness=0, bd=0)
         self.max_height = max_height
         self.cv = tk.Canvas(self, bg=bg, highlightthickness=0, bd=0, width=1, height=1)
         self.cv.pack(fill="both", expand=True)
-        self.inner = ttk.Frame(self.cv)
+        self.inner = tk.Frame(self.cv, bg=inner_bg) if inner_bg else ttk.Frame(self.cv)
         self._win = self.cv.create_window(0, 0, window=self.inner, anchor="nw")
         self.sb = ttk.Scrollbar(self, orient="vertical", command=self.cv.yview)
         self.cv.configure(yscrollcommand=self.sb.set)
         self._scrollable = False
+        self.child_scrolls: list = []  # 이 칸 안쪽에서 따로 스크롤되는 칸: 그 위에서는 이 칸이 휠을 가로채지 않는다
         self._last = (0, 0, 0)
         self.inner.bind("<Configure>", lambda _e: self.after_idle(self.sync))
         self.cv.bind("<Configure>", lambda _e: self.after_idle(self.sync))
@@ -420,6 +421,8 @@ class VScroll(tk.Frame):
         if not self._scrollable:
             return
         w = e.widget
+        if any(getattr(c, "_scrollable", False) and str(w).startswith(str(c)) for c in self.child_scrolls):
+            return
         try:
             if not str(w).startswith(str(self)) or w.winfo_class() in ("Listbox", "Text", "TCombobox", "Treeview", "Canvas") and w is not self.cv:
                 return

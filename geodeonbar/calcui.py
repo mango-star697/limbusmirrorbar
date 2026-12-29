@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import math
 import tkinter as tk
+import tkinter.font as tkfont
+from tkinter import ttk
 from typing import Callable, List, Optional
 
 from .theme import FONT
@@ -114,7 +116,8 @@ class CalcScroll:
     def __init__(self, win: tk.Misc):
         self.win = win
         self.cv = tk.Canvas(win, bg=WIN_BG, highlightthickness=0, bd=0)
-        self.sb = tk.Scrollbar(win, orient="vertical", command=self.cv.yview)
+        self.sb = ttk.Scrollbar(win, orient="vertical", command=self.cv.yview)  # 앱의 세피아 다크 스크롤 막대 (Vertical.TScrollbar)
+        self.nested: list = []  # 안쪽에 따로 스크롤되는 칸(VScroll): 그 위에서는 바깥 창이 휠을 가로채지 않는다
         self.cv.configure(yscrollcommand=self.sb.set)
         self.cv.pack(side="left", fill="both", expand=True)
         self.root = tk.Frame(self.cv, bg=WIN_BG)
@@ -143,7 +146,13 @@ class CalcScroll:
             self.sb.pack_forget()
             self.cv.yview_moveto(0)
 
+    def _inside_nested(self, w) -> bool:
+        path = str(w)
+        return any(getattr(n, "_scrollable", False) and path.startswith(str(n)) for n in self.nested)
+
     def _wheel(self, e) -> None:
+        if self._inside_nested(e.widget):
+            return
         if self.scrollable() and e.widget.winfo_class() not in ("Listbox",) and not getattr(e.widget, "wheel_owner", False):
             self.cv.yview_scroll(-1 if e.delta > 0 else 1, "units")
 
@@ -193,6 +202,11 @@ class ActionButton(tk.Canvas):
         self.bind("<Enter>", lambda _e: self._h(True))
         self.bind("<Leave>", lambda _e: self._h(False))
         self.wheel_owner = False
+        if font is not None:  # 글자 너비에 맞춘 크기 (아무 설정이 없으면 캔버스가 아주 넓게 잡힌다). fill 로 늘리면 그대로 늘어난다
+            try:
+                self.configure(width=tkfont.Font(font=font).measure(text) + 28)
+            except tk.TclError:
+                pass
 
     def _h(self, on: bool) -> None:
         self._hover = on
