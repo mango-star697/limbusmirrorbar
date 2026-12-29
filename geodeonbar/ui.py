@@ -145,9 +145,9 @@ class App:
         self.routes = RouteLog(Path(settings.path).parent / "routes.json")
         self.routes.owner_lookup = repo.gift_packs
         repo.user_icon_dir = Path(settings.path).parent / "gifticons"  # 화면에서 잘라 둔 일반 기프트 그림
-        self._build_controls()
-
         self.telemetry = telemetry.Telemetry(settings, app_dir() / "telemetry.json", self._telemetry_context)  # 기본 미동의: 동의 전에는 측정 스레드도 없다
+        self._build_controls()  # 설정 탭이 self.telemetry 를 쓰므로 그 앞에 만든다
+
         self.worker = Worker(repo, ocr_factory, grabber_factory, self.out_q, settings.interval, diag_dir)
         self.worker.mask_provider = self._mask_rect
         self.worker.auto_stopwatch = self.settings.auto_stopwatch
