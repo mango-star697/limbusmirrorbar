@@ -59,6 +59,10 @@ class ReleaseInfo:
 
 
 # ---------------- 버전 ----------------
+INTERNAL_DIR = "_internal"  # 프로그램 전용 폴더 (PyInstaller 가 만든다). 사용자 데이터는 여기에 두지 않는다
+REQUIRED_IN_INTERNAL = "base_library.zip"  # 새 배포본이 온전한지 가르는 필수 파일
+
+
 def parse_version(s: str) -> Tuple[int, ...]:
     nums = [int(x) for x in re.findall(r"\d+", s)]
     return tuple(nums) if nums else (0,)
@@ -170,6 +174,22 @@ def safe_extract(zip_path: Path, dest: Path) -> None:
         z.extractall(root)
 
 
+def verify_extracted(zip_path: Path, root: Path, extracted: Path) -> None:
+    """압축이 빠짐없이 풀렸는지 확인한다: zip 안의 모든 파일이 같은 크기로 있고, 실행에 꼭 필요한 파일이 있어야 한다.
+    하나라도 어긋나면 UpdateError — 이때는 기존 설치본을 건드리지 않고 업데이트를 멈춘다."""
+    with zipfile.ZipFile(zip_path) as z:
+        for m in z.infolist():
+            if m.is_dir():
+                continue
+            f = extracted / m.filename
+            if not f.is_file() or f.stat().st_size != m.file_size:
+                raise UpdateError(f"압축이 제대로 풀리지 않아서 업데이트를 멈췄어요. (빠졌거나 크기가 다른 파일: {m.filename})")
+    if not (root / "Geodeonbar.exe").is_file():
+        raise UpdateError("압축 파일에 Geodeonbar.exe 가 없습니다.")
+    if not (root / INTERNAL_DIR / REQUIRED_IN_INTERNAL).is_file():
+        raise UpdateError(f"압축 파일에 {INTERNAL_DIR}\\{REQUIRED_IN_INTERNAL} 가 없어서 업데이트를 멈췄어요.")
+
+
 def discard(work: Path) -> None:
     """임시 폴더(받은 zip + 풀어 둔 파일)를 지우고 추적에서 뺀다."""
     _ACTIVE.discard(work)
@@ -201,8 +221,7 @@ def download_and_stage(
         extracted = work / "extracted"
         safe_extract(zpath, extracted)
         root = extracted / "Geodeonbar" if (extracted / "Geodeonbar").is_dir() else extracted
-        if not (root / "Geodeonbar.exe").is_file():
-            raise UpdateError("압축 파일에 Geodeonbar.exe 가 없습니다.")
+        verify_extracted(zpath, root, extracted)
         return root, work
     except BaseException:
         discard(work)
@@ -259,6 +278,17 @@ def build_update_script(src: Path, cleanup: Path, target: Path, pid: int) -> str
             "$code = $LASTEXITCODE",
             "L \"robocopy 종료코드 $code\"",
             "$out | Out-File -Append -Encoding utf8 $log",
+            # 위 복사가 성공했고 새 배포본의 _internal 이 온전할 때만, 설치 폴더 전체가 아니라 _internal 끼리만 똑같이 맞춘다
+            # (새 버전에 없어진 옛 파일을 지운다. 설정·덱·기록·팩 데이터·진단 파일은 _internal 밖이라 그대로)
+            f"$isrc = Join-Path $src '{INTERNAL_DIR}'",
+            f"$idst = Join-Path $dst '{INTERNAL_DIR}'",
+            f"if (($code -lt 8) -and (Test-Path (Join-Path $isrc '{REQUIRED_IN_INTERNAL}')) -and (Test-Path $idst)) {{",
+            "  $out2 = robocopy $isrc $idst /MIR /R:5 /W:1 /NFL /NDL /NJH",
+            "  $code2 = $LASTEXITCODE",
+            "  L \"_internal 정리 robocopy 종료코드 $code2\"",
+            "  $out2 | Out-File -Append -Encoding utf8 $log",
+            "  if ($code2 -ge 8) { $code = $code2 }",
+            "} else { L '_internal 정리는 건너뜀' }",
             "if ($code -ge 8) {",
             "  \"바꾸기에 실패했어요 (robocopy $code). 새 파일은 $src 에 있어요. 자세한 내용은 update_log.txt\" | Out-File -Encoding utf8 $err",
             "} else {",

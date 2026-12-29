@@ -94,7 +94,7 @@ class StageTest(unittest.TestCase):
             return updater.download_and_stage(info)
 
     def test_success(self):
-        root, work = self.run_stage({"Geodeonbar/Geodeonbar.exe": b"MZ", "Geodeonbar/_internal/a.dll": b"x"})
+        root, work = self.run_stage({"Geodeonbar/Geodeonbar.exe": b"MZ", "Geodeonbar/_internal/a.dll": b"x", "Geodeonbar/_internal/base_library.zip": b"z"})
         self.assertTrue((root / "Geodeonbar.exe").is_file())
         self.assertTrue(work.exists())
 
@@ -112,6 +112,25 @@ class StageTest(unittest.TestCase):
         with self.assertRaises(UpdateError):
             self.run_stage({"Geodeonbar/Geodeonbar.exe": b"MZ", "/abs/evil.txt": b"x"})
 
+    def test_missing_internal_marker_aborts(self):
+        """_internal 이 온전하지 않은 배포본은 받아 두지 않는다 (그러면 옛 파일을 지우는 단계에도 못 간다)."""
+        with self.assertRaises(UpdateError):
+            self.run_stage({"Geodeonbar/Geodeonbar.exe": b"MZ", "Geodeonbar/_internal/a.dll": b"x"})
+
+    def test_incomplete_extraction_aborts_and_cleans(self):
+        files = {"Geodeonbar/Geodeonbar.exe": b"MZ", "Geodeonbar/_internal/base_library.zip": b"z", "Geodeonbar/_internal/b.dll": b"bbbb"}
+        real = updater.safe_extract
+
+        def lossy(zp, dest):
+            real(zp, dest)
+            (Path(dest) / "Geodeonbar" / "_internal" / "b.dll").write_bytes(b"b")  # 풀다 만 것처럼 크기가 다르다
+
+        with mock.patch.object(updater, "safe_extract", lossy):
+            with self.assertRaises(UpdateError) as cm:
+                self.run_stage(files)
+        self.assertIn("b.dll", str(cm.exception))
+        self.assertFalse(updater._ACTIVE)
+
     def test_missing_exe_aborts(self):
         with self.assertRaises(UpdateError):
             self.run_stage({"Geodeonbar/readme.txt": b"x"})
@@ -125,6 +144,20 @@ class ScriptTest(unittest.TestCase):
         self.assertIn("홍길동", s)
         for keep in ("LimbusOverlay", "settings.json", "diagnostics"):
             self.assertIn(keep, s)
+
+    def test_only_internal_is_mirrored_after_successful_copy(self):
+        s = updater.build_update_script(Path(r"C:\Temp\new"), Path(r"C:\Temp"), Path(r"C:\Geodeonbar"), 1)
+        mirrors = [ln for ln in s.splitlines() if "/MIR" in ln]
+        self.assertEqual(len(mirrors), 1)
+        self.assertIn("robocopy $isrc $idst /MIR", mirrors[0])  # 설치 폴더 전체($src $dst)가 아니라 _internal 끼리만
+        self.assertNotIn("/PURGE", s)
+        i_main = s.index("robocopy $src $dst /E")
+        i_mir = s.index("/MIR")
+        self.assertLess(i_main, i_mir)  # 먼저 일반 복사
+        guard = s[s.index("$isrc ="):i_mir]
+        self.assertIn("$code -lt 8", guard)  # 일반 복사가 실패했으면 지우지 않는다
+        self.assertIn("base_library.zip", guard)  # 새 _internal 이 온전할 때만
+        self.assertIn("'_internal'", s)
 
 
 class CleanupTest(unittest.TestCase):
@@ -179,7 +212,7 @@ class ActiveCleanupTest(unittest.TestCase):
         updater.cleanup_active()
 
     def stage(self):
-        return StageTest().run_stage({"Geodeonbar/Geodeonbar.exe": b"MZ"})
+        return StageTest().run_stage({"Geodeonbar/Geodeonbar.exe": b"MZ", "Geodeonbar/_internal/base_library.zip": b"z"})
 
     def test_cleanup_active_removes_unapplied(self):
         root, work = self.stage()
