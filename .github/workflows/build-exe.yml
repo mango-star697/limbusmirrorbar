@@ -46,15 +46,18 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt pyinstaller pytest
+          python -m pip install -r requirements.txt PySide6 pyinstaller pytest
 
       - name: Unit tests
         shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
         run: python -m pytest -q tests
 
       - name: Build exe
         shell: pwsh
-        run: python -m PyInstaller --noconfirm --clean --windowed --icon assets/icon.ico --add-data "assets;assets" --name Geodeonbar main.py
+        run: python -m PyInstaller --noconfirm --clean --windowed --icon assets/icon.ico --add-data "assets;assets" --add-data "geodeonbar/qml;geodeonbar/qml" --add-data "geodeonbar/qt/arrow.svg;geodeonbar/qt" --name Geodeonbar main.py
 
       - name: Copy data
         shell: pwsh
