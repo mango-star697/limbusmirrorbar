@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 import time
 from pathlib import Path
 
@@ -67,9 +68,12 @@ def test_hub_exits_when_app_connection_drops(hub):
     assert hub.open("levelup", state={})
     _wait(hub, lambda s: any(e.get("evt") == "opened" for e in s))
     pid = hub.proc.pid
-    import socket
-    sk = socket.socket(fileno=os.dup(hub._conn.fileno()))
-    sk.shutdown(socket.SHUT_RDWR)  # 앱이 비정상 종료된 것처럼 연결만 끊는다 (프로세스 종료 때 OS 가 하는 일과 같다)
+    if sys.platform == "win32":  # Windows 의 연결 번호는 소켓 핸들이라 os.dup 이 안 된다 -> 앱 쪽 연결을 그냥 닫는다
+        hub._conn.close()
+    else:
+        import socket
+        sk = socket.socket(fileno=os.dup(hub._conn.fileno()))
+        sk.shutdown(socket.SHUT_RDWR)  # 앱이 비정상 종료된 것처럼 연결만 끊는다 (프로세스 종료 때 OS 가 하는 일과 같다)
     end = time.time() + 10
     while time.time() < end and psutil.pid_exists(pid) and psutil.Process(pid).status() != psutil.STATUS_ZOMBIE:
         time.sleep(0.1)
