@@ -46,6 +46,44 @@ def split_grades(text: str):
     return rest, grades
 
 
+_CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
+
+
+def _has_jamo(q: str) -> bool:
+    return any(ch in _CHO for ch in q)
+
+
+def _cho_of(ch: str) -> str:
+    o = ord(ch) - 0xAC00
+    return _CHO[o // 588] if 0 <= o < 11172 else ch
+
+
+def _jamo_find(q: str, text: str, prefix: bool = False) -> bool:
+    """초성 검색: 검색어의 글자가 ㅎ ㅅ 같은 초성이면 그 초성으로 시작하는 글자와, 아니면 같은 글자와 맞춘다. (예: ㅎㅅ -> 화상, 화ㅅ -> 화상)"""
+    n = len(q)
+    if not n or n > len(text):
+        return False
+    starts = [0] if prefix else range(len(text) - n + 1)
+    for st in starts:
+        if all(c == t or (c in _CHO and c == _cho_of(t)) for c, t in zip(q, text[st:st + n])):
+            return True
+    return False
+
+
+def _rank_jamo(r: dict, q: str):
+    name = _norm(r["name"])
+    if _jamo_find(q, name, True):
+        return 1
+    if _jamo_find(q, name):
+        return 2
+    if _jamo_find(q, _norm(" ".join(r["recipe"]))):
+        return 3
+    rel = "" if r["related"].strip() == "불명" else r["related"]
+    if _jamo_find(q, _norm(" ".join([r["limit"], rel, r.get("pack", ""), r["effect"]]))):
+        return 4
+    return None
+
+
 def _rank(r: dict, q: str):
     """검색어 일치 순서: 0 이름 완전 일치, 1 이름 시작, 2 이름 일부, 3 조합 재료, 4 효과·한정 팩·소속 팩. 없으면 None."""
     name = _norm(r["name"])
@@ -60,7 +98,7 @@ def _rank(r: dict, q: str):
     rel = "" if r["related"].strip() == "불명" else r["related"]
     if q in _norm(" ".join([r["limit"], rel, r.get("pack", ""), r["effect"]])):
         return 4
-    return None
+    return _rank_jamo(r, q) if _has_jamo(q) else None
 
 
 def search(rows: List[dict], text: str, keyword: str = ALL) -> List[dict]:
