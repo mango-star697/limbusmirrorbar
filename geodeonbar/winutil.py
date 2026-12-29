@@ -66,3 +66,15 @@ def window_dpi(tk_window) -> int:
         return d if 48 <= d <= 480 else 0
     except Exception:  # noqa: BLE001
         return 0
+
+
+def left_button_down() -> bool:
+    """마우스 왼쪽 버튼이 지금 눌려 있나 (창을 끄는 중인지 가늠). Windows 가 아니면 항상 False."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+
+        return bool(ctypes.windll.user32.GetAsyncKeyState(0x01) & 0x8000)
+    except Exception:  # noqa: BLE001
+        return False

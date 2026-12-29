@@ -593,8 +593,9 @@ class App:
         self.bug_link.bind("<Enter>", lambda _e: self.bug_link.configure(fg=TEXT))
         self.bug_link.bind("<Leave>", lambda _e: self.bug_link.configure(fg=GOLD))
         self.diag_note = tk.StringVar(value=self.DIAG_NOTE)
-        note = tk.Label(t, textvariable=self.diag_note, bg=BG, fg=MUTED, anchor="w", justify="left")
+        note = tk.Label(t, width=1, textvariable=self.diag_note, bg=BG, fg=MUTED, anchor="w", justify="left")
         note.grid(row=4, column=0, columnspan=2, sticky="ew", padx=5, pady=(0, 2))
+        # 줄바꿈 폭을 칸 너비에서 따오는 글이 스스로 칸 너비를 키우면, 창이 늘었다 줄었다 반복한다 (width=1 로 막음)
         note.bind("<Configure>", lambda e, w=note: w.configure(wraplength=max(120, e.width - 4)))  # 글자를 키워도 잘리지 않고 줄이 바뀐다
         self.auto_new_var = tk.BooleanVar(value=bool(self.settings.auto_new_run))
         chk = Check(
@@ -650,7 +651,7 @@ class App:
         dchk.grid(row=13, column=0, columnspan=2, sticky="w", pady=(12, 0))
         self.perf_chk = dchk
         self.perf_note = tk.StringVar(value=self._perf_note_text())
-        dn = tk.Label(t, textvariable=self.perf_note, bg=BG, fg=MUTED, anchor="w", justify="left")
+        dn = tk.Label(t, width=1, textvariable=self.perf_note, bg=BG, fg=MUTED, anchor="w", justify="left")
         dn.grid(row=14, column=0, columnspan=2, sticky="ew", padx=5)
         dn.bind("<Configure>", lambda e, w=dn: w.configure(wraplength=max(120, e.width - 4)))
         pb = LimButton(t, "전송 예정 데이터 보기", self._perf_preview)
@@ -668,7 +669,7 @@ class App:
         qchk.grid(row=16, column=0, columnspan=2, sticky="w", pady=(12, 0))
         self.qt_chk = qchk
         self.qt_note = tk.StringVar(value=self._qt_note_text())
-        qn = tk.Label(t, textvariable=self.qt_note, bg=BG, fg=MUTED, anchor="w", justify="left")
+        qn = tk.Label(t, width=1, textvariable=self.qt_note, bg=BG, fg=MUTED, anchor="w", justify="left")
         qn.grid(row=17, column=0, columnspan=2, sticky="ew", padx=5)
         qn.bind("<Configure>", lambda e, w=qn: w.configure(wraplength=max(120, e.width - 4)))
 
@@ -796,7 +797,20 @@ class App:
     def _sync_monitor_dpi(self) -> None:
         """창이 배율이 다른 모니터로 옮겨지면 (Windows 만) Tk 글자 배율과 픽셀 크기를 새 배율에 맞춰 다시 잡는다."""
         d = winutil.window_dpi(self.root)
-        if d:
+        if not d or abs(d - self.pixel_factor() * 96) < 1:
+            self._dpi_pending = (0, 0)
+            return
+        # 배율이 다른 모니터 경계에서는 창이 커지면 반대 모니터 쪽으로 걸쳐 배율이 다시 바뀌어, 오른쪽이 늘었다 줄었다 반복할 수 있다.
+        # 그래서 (1) 창을 끄는 중에는 건드리지 않고 (2) 같은 값이 0.6초(3번) 이어질 때만 바꾸며 (3) 한 번 바꾼 뒤 3초는 다시 바꾸지 않는다.
+        if winutil.left_button_down() or time.monotonic() < getattr(self, "_dpi_cool", 0.0):
+            self._dpi_pending = (0, 0)
+            return
+        pd, n = getattr(self, "_dpi_pending", (0, 0))
+        n = n + 1 if pd == d else 1
+        self._dpi_pending = (d, n)
+        if n >= 3:
+            self._dpi_pending = (0, 0)
+            self._dpi_cool = time.monotonic() + 3.0
             self.set_monitor_dpi(d)
 
     def set_monitor_dpi(self, dpi: int) -> bool:
