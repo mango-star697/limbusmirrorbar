@@ -1248,31 +1248,41 @@ class SynthWindow:
             self.txt.image_create("end", image=ph, align="center", padx=3)
 
     def _put_combos(self, r: dict) -> None:
-        """'함께 쓰는 조합': 조합 이름 한 줄만 보이고, 누르면 구성과 효과가 펼쳐진다. 조합이 없는 기프트는 항목 전체를 숨긴다."""
+        """'함께 쓰는 조합'(여러 기프트)과 '15층 범용 추천'(기프트 하나): 이름 한 줄만 보이고, 누르면 펼쳐진다. 없는 기프트는 항목 전체를 숨긴다."""
         combos = giftcombos.combos_of(r["name"])
         if not combos:
             return
         t = self.txt
-        t.insert("end", "함께 쓰는 조합\n", "head")
         self._combo_cur = combos
-        for i, c in enumerate(combos):
-            opened = (self._stage_gift, c.title) in self._combo_open
-            tg = f"cmb{i}"
-            t.insert("end", ("▾ " if opened else "▸ ") + c.title, ("link", "cmb", tg))
-            t.tag_bind(tg, "<Button-1>", lambda _e, i=i: self._combo_toggle(i))
-            t.tag_bind(tg, "<Enter>", lambda _e: t.configure(cursor="hand2"))
-            t.tag_bind(tg, "<Leave>", lambda _e: t.configure(cursor="arrow"))
-            t.insert("end", f"  {c.keyword}\n", ("meta", "kw_" + c.keyword) if c.keyword in KW_COLOR else "meta")
-            if not opened:
+        for head, group in (("함께 쓰는 조합", [i for i, c in enumerate(combos) if not c.single]),
+                            ("15층 범용 추천", [i for i, c in enumerate(combos) if c.single])):
+            if not group:
                 continue
-            for k, (g, two) in enumerate(c.gifts):
-                self._combo_gift(i, f"g{k}", g, two)
-            for _l in c.effects:
-                t.insert("end", _l + "\n", "eff")
-            if c.extras:
-                t.insert("end", "추가로 챙기기\n", "kwname")
-                for k, (g, text, two) in enumerate(c.extras):
-                    self._combo_gift(i, f"x{k}", g, two, " \u2014 " + text)
+            t.insert("end", head + "\n", "head")
+            for i in group:
+                c = combos[i]
+                opened = (self._stage_gift, c.title) in self._combo_open
+                tg = f"cmb{i}"
+                t.insert("end", ("▾ " if opened else "▸ ") + c.title, ("link", "cmb", tg))
+                t.tag_bind(tg, "<Button-1>", lambda _e, i=i: self._combo_toggle(i))
+                t.tag_bind(tg, "<Enter>", lambda _e: t.configure(cursor="hand2"))
+                t.tag_bind(tg, "<Leave>", lambda _e: t.configure(cursor="arrow"))
+                t.insert("end", f"  {c.keyword}\n", ("meta", "kw_" + c.keyword) if c.keyword in KW_COLOR else "meta")
+                if not opened:
+                    continue
+                if c.single:
+                    t.insert("end", "적용 대상  ", "kwname")
+                    t.insert("end", c.target + "\n", "eff")
+                    self._body(c.reason)
+                    continue
+                for k, (g, two) in enumerate(c.gifts):
+                    self._combo_gift(i, f"g{k}", g, two)
+                for _l in c.effects:
+                    t.insert("end", _l + "\n", "eff")
+                if c.extras:
+                    t.insert("end", "추가로 챙기기\n", "kwname")
+                    for k, (g, text, two) in enumerate(c.extras):
+                        self._combo_gift(i, f"x{k}", g, two, " \u2014 " + text)
 
     def _combo_gift(self, i: int, sub: str, name: str, two: bool, tail: str = "") -> None:
         """조합 안의 기프트 한 줄: 도감 아이콘 + 이름 (누르면 그 기프트 상세), 2강이 명시된 것만 이름 옆에 2강."""

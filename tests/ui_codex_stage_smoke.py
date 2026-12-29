@@ -101,6 +101,7 @@ print("extreme ok")
 def click_tag(tag):
     r = w.txt.tag_ranges(tag)
     assert r, tag
+    w.txt.see(r[0]); pump(0.1)  # 화면 밖에 있으면 보이는 곳까지 내린다
     x, y, _w, _h = w.txt.bbox(r[0])
     w.txt.event_generate("<Motion>", x=x + 3, y=y + 3); pump(0.05)
     w.txt.event_generate("<Button-1>", x=x + 3, y=y + 3)
@@ -126,3 +127,13 @@ assert "첫 턴부터 호흡 보충" in t and "명경지수 2강 효과로 아�
 t = pick("만년 화롯불")
 assert "함께 쓰는 조합" not in t
 print("combos ok")
+
+# 8) 15층 범용 추천: 완성품 상세에만, 재료(생강꽃 가지 · 부치지 못한 편지)에는 없다. 분류 키워드는 파열 그대로
+t = pick("생강꽃, 안경 그리고 전해진 편지")
+assert t.splitlines()[1].strip() == "파열" and "15층 범용 추천" in t and "함께 쓰는 조합" not in t and "▸ 턴 시작 시 신속·기본 위력 증가" in t
+assert "적용 대상" not in t
+click_tag("cmb0"); t = w.txt.get("1.0", "end")
+assert "적용 대상  편성 1~3번 인격" in t and "세 종류를 모두 사용하면 턴마다 신속 3과 기본 위력 증가 3을 얻습니다." in t and "한 번씩 사용하면 3단계" in t
+for n in ("생강꽃 가지", "부치지 못한 편지"):
+    assert "15층 범용 추천" not in pick(n), n
+print("recommend ok")

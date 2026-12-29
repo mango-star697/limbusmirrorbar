@@ -10,7 +10,7 @@ NAMES = {giftcatalog._key(r["name"]) for r in ROWS}
 
 
 def test_every_gift_exists_in_catalog():
-    assert len(giftcombos.COMBOS) == 3
+    assert len(giftcombos.COMBOS) == 4
     for c in giftcombos.COMBOS:
         for m in giftcombos.members(c):
             assert giftcatalog._key(m) in NAMES, m
@@ -34,3 +34,12 @@ def test_two_kang_marks_and_extras():
     c = giftcombos.COMBOS[2]
     assert [g for g, _ in c.gifts] == ["폭우", "녹아내린 눈알"] and c.extras == (("진실의 종", "적에게 취약 2 부여", False),)
     assert len(giftcombos.COMBOS[1].effects) == 2  # 호흡 보충 / 공격 레벨 +15 를 두 줄로
+
+
+def test_single_recommendation():
+    c = giftcombos.COMBOS[3]
+    assert c.single and c.title == "턴 시작 시 신속·기본 위력 증가" and c.keyword == "파열" and c.target == "편성 1~3번 인격"
+    assert "파열 부여" not in c.reason and "합 승리" not in c.reason  # 조건은 스킬 종류별 첫 사용뿐
+    assert "스킬 종류별 첫 사용" in c.reason and "신속 3과 기본 위력 증가 3" in c.reason
+    assert [x.title for x in giftcombos.combos_of("생강꽃, 안경 그리고 전해진 편지")] == [c.title]
+    assert giftcombos.combos_of("생강꽃 가지") == [] and giftcombos.combos_of("부치지 못한 편지") == []  # 재료에는 붙이지 않는다
