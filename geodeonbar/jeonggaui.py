@@ -15,7 +15,7 @@ from . import egodata, egoimgs, identityimgs
 from . import jeongga as J
 from . import personarity
 from . import screenfit
-from .calcui import (BAD, CARD, CARD_LINE, GOLD, GOLD_LINE, INNER, OK, SUB, TXT, WIN_BG, ActionButton, Bar, CalcScroll, ChoiceRow,
+from .calcui import (PortraitCard, BAD, CARD, CARD_LINE, GOLD, GOLD_LINE, INNER, OK, SUB, TXT, WIN_BG, ActionButton, Bar, CalcScroll, ChoiceRow,
                      RoundCard, _round_pts)
 from .theme import FONT, apply_titlebar
 from .widgets import PillSelect
@@ -92,6 +92,7 @@ class JeonggaWindow:
         self._photos: list = []
         self.portraits: List[tk.Canvas] = []
         self._layout_wide: Optional[bool] = None
+        self._narrow = False
 
         self.sc = CalcScroll(win)
         self.sc.on_width = self._on_width
@@ -141,6 +142,11 @@ class JeonggaWindow:
     # ---- 반응형 ----
     def _on_width(self, width: int) -> None:
         wide = width >= round(WIDE * min(1.0, self.s))
+        narrow = width < 480
+        if narrow != self._narrow:
+            self._narrow = narrow
+            if hasattr(self, "tbox"):
+                self._build_targets()
         if wide == self._layout_wide:
             return
         self._layout_wide = wide
@@ -307,15 +313,13 @@ class JeonggaWindow:
         self.portraits = []
         self._photos = []
         for i, t in enumerate(self.targets):
-            card = RoundCard(self.tbox, radius=14)
+            card = PortraitCard(self.tbox, self._pw(), radius=14, pad=14 if self._pw() > 100 else 10, min_h=round(150 * self.s))
             card.pack(fill="x", pady=4)
             b = card.body
-            b.columnconfigure(1, weight=1)
-            pv = tk.Canvas(b, width=round(88 * self.s), height=round(88 * self.s), bg=INNER, highlightthickness=1, highlightbackground=CARD_LINE, bd=0)
-            pv.grid(row=0, column=0, rowspan=3, sticky="n", padx=(0, 12))
-            self.portraits.append(pv)
+            b.columnconfigure(0, weight=1)
+            self.portraits.append(card)
             top = tk.Frame(b, bg=CARD)
-            top.grid(row=0, column=1, sticky="ew")
+            top.grid(row=0, column=0, sticky="ew")
             top.columnconfigure(0, weight=1)
             sv = tk.StringVar(value=t["sinner"])
             sp = PillSelect(top, sv, SINNERS, lambda v: v, width=150, height=round(36 * self.s), font=self.fb, bg=CARD, fill=INNER, line=CARD_LINE,
@@ -329,37 +333,38 @@ class JeonggaWindow:
                 x.bind("<Leave>", lambda _e, x=x: x.configure(fg=SUB))
             kv = tk.StringVar(value=t["kind"])
             ChoiceRow(b, [(k, k) for k in J.TARGETS], kv, lambda i=i, kv=kv: self._set(i, "kind", kv.get()), self.fs, bg=CARD, pad=6).grid(
-                row=1, column=1, sticky="ew", pady=(8, 8))
+                row=1, column=0, sticky="ew", pady=(8, 8))
             if t["kind"] == "E.G.O":
                 gv = tk.StringVar(value=t.get("grade", ""))
                 ChoiceRow(b, [("전체", "")] + [(g, g) for g in egodata.grades_of(t["sinner"])], gv, lambda i=i, gv=gv: self._set(i, "grade", gv.get()),
-                          (FONT, max(7, self.fs[1] - 1)), bg=CARD, pad=5, colors=egodata.RISK_COLOR).grid(row=2, column=1, sticky="ew", pady=(0, 8))
+                          (FONT, max(7, self.fs[1] - 1)), bg=CARD, pad=5, colors=egodata.RISK_COLOR).grid(row=2, column=0, sticky="ew", pady=(0, 8))
             if True:
                 pv_var = tk.StringVar(value=t["persona"])
                 pp = PillSelect(b, pv_var, [""] + [n for n in self.personas_of(t["sinner"], t["kind"], t.get("grade", ""))
                                                     if n == t["persona"] or n not in self._taken(i)], lambda v: v or "선택 안 함", width=220,
                                 height=round(36 * self.s), font=self.f, bg=CARD, fill=INNER, line=CARD_LINE, fg=TXT, accent=GOLD,
-                                editable=False, placeholder="E.G.O 선택" if t["kind"] == "E.G.O" else "인격 선택", on_change=lambda i=i, v=pv_var: self._set(i, "persona", v.get(), rebuild=False))
-                pp.grid(row=3 if t["kind"] == "E.G.O" else 2, column=1, sticky="ew")
+                                editable=False, placeholder="E.G.O 선택" if t["kind"] == "E.G.O" else "인격 선택", on_change=lambda i=i, v=pv_var: self._set(i, "persona", v.get()))
+                pp.grid(row=3 if t["kind"] == "E.G.O" else 2, column=0, sticky="ew")
             if t["kind"] == "E.G.O" and t["persona"]:
                 g = egodata.grade_of(t["sinner"], t["persona"])
                 gr = tk.Frame(b, bg=CARD)
-                gr.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(10, 0))
+                gr.grid(row=4, column=0, sticky="ew", pady=(10, 0))
                 self._lbl(gr, "위험 등급", SUB).pack(side="left")
                 self._lbl(gr, g, egodata.RISK_COLOR.get(g, GOLD), self.fb).pack(side="right")
             rr = tk.Frame(b, bg=CARD)
-            rr.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(10, 0))
+            rr.grid(row=5, column=0, sticky="ew", pady=(10, 0))
             self._lbl(rr, "필요 자아 파편", SUB).pack(side="left")
             self._lbl(rr, f"{J.required_fragments(t['kind'])}", GOLD, (FONT, self.f[1] + 3, "bold")).pack(side="right")
             self._paint_portrait(i)
         self._build_owned()
 
+    def _pw(self) -> int:
+        """그림 칸 너비: 넓은 창 116, 좁은 창(모바일 폭) 88."""
+        return round(88 * self.s) if self._narrow else round(116 * self.s)
+
     def _paint_portrait(self, i: int) -> None:
-        """선택한 인격의 그림. 고르지 않았거나 그림이 없으면 기본 사람 모양."""
-        cv = self.portraits[i]
+        """선택한 인격/E.G.O 의 세로 그림. 고르지 않았거나 그림이 없으면 기본 사람 모양. 왼쪽 아래에 성급이나 위험 등급을 겹쳐 쓴다."""
         t = self.targets[i]
-        cv.delete("all")
-        size = round(88 * self.s)
         img: Optional[Image.Image] = None
         if t["persona"]:
             try:
@@ -367,22 +372,14 @@ class JeonggaWindow:
                        else identityimgs.load(SINNERS.index(t["sinner"]), t["persona"]))
             except Exception:  # noqa: BLE001
                 img = None
-        if img is not None:
-            try:
-                im = img.convert("RGB")
-                k = max(size / im.width, size / im.height)  # 비율은 그대로 두고 덮은 뒤 가운데를 자른다
-                im = im.resize((max(size, round(im.width * k)), max(size, round(im.height * k))), Image.LANCZOS)
-                l, tp = (im.width - size) // 2, (im.height - size) // 2
-                ph = ImageTk.PhotoImage(im.crop((l, tp, l + size, tp + size)))
-                self._photos.append(ph)
-                cv.create_image(0, 0, image=ph, anchor="nw")
-                return
-            except Exception:  # noqa: BLE001
-                pass
-        c = size / 2
-        cv.create_oval(c - size * 0.16, size * 0.2, c + size * 0.16, size * 0.52, fill="#3a3326", outline="")
-        cv.create_polygon(_round_pts(size * 0.62, size * 0.34, size * 0.17), fill="#3a3326", outline="")
-        cv.move(cv.find_all()[-1], size * 0.19, size * 0.58)
+        badge, fg = "", GOLD
+        if t["kind"] == "E.G.O":
+            if t["persona"]:
+                badge = egodata.grade_of(t["sinner"], t["persona"])
+                fg = egodata.RISK_COLOR.get(badge, GOLD)
+        elif t["persona"]:
+            badge = "000" if t["kind"] == "3성 인격" else "00"
+        self.portraits[i].set_portrait(img, badge, fg)
 
     def _set(self, i: int, key: str, val: str, rebuild: bool = True, persona=None) -> None:
         self.targets[i][key] = val

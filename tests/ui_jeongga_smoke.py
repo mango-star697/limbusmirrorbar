@@ -76,27 +76,28 @@ assert "유료 여부" in w.detail.get()
 w.paid.set("paid")
 pcv = w.portraits[0]
 def has_image(cv):
+    root.update()
     return any(cv.type(i) == "image" for i in cv.find_all())
 assert not has_image(pcv)
-w._set(0, "persona", p3[0], rebuild=False)
+w._set(0, "persona", p3[0])
 assert has_image(w.portraits[0]), "인격 그림이 안 보임"
-w._set(0, "persona", "", rebuild=False)
+w._set(0, "persona", "")
 assert not has_image(w.portraits[0])
 # 종류를 바꾸면 그 성급 목록으로 걸러지고 고른 인격이 해제된다
-w._set(0, "persona", p3[0], rebuild=False)
+w._set(0, "persona", p3[0])
 w._set(0, "kind", "2성 인격")
 assert w.targets[0]["persona"] == "" and not has_image(w.portraits[0])
-w._set(0, "persona", p2[0], rebuild=False)
+w._set(0, "persona", p2[0])
 assert has_image(w.portraits[0])
 w._set(0, "kind", "E.G.O")
 assert w.targets[0]["persona"] == "" and not has_image(w.portraits[0])
 eg = w.personas_of("이상", "E.G.O")
 assert "오감도" not in eg, "기본 지급 E.G.O 는 대상이 아니다"
-w._set(0, "persona", eg[1], rebuild=False)
+w._set(0, "persona", eg[1])
 assert has_image(w.portraits[0]), "E.G.O 그림이 안 보임"
 w.add_target()
 assert w.targets[1]["kind"] == "E.G.O" and w.targets[1]["sinner"] == "이상"
-w._set(1, "persona", eg[2], rebuild=False)
+w._set(1, "persona", eg[2])
 assert eg[1] in w._taken(1) and eg[2] in w._taken(0)
 w.remove_target(1)
 assert "명령 : 용해" not in w.personas_of("파우스트", "E.G.O") and "눈부시지 않은 영광" not in w.personas_of("그레고르", "E.G.O")

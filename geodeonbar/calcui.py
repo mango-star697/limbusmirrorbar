@@ -207,3 +207,83 @@ class ActionButton(tk.Canvas):
         line = GOLD if (self.accent or self._hover) else CARD_LINE
         self.create_polygon(_round_pts(w - 1, h - 1, 9), fill="#332a1e" if self._hover else "#272119", outline=line, width=1)
         self.create_text(w / 2, h / 2, text=self.text, fill=GOLD if self.accent else TXT, font=self.font)
+
+
+class PortraitCard(RoundCard):
+    """왼쪽에 카드 높이만큼 늘어나는 세로 그림 칸이 붙은 카드. 그림 칸의 왼쪽 모서리는 카드 곡률과 같고,
+    오른쪽은 카드 배경색으로 어두워져 본문과 이어진다. 내용은 .body 에 넣는다."""
+
+    def __init__(self, master, pw: int, radius=14, pad=14, min_h=150, bg=WIN_BG):
+        super().__init__(master, radius=radius, pad=pad, bg=bg)
+        self.pw, self.min_h = pw, min_h
+        self.coords(self._win, pw, pad)
+        self.portrait = None  # (PIL.Image | None, 겹쳐 쓸 글자, 글자 색)
+        self._tk = None
+        self._drawn = (0, 0)
+
+    def set_portrait(self, img, badge: str = "", badge_fg=GOLD) -> None:
+        self.portrait = (img, badge, badge_fg)
+        self._redraw(self.winfo_width(), self.winfo_height())
+
+    def _fit(self) -> None:
+        h = max(self.min_h, self.body.winfo_reqheight() + 2 * self.pad)
+        if int(self.cget("height")) != h:
+            self.configure(height=h)
+
+    def _redraw(self, w: int, h: int) -> None:
+        if w < 4 or h < 4:
+            return
+        super()._redraw(w, h)
+        self.itemconfigure(self._win, width=max(1, w - self.pw - self.pad))
+        self.delete("pt")
+        img, badge, bfg = self.portrait or (None, "", GOLD)
+        ph = h - 2
+        if img is not None:
+            from PIL import Image, ImageTk
+            src = img.convert("RGB")
+            k = max(self.pw / src.width, ph / src.height)  # 비율은 그대로 두고 덮는다
+            sw, sh = max(self.pw, round(src.width * k)), max(ph, round(src.height * k))
+            src = src.resize((sw, sh), Image.LANCZOS)
+            left = (sw - self.pw) // 2
+            top = round((sh - ph) * crop_focus(img))  # 얼굴이 있는 위쪽을 기준으로 맞춘다
+            im = src.crop((left, top, left + self.pw, top + ph))
+            fill = tuple(int(self.fill[i:i + 2], 16) for i in (1, 3, 5))
+            a = Image.new("L", (self.pw, 1))
+            a.putdata([0 if x < 0.65 * self.pw else (int(115 * (x / self.pw - 0.65) / 0.20) if x < 0.85 * self.pw else int(115 + 140 * (x / self.pw - 0.85) / 0.15))
+                       for x in range(self.pw)])
+            im.paste(Image.new("RGB", im.size, fill), (0, 0), a.resize(im.size))
+            self._tk = ImageTk.PhotoImage(im)
+            self.create_image(1, 1, image=self._tk, anchor="nw", tags="pt")
+            # 둥글게 잘려 나간 모서리는 창 바탕색이 보이도록 마스크 바깥을 카드 바깥색으로 덮는다
+            self._mask_corners(h, "pt")
+        else:
+            r = self.radius
+            self.create_polygon(_round_pts(self.pw + r, h - 3, r), fill=INNER, outline="", tags="pt")
+            self.create_rectangle(self.pw, 1, self.pw + r + 1, h - 1, fill=self.fill, outline="", tags="pt")
+            cx, s = self.pw / 2, self.pw
+            self.create_oval(cx - s * 0.13, h * 0.28, cx + s * 0.13, h * 0.28 + s * 0.26, fill="#3a3326", outline="", tags="pt")
+            self.create_polygon(_round_pts(s * 0.5, s * 0.28, s * 0.14), fill="#3a3326", outline="", tags="pt")
+            self.move(self.find_withtag("pt")[-1], cx - s * 0.25, h * 0.28 + s * 0.32)
+        if badge:
+            f = (FONT, 10, "bold")
+            t = self.create_text(12, h - 12, text=badge, fill=bfg, font=f, anchor="sw", tags="pt")
+            x0, y0, x1, y1 = self.bbox(t)
+            bg_ = self.create_polygon(_round_pts(x1 - x0 + 10, y1 - y0 + 4, 6), fill="#0e0c09", outline=bfg, tags="pt")
+            self.move(bg_, x0 - 5, y0 - 2)
+            self.tag_raise(t)
+        self.tag_raise("pt")
+        self.tag_lower("bg")
+
+    def _mask_corners(self, h: int, tag: str) -> None:
+        """그림 왼쪽 모서리 바깥(카드 곡률 바깥)을 창 바탕색으로 가린다."""
+        import math
+        r, bgc = self.radius, self.cget("bg")
+        for cy, sy in ((1, 1), (h - 2, -1)):
+            arc = [(1 + r - r * math.cos(math.radians(k)), cy + sy * (r - r * math.sin(math.radians(k)))) for k in range(0, 91, 10)]
+            pts = [1, cy] + [c for p in reversed(arc) for c in p] + [1, cy + sy * r]
+            self.create_polygon(pts, fill=bgc, outline="", tags=tag)
+
+
+def crop_focus(img) -> float:
+    """세로로 잘릴 때 위에서 몇 % 지점을 기준으로 맞출지 (0=맨 위, 1=맨 아래). 인격 그림은 얼굴이 위쪽에 있다."""
+    return 0.25
