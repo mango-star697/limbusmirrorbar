@@ -1189,6 +1189,9 @@ class App:
         left, top, w, h = geo
         icon_px = icon_size_for_height(h, self.settings.icon_scale)
         rec = bool(action.pack) and self.decks.recommends(action.floor, action.pack.pack_id)
+        if not (action.pack and action.pack.gifts) and not rec:  # 고유 기프트가 없는 팩이면 '고유에깊 없음' 창도 띄우지 않는다
+            self.overlay.hide()
+            return
         img = render_overlay(self.repo, action.pack, action.acquired, icon_px, action.empty_message, rec)
         # 기본: 게임 영역 좌측 벽, 높이의 25% 지점 (원본과 동일). 좌/우, 세로 위치는 설정에서 변경
         x = left if self.settings.overlay_side != "right" else left + w - img.width
