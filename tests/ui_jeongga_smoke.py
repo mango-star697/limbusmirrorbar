@@ -16,8 +16,8 @@ d = tempfile.mkdtemp()
 calls = []
 w = JeonggaWindow(root, pathlib.Path(d) / "j.json", 1.0, on_read_pass=lambda: calls.append("p"), on_read_boxes=lambda: calls.append("b"))
 root.update()
-pas = Image.open(FIX / "pass_screen.png").convert("RGB")
-inv = Image.open(FIX / "inventory_consumables.png").convert("RGB")
+pas = Image.open(FIX / "pass_screen.webp").convert("RGB")
+inv = Image.open(FIX / "inventory_consumables.webp").convert("RGB")
 
 # 패스: 모두 읽힘
 outs = iter(["484", "LIMBUS PASS 사용 중"])

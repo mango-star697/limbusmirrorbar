@@ -711,7 +711,7 @@ class Preview(JeonggaWindow):
         tf.pack(side="left")
         tk.Label(tf, text="정가 계산기", fg=TXT, bg=BG, font=(FONT, self.f[1] + 13, "bold")).pack(anchor="w")
         tk.Label(tf, text="E.G.O SHARD EXCHANGE PLANNER", fg=SUB, bg=BG, font=(FONT, max(8, self.f[1] - 2))).pack(anchor="w", pady=(0, 2))
-        rs = RoundButton(hd, "초기화", self.reset, self.fs, bg=BG, height=32, icon=ui_icon("icon_reset_ivory.png", 14), width=96)
+        rs = RoundButton(hd, "초기화", self.reset, self.fs, bg=BG, height=32, icon=ui_icon("icon_reset_ivory.webp", 14), width=96)
         rs.pack(side="right", anchor="n")
         rs.keep_bg = True
 
@@ -881,12 +881,12 @@ class Preview(JeonggaWindow):
             name = t["persona"] or ("E.G.O 선택" if t["kind"] == "E.G.O" else "인격 선택")
             self._lbl(top, name, TXT if t["persona"] else SUB, (FONT, self.f[1] + 4, "bold"), justify="left", wraplength=round(250 * self.s)).pack(side="left", fill="x", expand=True)
             if len(self.targets) > 1:
-                ci = _Img.tk(ui_icon("icon_close_ivory.png", 14))
+                ci = _Img.tk(ui_icon("icon_close_ivory.webp", 14))
                 x = tk.Label(top, image=ci, bg=cbg, cursor="hand2", bd=0)
                 x.image = ci
                 x.pack(side="right", anchor="n", padx=(6, 0))
                 x.bind("<Button-1>", lambda _e, i=i: self.remove_target(i))
-                cg = _Img.tk(ui_icon("icon_close_gold.png", 14))
+                cg = _Img.tk(ui_icon("icon_close_gold.webp", 14))
                 x.bind("<Enter>", lambda _e, x=x, cg=cg: (x.configure(image=cg), setattr(x, "image", cg)))
                 x.bind("<Leave>", lambda _e, x=x, ci=ci: (x.configure(image=ci), setattr(x, "image", ci)))
 

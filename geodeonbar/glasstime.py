@@ -1,4 +1,4 @@
-"""유리 질감 숫자로 시간을 그리는 위젯. 숫자 그림(assets/glass_time.png)을 배경 없이 카드 위에 그대로 올린다."""
+"""유리 질감 숫자로 시간을 그리는 위젯. 숫자 그림(assets/glass_time.webp)을 배경 없이 카드 위에 그대로 올린다."""
 from __future__ import annotations
 
 import tkinter as tk
@@ -35,7 +35,7 @@ class GlassTime(tk.Canvas):
         self._sheet: Optional[Image.Image] = None
         if USE_SHEET:
             try:
-                self._sheet = champagne(Image.open(asset_path("glass_time.png")).convert("RGBA"))
+                self._sheet = champagne(Image.open(asset_path("glass_time.webp")).convert("RGBA"))
             except (OSError, ValueError):
                 self._sheet = None
         self._cells: Dict[str, ImageTk.PhotoImage] = {}

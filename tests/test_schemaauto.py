@@ -8,7 +8,7 @@ from PIL import Image
 from geodeonbar import schemaocr as O
 from geodeonbar.worker import Worker
 
-TILES = Image.open(Path(__file__).parent / "fixtures" / "badges_1_2_2_1.png")
+TILES = Image.open(Path(__file__).parent / "fixtures" / "badges_1_2_2_1.webp")
 
 
 def screen(n, w=1707, h=995):
@@ -32,7 +32,7 @@ class DetectTest(unittest.TestCase):
 
     def test_other_screens(self):
         fx = Path(__file__).parent / "fixtures"
-        for name in ("end_screen.png", "victory_screen.jpg", "cards_negative.png"):
+        for name in ("end_screen.webp", "victory_screen.jpg", "cards_negative.webp"):
             self.assertEqual(O.detect_card_count(Image.open(fx / name).convert("RGB")), 0, name)
 
 

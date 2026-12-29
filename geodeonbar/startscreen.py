@@ -113,12 +113,12 @@ class ScreenDetector:
 # 별 배지가 많은 카드 화면 같은 오탐은 0.75 이하, 로딩 화면(전투 팁)은 0.86 정도까지 나왔고, 실제 화면은 0.96 이상 -> 기준 0.93
 class StartScreenDetector(ScreenDetector):
     def __init__(self, template: Optional[Image.Image] = None):
-        super().__init__("start_star.png", start_roi, 995.0, 0.93, template)
+        super().__init__("start_star.webp", start_roi, 995.0, 0.93, template)
 
 
 class EndScreenDetector(ScreenDetector):
     def __init__(self, template: Optional[Image.Image] = None):
-        super().__init__("end_title.png", end_roi, 667.0, 0.80, template)
+        super().__init__("end_title.webp", end_roi, 667.0, 0.80, template)
 
 
 class VictoryScreenDetector(ScreenDetector):
@@ -126,7 +126,7 @@ class VictoryScreenDetector(ScreenDetector):
     일반 전투 뒤에도 나올 수 있어서 이것만으로 끝을 정하지 않고, 뒤따라 '탐사 완료'가 나왔을 때 끝 시각을 앞당기는 데만 쓴다."""
 
     def __init__(self, template: Optional[Image.Image] = None):
-        super().__init__("victory_icon.png", victory_roi, 1836.0, 0.80, template,
+        super().__init__("victory_icon.webp", victory_roi, 1836.0, 0.80, template,
                          scales=(0.7, 0.8, 0.9, 1.0, 1.12, 1.25), half=3)
 
 

@@ -39,7 +39,7 @@ class BadgeDigitTest(unittest.TestCase):
     def test_real_badges(self):
         from pathlib import Path
         from PIL import Image
-        img = Image.open(Path(__file__).parent / "fixtures" / "badges_1_2_2_1.png")
+        img = Image.open(Path(__file__).parent / "fixtures" / "badges_1_2_2_1.webp")
         got = []
         for i in range(4):
             tile = img.crop((78 * i, 0, 78 * (i + 1), 33))

@@ -1,4 +1,4 @@
-"""Sepia Neutral UI 에셋(assets/ui/2x/*.png)을 그대로 불러서 위젯 크기에 맞춰 쓰는 도구.
+"""Sepia Neutral UI 에셋(assets/ui/2x/*.webp)을 그대로 불러서 위젯 크기에 맞춰 쓰는 도구.
 
 에셋은 고치지 않는다. 9-slice(네 모서리는 그대로, 가운데만 늘림)와 가로/세로 늘이기, 비율 유지 축소만 한다.
 200% 원본을 불러 2배 크기에서 조립한 뒤 절반으로 줄여서 쓰므로 모서리가 또렷하다. 불러온 그림과 조립 결과는 크기별로 캐시한다.
@@ -32,7 +32,7 @@ MARGIN = {
 @lru_cache(maxsize=128)
 def load(name: str) -> Image.Image:
     pack = "ui_glass" if name.startswith("glass_") else "ui"  # Glass Overlay 팩은 합성 기프트 창 전용
-    return Image.open(asset_path(f"{pack}/{T}x/{name}.png")).convert("RGBA")
+    return Image.open(asset_path(f"{pack}/{T}x/{name}.webp")).convert("RGBA")
 
 
 @lru_cache(maxsize=512)

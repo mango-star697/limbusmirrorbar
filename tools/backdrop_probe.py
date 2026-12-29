@@ -185,7 +185,7 @@ cv.create_text(28, 92, text="제목줄은 검정 반투명, 본문은 차콜 + �
 # ---------- 버튼 (GPT RGBA 에셋) ----------
 BW, BH = 104, 34
 for n in ("normal", "hover", "pressed"):
-    keep[f"b_{n}"] = ImageTk.PhotoImage(nine(f"glass_button_{n}_rgba.png", BW, BH))
+    keep[f"b_{n}"] = ImageTk.PhotoImage(nine(f"glass_button_{n}_rgba.webp", BW, BH))
 
 
 def make_button(x: int, y: int, label: str, command) -> None:
@@ -233,8 +233,8 @@ click_txt = cv.create_text(340, 233, text="클릭 0회", anchor="w", fill=INK, f
 
 # ---------- 검색창 (GPT RGBA 에셋) ----------
 IW, IH = 300, 34
-keep["i_normal"] = ImageTk.PhotoImage(nine("glass_input_normal_rgba.png", IW, IH))
-keep["i_focus"] = ImageTk.PhotoImage(nine("glass_input_focus_rgba.png", IW, IH))
+keep["i_normal"] = ImageTk.PhotoImage(nine("glass_input_normal_rgba.webp", IW, IH))
+keep["i_focus"] = ImageTk.PhotoImage(nine("glass_input_focus_rgba.webp", IW, IH))
 row_label(264, "검색창")
 inp = cv.create_image(110, 264, anchor="nw", image=keep["i_normal"])
 entry = tk.Entry(root, bg="#101922", fg=INK, insertbackground="#9bc2e2", relief="flat", bd=0, highlightthickness=0,

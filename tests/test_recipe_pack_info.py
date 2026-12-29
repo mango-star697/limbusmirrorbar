@@ -27,7 +27,7 @@ class AttackIconBrightTest(unittest.TestCase):
         from PIL import Image
         from geodeonbar.stopwatch_assets import asset_path
         for k in keywordicons.ATTACK_TYPES:
-            raw = np.asarray(Image.open(asset_path(f"keyword_icons/{k}.png")).convert("RGBA")).astype(float)
+            raw = np.asarray(Image.open(asset_path(f"keyword_icons/{k}.webp")).convert("RGBA")).astype(float)
             new = np.asarray(keywordicons.icon(k)).astype(float)
             lum = lambda a: (a[..., :3] @ [.299, .587, .114])
             m = raw[..., 3] > 40
@@ -36,7 +36,7 @@ class AttackIconBrightTest(unittest.TestCase):
             dark = m & (lum(raw) < 30)
             self.assertLess(abs(lum(new)[dark].mean() - lum(raw)[dark].mean()), 8, k)
             self.assertTrue((new[..., 3] == raw[..., 3]).all())  # 투명도는 그대로
-        self.assertEqual(keywordicons.icon("화상").tobytes(), Image.open(asset_path("keyword_icons/화상.png")).convert("RGBA").tobytes())
+        self.assertEqual(keywordicons.icon("화상").tobytes(), Image.open(asset_path("keyword_icons/화상.webp")).convert("RGBA").tobytes())
 
 
 if __name__ == "__main__":
@@ -61,9 +61,9 @@ class CursedGiftTest(unittest.TestCase):
         self.assertEqual(rows["기사의 긍지"]["kw"][0][0], "절망을 넘어선 자")
         self.assertEqual("새벽 뒤 꿰뚫어 오는 쐐기", rows["기사의 긍지"]["pack"])
         from geodeonbar.stopwatch_assets import asset_path
-        self.assertTrue(asset_path("status_icons/절망을 넘어선 자.png").is_file())
+        self.assertTrue(asset_path("status_icons/절망을 넘어선 자.webp").is_file())
         self.assertEqual(rows["볼품없는 긍지"]["kw"][0][0], "절망의 시험")
-        self.assertTrue(asset_path("status_icons/절망의 시험.png").is_file())
+        self.assertTrue(asset_path("status_icons/절망의 시험.webp").is_file())
 
 
 class PackGiftDataTest(unittest.TestCase):

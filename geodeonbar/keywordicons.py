@@ -69,7 +69,7 @@ def icon(keyword: str) -> Optional[Image.Image]:
     if keyword not in _cache:
         img = None
         try:
-            img = Image.open(asset_path(f"keyword_icons/{keyword}.png")).convert("RGBA")
+            img = Image.open(asset_path(f"keyword_icons/{keyword}.webp")).convert("RGBA")
             if keyword in ATTACK_TYPES:
                 img = _brighten_fill(img)
         except OSError:

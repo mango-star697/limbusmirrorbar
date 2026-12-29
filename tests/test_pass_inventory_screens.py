@@ -7,8 +7,8 @@ from geodeonbar import inventoryscreen as V
 from geodeonbar import passscreen as P
 
 FIX = pathlib.Path(__file__).resolve().parent / "fixtures"
-PASS = Image.open(FIX / "pass_screen.png").convert("RGB")
-INV = Image.open(FIX / "inventory_consumables.png").convert("RGB")
+PASS = Image.open(FIX / "pass_screen.webp").convert("RGB")
+INV = Image.open(FIX / "inventory_consumables.webp").convert("RGB")
 
 
 def test_pass_diamonds_nine_lit():

@@ -1,4 +1,4 @@
-"""assets/glass_time.png(유리 숫자)를 만드는 스크립트. 실행: python tools/glass_lib.py assets
+"""assets/glass_time.webp(유리 숫자)를 만드는 스크립트. 실행: python tools/glass_lib.py assets
 (프로그램 실행에는 필요 없고, 모양을 바꿀 때만 사용. Poppins Bold 폰트 필요)"""
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -91,5 +91,5 @@ if __name__ == "__main__":
     sheet = Image.new("RGBA", (cw * len(chars), H), (0, 0, 0, 0))
     for i, g in enumerate(gl):
         sheet.alpha_composite(g, (i * cw + (cw - g.width) // 2, 0))
-    sheet.save(os.path.join(out, "glass_time.png"), optimize=True)
+    sheet.save(os.path.join(out, "glass_time.webp"), lossless=True, quality=100, method=6, exact=True)
     print("cell", cw, H)

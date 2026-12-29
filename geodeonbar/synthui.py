@@ -1163,7 +1163,7 @@ class SynthWindow:
             ph = None
             try:
                 from .stopwatch_assets import asset_path
-                im = Image.open(asset_path(f"status_icons/{name}.png")).convert("RGBA").resize((px, px), Image.LANCZOS)
+                im = Image.open(asset_path(f"status_icons/{name}.webp")).convert("RGBA").resize((px, px), Image.LANCZOS)
                 ph = ImageTk.PhotoImage(im)
             except Exception:  # noqa: BLE001
                 ph = None

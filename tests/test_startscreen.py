@@ -17,7 +17,7 @@ CARDS_POS = (300, 230 - 31)
 def make_busy_frame(size):
     """영역 안이 별 배지 달린 캐릭터 카드로 가득 찬 화면 (오탐 확인용)."""
     base = Image.new("RGB", (1707, 995), (14, 12, 10))
-    card = Image.open(FIX / "cards_negative.png").convert("RGB")
+    card = Image.open(FIX / "cards_negative.webp").convert("RGB")
     for dx in (0, 230, 460):
         for dy in (0, 130):
             base.paste(card, (1250 + dx - 300, 600 + dy - 100))
@@ -27,7 +27,7 @@ def make_busy_frame(size):
 def make_busy_left_frame(size):
     """'탐사 완료' 제목 영역이 캐릭터 카드·글씨로 가득 찬 다른 화면 (오탐 확인용)."""
     base = Image.new("RGB", (1707, 995), (14, 12, 10))
-    card = Image.open(FIX / "cards_negative.png").convert("RGB")
+    card = Image.open(FIX / "cards_negative.webp").convert("RGB")
     for dx in (0, 230, 460):
         for dy in (0, 130):
             base.paste(card, (300 + dx - 300, 40 + dy))
@@ -36,7 +36,7 @@ def make_busy_left_frame(size):
 
 def end_frames():
     """(1280x667 그대로, 양옆 여백을 잘라 16:9 로 맞춘 것) — '탐사 완료' 결과 화면"""
-    end = Image.open(FIX / "end_screen.png").convert("RGB")
+    end = Image.open(FIX / "end_screen.webp").convert("RGB")
     ref = 667 * 16 / 9
     l = int(640 - ref / 2)
     return end, end.crop((l, 0, l + int(ref), 667))
@@ -65,7 +65,7 @@ class EndDetectorTest(unittest.TestCase):
         for size in [(1920, 1080), (1280, 720)]:
             for name, f in [
                 ("빈 화면", Image.new("RGB", size, (14, 12, 10))),
-                ("편성 확인 화면", make_frame("start_roi.png", ROI_POS, size)),
+                ("편성 확인 화면", make_frame("start_roi.webp", ROI_POS, size)),
                 ("카드로 가득한 화면", make_busy_left_frame(size)),
             ]:
                 with self.subTest(size=size, screen=name):
@@ -76,7 +76,7 @@ class EndDetectorTest(unittest.TestCase):
         wide, w169 = end_frames()
         for size in [(1920, 1080), (1280, 720)]:
             self.assertFalse(start.detect(w169.resize(size, Image.LANCZOS)), f"결과 화면을 시작으로 오인 {start.last_score:.2f}")
-            self.assertFalse(end.detect(make_frame("start_roi.png", ROI_POS, size)))
+            self.assertFalse(end.detect(make_frame("start_roi.webp", ROI_POS, size)))
 
     def test_roi_inside_frame(self):
         r = end_roi(1920, 1080)
@@ -126,7 +126,7 @@ class DetectorTest(unittest.TestCase):
         d = StartScreenDetector()
         self.assertTrue(d.available)
         for size in [(1707, 995), (1920, 1080), (1280, 720), (2560, 1440), (1600, 900), (1366, 768)]:
-            f = make_frame("start_roi.png", ROI_POS, size)
+            f = make_frame("start_roi.webp", ROI_POS, size)
             with self.subTest(size=size):
                 self.assertTrue(d.detect(f), f"{size} 점수 {d.last_score:.2f}")
 
@@ -321,7 +321,7 @@ class VictoryDetectorTest(unittest.TestCase):
 
     def test_other_screens_are_not_victory(self):
         d = VictoryScreenDetector()
-        for name in ("end_screen.png", "cards_negative.png"):
+        for name in ("end_screen.webp", "cards_negative.webp"):
             self.assertFalse(d.detect(Image.open(FIX / name).convert("RGB")), (name, d.last_score))
         self.assertFalse(d.detect(Image.new("RGB", (1920, 1080), (14, 12, 10))))
         self.assertFalse(d.detect(make_busy_left_frame((1920, 1080))), d.last_score)
