@@ -33,7 +33,7 @@ w.paid.set("")
 w.apply_pass(P.read_pass(pas, lambda i: ""))
 m = w.pass_msg.get()
 assert "경험치 9/10" in m and "Lv.484" in m and "유료 패스 확인 필요" in m, m  # 레벨은 OCR 없이도 글자 모양으로 읽힌다
-assert w.paid.get() == "" and w.level.get() == ""
+assert w.paid.get() == "" and w.level.get() == "484"
 
 # 다른 화면: 기존 값 유지
 w.level.set("300")
@@ -50,7 +50,7 @@ assert w.box_msg.get() == BOX_HINT  # 직접 고치면 이전 읽기 결과를 �
 w.boxes.set("3594")
 w.apply_boxes(V.read_selection_box(pas, lambda i: "0"))
 assert w.boxes.get() == "3594" and w.box_msg.get() == BOX_MISS
-w.apply_boxes(V.read_selection_box(inv, lambda i: ""))
+w.apply_boxes(V.read_selection_box(inv, lambda i: "3591"))  # OCR 과 글자 모양이 다르게 읽힘 → 읽지 못한 것으로 둔다
 assert w.boxes.get() == "3594" and w.box_msg.get() == BOX_MISS
 
 # 성급별 인격 목록과 그림
