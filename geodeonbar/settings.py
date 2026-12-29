@@ -33,6 +33,7 @@ class Settings:
     process_names: List[str] = field(default_factory=lambda: ["LimbusCompany.exe"])  # 작업 관리자의 프로세스 이름
     monitor: int = 1  # 게임 창을 못 찾았을 때 캡처할 모니터 (1=주 모니터)
     fallback_fullscreen: bool = True
+    qt_jeongga: bool = False  # 시험: 정가 계산기를 PySide6 창(별도 프로세스)으로 연다 (settings.json 에서 직접 켠다, 소스 실행에서만)
     levelup: dict = field(default_factory=dict)  # 인격 레벨링 계산기: 마지막으로 입력한 레벨·경험치·보유 티켓·최적화 방식
     path: Path = field(default=Path("settings.json"), repr=False)
 
@@ -60,6 +61,7 @@ class Settings:
         s.synth_glass_level = min(max(float(s.synth_glass_level), 0.0), 0.5)
         s.interval = 0.8 if abs(float(s.interval) - 1.2) < 1e-9 else float(s.interval)  # 예전 기본값은 새 기본값으로
         s.interval = min(max(s.interval, 0.3), 5.0)
+        s.qt_jeongga = bool(s.qt_jeongga)
         s.levelup = s.levelup if isinstance(s.levelup, dict) else {}
         return s
 

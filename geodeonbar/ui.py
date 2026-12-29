@@ -852,6 +852,8 @@ class App:
 
     def open_jeongga(self) -> None:
         """정가 계산기 (별도 창). 패스 화면 · 선택 상자 수량은 게임 화면을 한 번 캡처해서 읽는다."""
+        if self.settings.qt_jeongga and not getattr(sys, "frozen", False) and self._open_jeongga_qt():
+            return
         from .jeonggaui import JeonggaWindow
         win = getattr(self, "_jeongga_win", None)
         if win is not None and win.alive():
@@ -860,6 +862,19 @@ class App:
         self._jeongga_win = JeonggaWindow(
             self.root, Path(self.settings.path).parent / "jeongga.json", float(self.settings.ui_scale),
             on_read_pass=lambda: self.worker.command("pass_read"), on_read_boxes=lambda: self.worker.command("box_read"))
+
+    def _open_jeongga_qt(self) -> bool:
+        """PySide6 시험판 정가 계산기를 별도 프로세스로 연다 (이미 떠 있으면 그대로 둔다). 못 열면 False → 기존 창."""
+        import subprocess
+        proc = getattr(self, "_jeongga_qt_proc", None)
+        if proc is not None and proc.poll() is None:
+            return True
+        try:
+            import PySide6  # noqa: F401
+            self._jeongga_qt_proc = subprocess.Popen([sys.executable, "-m", "geodeonbar.qt.jeongga_qt", str(Path(self.settings.path).parent / "jeongga.json")])
+            return True
+        except Exception:  # noqa: BLE001
+            return False
 
     def open_synth(self) -> None:
         """합성 E.G.O 기프트 조합식 · 효과 보기 (별도 창)."""
