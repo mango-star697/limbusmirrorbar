@@ -239,6 +239,26 @@ class Worker(threading.Thread):
         (d / "recent.txt").write_text("\n".join(lines), encoding="utf-8")
         return d
 
+    def _save_unconfirmed_popup(self, image, analyzer, tracker) -> None:
+        """획득 팝업은 떴는데 기프트를 정하지 못한 프레임도 근거로 남긴다 (놓친 기프트를 나중에 확인할 수 있게). 6초에 한 번만."""
+        ev = getattr(analyzer, "unconfirmed", None)
+        if not ev:
+            return
+        try:
+            now = time.time()
+            if now - getattr(self, "_unconf_saved", 0.0) < 6.0:
+                return
+            self._unconf_saved = now
+            st = tracker.state
+            pk = self.repo.get_pack_by_id(st.pack_id)
+            ev = dict(ev, floor=st.floor, pack=pk.pack_name if pk is not None else "(모름)")
+            seen = [self.repo.get_pack_by_id(i) for i in sorted(analyzer.hint_pack_ids)]
+            ev["packs_seen"] = ", ".join(p.pack_name for p in seen if p is not None) or "(없음)"
+            ev["belongs"] = "(정하지 못해 모름)"
+            save_acquire_evidence(image, ev, self.diag_dir)
+        except Exception:  # noqa: BLE001
+            log.exception("보류 팝업 진단 저장 실패")
+
     def _save_acquire_evidence(self, image, result, tracker, analyzer) -> None:
         """획득을 확정한 프레임을 근거(읽은 영역 사각형 + 화면·원문·방법·층·팩)와 함께 diag/acquire 에 남긴다.
         같은 팝업이 계속 떠 있는 동안 같은 기프트는 8초에 한 번만 남긴다."""
@@ -548,6 +568,7 @@ class Worker(threading.Thread):
                     if result.observed:
                         self.out_q.put(Msg("observed", payload=(result.gift_source or "observe", set(result.observed))))
                     self._save_acquire_evidence(frame.image, result, tracker, analyzer)
+                    self._save_unconfirmed_popup(frame.image, analyzer, tracker)
                     action = tracker.step(result)
                     self._eager = tracker.state.floor is None or bool(result.is_shop_or_rest)
                     for gid, im in (result.icons or {}).items():  # 일반 기프트 그림은 처음 볼 때 한 번 저장

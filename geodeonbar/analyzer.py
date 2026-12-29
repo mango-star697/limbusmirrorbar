@@ -617,6 +617,7 @@ class ScreenAnalyzer:
 
     def _analyze(self, frame: Image.Image, safe_left: int = 0, safe_right: int = 0) -> DetectionResult:
         self.trace = {}
+        self.unconfirmed = None  # 팝업은 떴는데 기프트를 정하지 못한(보류) 프레임의 근거 -> 진단으로 남긴다
         self.popup_seen = False  # 획득 팝업 머리글이 보였는가 (이름을 못 읽어도 팝업이 떠 있으니 빠르게 다시 본다)
         frame = frame.convert("RGB")
         rois = compute_ocr_rois(frame.width, frame.height, safe_left, safe_right)
@@ -629,6 +630,12 @@ class ScreenAnalyzer:
             got = self._acquire_popup(frame, rois, head)
             if got is not None:
                 return got
+            self.unconfirmed = {
+                "screen": "기프트 획득 팝업 (기프트를 정하지 못함)", "gift": self.trace.get("acquire_icon_strong") or "(못 정함)", "gift_id": "unconfirmed",
+                "raw": (self.trace.get("acquire_name") or "").strip(), "method": "보류", "kind": self.trace.get("acquire_hold") or "이름도 그림도 맞는 기프트를 못 찾음",
+                "rects": {"header": tuple(rois.acquire_header), "name": tuple(rois.acquire_name), "icon": tuple(rois.acquire_icon)},
+                "header_text": head.strip(),
+            }
 
         # 1.5) 시작 가호 화면 ('시지프 별의 가호'): 카드 아래 + / ++ 버튼 색으로 단계를 읽는다
         from . import blessings as BL
