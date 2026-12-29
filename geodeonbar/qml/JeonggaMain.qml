@@ -57,7 +57,7 @@ Rectangle {
                                 Rectangle {
                                     width: 77; height: 96; radius: 8; color: Tokens.inset
                                     Image {
-                                        anchors.fill: parent; fillMode: Image.PreserveAspectFit; asynchronous: true; smooth: true
+                                        anchors.fill: parent; fillMode: Image.PreserveAspectFit; asynchronous: false; smooth: true
                                         source: tcard.modelData.persona ? "image://portrait/" + encodeURIComponent(tcard.modelData.sinner + "|" + tcard.modelData.kind + "|" + tcard.modelData.persona) : ""
                                     }
                                 }
@@ -73,8 +73,9 @@ Rectangle {
                                         Btn { visible: root.d.targets.length > 1; implicitWidth: 34; text: "×"; onClicked: bridge.removeTarget(tcard.index) }
                                     }
                                     Choice { width: parent.width; options: root.d.kinds; current: tcard.modelData.kind; onPicked: (v) => bridge.setTarget(tcard.index, "kind", v) }
-                                    Combo {
+                                    SearchCombo {
                                         width: parent.width
+                                        emptyText: "검색 결과가 없습니다"
                                         model: tcard.modelData.personas
                                         currentIndex: Math.max(0, tcard.modelData.personas.indexOf(tcard.modelData.persona))
                                         onActivated: (i) => bridge.setTarget(tcard.index, "persona", i === 0 ? "" : tcard.modelData.personas[i])

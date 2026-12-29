@@ -852,7 +852,7 @@ class App:
 
     def open_jeongga(self) -> None:
         """정가 계산기 (별도 창). 패스 화면 · 선택 상자 수량은 게임 화면을 한 번 캡처해서 읽는다."""
-        if self.settings.qt_jeongga and not getattr(sys, "frozen", False) and self._open_jeongga_qt():
+        if self.settings.qt_tools and not getattr(sys, "frozen", False) and self._open_jeongga_qt():
             return
         from .jeonggaui import JeonggaWindow
         win = getattr(self, "_jeongga_win", None)

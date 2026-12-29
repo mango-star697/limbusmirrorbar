@@ -5,6 +5,8 @@ Rectangle {
     id: root
     property alias text: input.text
     property alias maximumLength: input.maximumLength
+    property bool numeric: true       // false 면 글자 입력(왼쪽 정렬)
+    property string placeholder: ""
     signal edited(string text)
     implicitWidth: 90; implicitHeight: 34
     radius: Tokens.btnRadius
@@ -16,11 +18,12 @@ Rectangle {
     TextInput {
         id: input
         anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
-        verticalAlignment: TextInput.AlignVCenter; horizontalAlignment: TextInput.AlignRight
+        verticalAlignment: TextInput.AlignVCenter; horizontalAlignment: root.numeric ? TextInput.AlignRight : TextInput.AlignLeft
         color: Tokens.text; selectionColor: Tokens.bronze; selectedTextColor: Tokens.champagne
         font.family: Tokens.font; font.pixelSize: Tokens.fs + 1
-        inputMethodHints: Qt.ImhDigitsOnly
+        inputMethodHints: root.numeric ? Qt.ImhDigitsOnly : Qt.ImhNone
         clip: true
         onTextEdited: root.edited(text)
     }
+    Text { visible: input.text === "" && !input.activeFocus; anchors.fill: input; verticalAlignment: Text.AlignVCenter; text: root.placeholder; color: Tokens.sub; font: input.font; elide: Text.ElideRight }
 }

@@ -7,3 +7,4 @@ HBar 1.0 HBar.qml
 Combo 1.0 Combo.qml
 ScrollArea 1.0 ScrollArea.qml
 Choice 1.0 Choice.qml
+SearchCombo 1.0 SearchCombo.qml
