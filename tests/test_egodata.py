@@ -14,7 +14,7 @@ def test_ego_lists_and_images():
         for i, n in enumerate(ns):
             f = ROOT / "assets" / "ego" / f"{k:02d}_{i:02d}.jpg"
             # 선택 표시에 가려진 첫 칸 (파우스트·료슈·뫼르소의 첫 E.G.O) 만 그림이 없다
-            assert f.exists() or (i == 0 and sn in ("파우스트", "료슈", "뫼르소")), (sn, n)
+            assert f.exists() , (sn, n)
 
 
 def test_collab_ego_left_out():
@@ -33,7 +33,7 @@ def test_rarity_table():
     for s in IN.SINNERS:
         assert len(personarity.RARITY[s]) == len(IN.NAMES[s])
     assert len(personarity.names("이상", 3)) == 11 and len(personarity.names("이상", 2)) == 5
-    assert personarity.RARITY["이스마엘"][-1] == 0
+    assert personarity.RARITY["이스마엘"][-1] == 3 and all(0 not in r for r in personarity.RARITY.values())
 
 
 def test_grades():
