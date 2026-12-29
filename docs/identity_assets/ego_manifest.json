@@ -1,0 +1,1970 @@
+[
+  {
+    "id": "ego:02_00",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 0,
+    "name_ko": "라 샹그레 데 산쵸",
+    "name_en": null,
+    "risk": "ZAYIN",
+    "is_base": true,
+    "file": "assets/ego/02_00.jpg",
+    "exists": true,
+    "game_id": "20301",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20301_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:02_01",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 1,
+    "name_ko": "평생 스튜",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/02_01.jpg",
+    "exists": true,
+    "game_id": "20304",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20304_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:02_04",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 4,
+    "name_ko": "사랑과 증오의 이름으로",
+    "name_en": null,
+    "risk": "WAW",
+    "is_base": false,
+    "file": "assets/ego/02_04.jpg",
+    "exists": true,
+    "game_id": "20309",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20309_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:02_05",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 5,
+    "name_ko": "홍적",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/02_05.jpg",
+    "exists": true,
+    "game_id": "20308",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20308_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:02_06",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 6,
+    "name_ko": "갈망-미르칼라",
+    "name_en": null,
+    "risk": "WAW",
+    "is_base": false,
+    "file": "assets/ego/02_06.jpg",
+    "exists": true,
+    "game_id": "20307",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20307_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:02_07",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 7,
+    "name_ko": "전기울음",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/02_07.jpg",
+    "exists": true,
+    "game_id": "20306",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20306_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:02_08",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 8,
+    "name_ko": "소망석",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/02_08.jpg",
+    "exists": true,
+    "game_id": "20305",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20305_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:02_09",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 9,
+    "name_ko": "전봇대",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/02_09.jpg",
+    "exists": true,
+    "game_id": "20303",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20303_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:02_10",
+    "slot": 2,
+    "sinner_ko": "돈키호테",
+    "index": 10,
+    "name_ko": "물주머니",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/02_10.jpg",
+    "exists": true,
+    "game_id": "20302",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20302_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:03_00",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 0,
+    "name_ko": "삼라염상",
+    "name_en": null,
+    "risk": "ZAYIN",
+    "is_base": true,
+    "file": "assets/ego/03_00.jpg",
+    "exists": true,
+    "game_id": "20401",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20401_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:03_01",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 1,
+    "name_ko": "소다",
+    "name_en": null,
+    "risk": "ZAYIN",
+    "is_base": false,
+    "file": "assets/ego/03_01.jpg",
+    "exists": true,
+    "game_id": "20405",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20405_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:03_02",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 2,
+    "name_ko": "4번째 성냥불",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/03_02.jpg",
+    "exists": true,
+    "game_id": "20402",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20402_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:03_04",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 4,
+    "name_ko": "흉통",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/03_04.jpg",
+    "exists": true,
+    "game_id": "20408",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20408_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:03_05",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 5,
+    "name_ko": "경멸, 경외",
+    "name_en": null,
+    "risk": "WAW",
+    "is_base": false,
+    "file": "assets/ego/03_05.jpg",
+    "exists": true,
+    "game_id": "20407",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20407_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:03_06",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 6,
+    "name_ko": "맹목",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/03_06.jpg",
+    "exists": true,
+    "game_id": "20406",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20406_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:03_07",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 7,
+    "name_ko": "적안",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/03_07.jpg",
+    "exists": true,
+    "game_id": "20403",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20403_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:03_08",
+    "slot": 3,
+    "sinner_ko": "로슈",
+    "index": 8,
+    "name_ko": "적안(開)",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/03_08.jpg",
+    "exists": true,
+    "game_id": "20404",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20404_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:04_00",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 0,
+    "name_ko": "타인의 사슬",
+    "name_en": null,
+    "risk": "ZAYIN",
+    "is_base": true,
+    "file": "assets/ego/04_00.jpg",
+    "exists": true,
+    "game_id": "20501",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20501_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:04_03",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 3,
+    "name_ko": "분쇄될 과거",
+    "name_en": null,
+    "risk": "WAW",
+    "is_base": false,
+    "file": "assets/ego/04_03.jpg",
+    "exists": true,
+    "game_id": "20508",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20508_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:04_04",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 4,
+    "name_ko": "갈망-미르칼라",
+    "name_en": null,
+    "risk": "WAW",
+    "is_base": false,
+    "file": "assets/ego/04_04.jpg",
+    "exists": true,
+    "game_id": "20507",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20507_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:04_05",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 5,
+    "name_ko": "전기울음",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/04_05.jpg",
+    "exists": true,
+    "game_id": "20506",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20506_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:04_06",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 6,
+    "name_ko": "후회",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/04_06.jpg",
+    "exists": true,
+    "game_id": "20505",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20505_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:04_07",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 7,
+    "name_ko": "카포테",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/04_07.jpg",
+    "exists": true,
+    "game_id": "20504",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20504_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:04_08",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 8,
+    "name_ko": "집행",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/04_08.jpg",
+    "exists": true,
+    "game_id": "20503",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20503_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:04_09",
+    "slot": 4,
+    "sinner_ko": "뫼르소",
+    "index": 9,
+    "name_ko": "나사빠진 일격",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/04_09.jpg",
+    "exists": true,
+    "game_id": "20502",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20502_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:05_00",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 0,
+    "name_ko": "허환경",
+    "name_en": null,
+    "risk": "ZAYIN",
+    "is_base": true,
+    "file": "assets/ego/05_00.jpg",
+    "exists": true,
+    "game_id": "20601",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20601_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:05_03",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 3,
+    "name_ko": "오혈읍루 [汚血泣淚]",
+    "name_en": null,
+    "risk": "WAW",
+    "is_base": false,
+    "file": "assets/ego/05_03.jpg",
+    "exists": true,
+    "game_id": "20608",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20608_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:05_04",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 4,
+    "name_ko": "올가미",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/05_04.jpg",
+    "exists": true,
+    "game_id": "20607",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20607_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:05_05",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 5,
+    "name_ko": "낮은울음",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/05_05.jpg",
+    "exists": true,
+    "game_id": "20606",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20606_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:05_06",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 6,
+    "name_ko": "들끓는 부식",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/05_06.jpg",
+    "exists": true,
+    "game_id": "20605",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20605_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:05_07",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 7,
+    "name_ko": "소다",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/05_07.jpg",
+    "exists": true,
+    "game_id": "20604",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20604_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:05_08",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 8,
+    "name_ko": "차원찢개",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/05_08.jpg",
+    "exists": true,
+    "game_id": "20603",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20603_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:05_09",
+    "slot": 5,
+    "sinner_ko": "홍루",
+    "index": 9,
+    "name_ko": "분홍욕망",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/05_09.jpg",
+    "exists": true,
+    "game_id": "20602",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20602_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:06_00",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 0,
+    "name_ko": "시체자루",
+    "name_en": null,
+    "risk": "ZAYIN",
+    "is_base": true,
+    "file": "assets/ego/06_00.jpg",
+    "exists": true,
+    "game_id": "20701",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20701_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:06_02",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 2,
+    "name_ko": "쏠린 관성",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/06_02.jpg",
+    "exists": true,
+    "game_id": "20708",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20708_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:06_03",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 3,
+    "name_ko": "흉탄",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/06_03.jpg",
+    "exists": true,
+    "game_id": "20707",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20707_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:06_04",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 4,
+    "name_ko": "구속",
+    "name_en": null,
+    "risk": "WAW",
+    "is_base": false,
+    "file": "assets/ego/06_04.jpg",
+    "exists": true,
+    "game_id": "20706",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20706_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:06_05",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 5,
+    "name_ko": "홀리데이",
+    "name_en": null,
+    "risk": "ZAYIN",
+    "is_base": false,
+    "file": "assets/ego/06_05.jpg",
+    "exists": true,
+    "game_id": "20705",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20705_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:06_06",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 6,
+    "name_ko": "공즉시색",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/06_06.jpg",
+    "exists": true,
+    "game_id": "20704",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20704_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:06_07",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 7,
+    "name_ko": "AEDD",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/06_07.jpg",
+    "exists": true,
+    "game_id": "20703",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20703_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:06_08",
+    "slot": 6,
+    "sinner_ko": "히스클리프",
+    "index": 8,
+    "name_ko": "전봇대",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/06_08.jpg",
+    "exists": true,
+    "game_id": "20702",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20702_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:07_00",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 0,
+    "name_ko": "작살박이",
+    "name_en": null,
+    "risk": "ZAYIN",
+    "is_base": true,
+    "file": "assets/ego/07_00.jpg",
+    "exists": true,
+    "game_id": "20801",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20801_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:07_02",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 2,
+    "name_ko": "즉저살 [蝍蛆殺]",
+    "name_en": null,
+    "risk": "ZAYIN",
+    "is_base": false,
+    "file": "assets/ego/07_02.jpg",
+    "exists": true,
+    "game_id": "20809",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20809_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:07_03",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 3,
+    "name_ko": "크리스마스 악몽",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/07_03.jpg",
+    "exists": true,
+    "game_id": "20808",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20808_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:07_04",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 4,
+    "name_ko": "지난 날",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/07_04.jpg",
+    "exists": true,
+    "game_id": "20807",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20807_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:07_05",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 5,
+    "name_ko": "날갯짓",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/07_05.jpg",
+    "exists": true,
+    "game_id": "20806",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20806_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:07_06",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 6,
+    "name_ko": "맹목",
+    "name_en": null,
+    "risk": "WAW",
+    "is_base": false,
+    "file": "assets/ego/07_06.jpg",
+    "exists": true,
+    "game_id": "20805",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20805_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:07_07",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 7,
+    "name_ko": "카포테",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/07_07.jpg",
+    "exists": true,
+    "game_id": "20804",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20804_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:07_08",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 8,
+    "name_ko": "분홍욕망",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/07_08.jpg",
+    "exists": true,
+    "game_id": "20802",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20802_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:07_09",
+    "slot": 7,
+    "sinner_ko": "이스마엘",
+    "index": 9,
+    "name_ko": "홍염살",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/07_09.jpg",
+    "exists": true,
+    "game_id": "20803",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20803_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:08_00",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 0,
+    "name_ko": "던져지는 것",
+    "name_en": null,
+    "risk": "ZAYIN",
+    "is_base": true,
+    "file": "assets/ego/08_00.jpg",
+    "exists": true,
+    "game_id": "20901",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20901_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:08_01",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 1,
+    "name_ko": "4번째 성냥불",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/08_01.jpg",
+    "exists": true,
+    "game_id": "20902",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20902_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:08_04",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 4,
+    "name_ko": "지정 재판",
+    "name_en": null,
+    "risk": "WAW",
+    "is_base": false,
+    "file": "assets/ego/08_04.jpg",
+    "exists": true,
+    "game_id": "20908",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20908_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:08_05",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 5,
+    "name_ko": "저주못",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/08_05.jpg",
+    "exists": true,
+    "game_id": "20907",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20907_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:08_06",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 6,
+    "name_ko": "핏빛욕망",
+    "name_en": null,
+    "risk": "WAW",
+    "is_base": false,
+    "file": "assets/ego/08_06.jpg",
+    "exists": true,
+    "game_id": "20906",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20906_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:08_07",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 7,
+    "name_ko": "집행",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/08_07.jpg",
+    "exists": true,
+    "game_id": "20905",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20905_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:08_08",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 8,
+    "name_ko": "들끓는 부식",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/08_08.jpg",
+    "exists": true,
+    "game_id": "20904",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20904_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:08_09",
+    "slot": 8,
+    "sinner_ko": "로쟈",
+    "index": 9,
+    "name_ko": "얼음다리",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/08_09.jpg",
+    "exists": true,
+    "game_id": "20903",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/20903_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:09_00",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 0,
+    "name_ko": "지식나무의 가지",
+    "name_en": null,
+    "risk": "ZAYIN",
+    "is_base": true,
+    "file": "assets/ego/09_00.jpg",
+    "exists": true,
+    "game_id": "21001",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21001_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:09_01",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 1,
+    "name_ko": "평생 스튜",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/09_01.jpg",
+    "exists": true,
+    "game_id": "21003",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21003_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:09_03",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 3,
+    "name_ko": "오혈읍루 [汚血泣淚]",
+    "name_en": null,
+    "risk": "WAW",
+    "is_base": false,
+    "file": "assets/ego/09_03.jpg",
+    "exists": true,
+    "game_id": "21008",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21008_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:09_04",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 4,
+    "name_ko": "저주못",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/09_04.jpg",
+    "exists": true,
+    "game_id": "21007",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21007_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:09_05",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 5,
+    "name_ko": "낮은울음",
+    "name_en": null,
+    "risk": "ZAYIN",
+    "is_base": false,
+    "file": "assets/ego/09_05.jpg",
+    "exists": true,
+    "game_id": "21006",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21006_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:09_06",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 6,
+    "name_ko": "9장 2절",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/09_06.jpg",
+    "exists": true,
+    "game_id": "21005",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21005_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:09_07",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 7,
+    "name_ko": "초롱",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/09_07.jpg",
+    "exists": true,
+    "game_id": "21004",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21004_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:09_08",
+    "slot": 9,
+    "sinner_ko": "싱클레어",
+    "index": 8,
+    "name_ko": "다가올날",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/09_08.jpg",
+    "exists": true,
+    "game_id": "21002",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21002_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:10_01",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 1,
+    "name_ko": "마탄",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/10_01.jpg",
+    "exists": true,
+    "game_id": "21108",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21108_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:10_02",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 2,
+    "name_ko": "차원찢개",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/10_02.jpg",
+    "exists": true,
+    "game_id": "21107",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21107_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:10_03",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 3,
+    "name_ko": "구속",
+    "name_en": null,
+    "risk": "WAW",
+    "is_base": false,
+    "file": "assets/ego/10_03.jpg",
+    "exists": true,
+    "game_id": "21106",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21106_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:10_04",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 4,
+    "name_ko": "홀리데이",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/10_04.jpg",
+    "exists": true,
+    "game_id": "21105",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21105_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:10_05",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 5,
+    "name_ko": "여우비",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/10_05.jpg",
+    "exists": true,
+    "game_id": "21104",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21104_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:10_06",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 6,
+    "name_ko": "토 파토스 마토스",
+    "name_en": null,
+    "risk": "ZAYIN",
+    "is_base": true,
+    "file": "assets/ego/10_06.jpg",
+    "exists": true,
+    "game_id": "21101",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21101_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:10_07",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 7,
+    "name_ko": "검은줄기",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/10_07.jpg",
+    "exists": true,
+    "game_id": "21102",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21102_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:10_08",
+    "slot": 10,
+    "sinner_ko": "오티스",
+    "index": 8,
+    "name_ko": "공즉시색",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/10_08.jpg",
+    "exists": true,
+    "game_id": "21103",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21103_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:11_00",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 0,
+    "name_ko": "어느날 갑자기",
+    "name_en": null,
+    "risk": "ZAYIN",
+    "is_base": true,
+    "file": "assets/ego/11_00.jpg",
+    "exists": true,
+    "game_id": "21201",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21201_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:11_02",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 2,
+    "name_ko": "크리스마스 악몽",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/11_02.jpg",
+    "exists": true,
+    "game_id": "21208",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21208_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:11_03",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 3,
+    "name_ko": "엄숙한 애도",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/11_03.jpg",
+    "exists": true,
+    "game_id": "21207",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21207_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:11_04",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 4,
+    "name_ko": "지난 날",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/11_04.jpg",
+    "exists": true,
+    "game_id": "21206",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21206_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:11_05",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 5,
+    "name_ko": "가시 화원",
+    "name_en": null,
+    "risk": "WAW",
+    "is_base": false,
+    "file": "assets/ego/11_05.jpg",
+    "exists": true,
+    "game_id": "21205",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21205_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:11_06",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 6,
+    "name_ko": "AEDD",
+    "name_en": null,
+    "risk": "HE",
+    "is_base": false,
+    "file": "assets/ego/11_06.jpg",
+    "exists": true,
+    "game_id": "21204",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21204_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:11_07",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 7,
+    "name_ko": "눈속임",
+    "name_en": null,
+    "risk": "ZAYIN",
+    "is_base": false,
+    "file": "assets/ego/11_07.jpg",
+    "exists": true,
+    "game_id": "21202",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21202_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  },
+  {
+    "id": "ego:11_08",
+    "slot": 11,
+    "sinner_ko": "그레고르",
+    "index": 8,
+    "name_ko": "초롱",
+    "name_en": null,
+    "risk": "TETH",
+    "is_base": false,
+    "file": "assets/ego/11_08.jpg",
+    "exists": true,
+    "game_id": "21203",
+    "source_url": "https://lc.gesellschaft.cc/img/ego/awakening/square/21203_awaken_profile.png",
+    "original_size": [
+      256,
+      256
+    ],
+    "output_size": [
+      256,
+      256
+    ],
+    "license": "unverified; Project Moon artwork",
+    "variant": "awakening square profile"
+  }
+]
