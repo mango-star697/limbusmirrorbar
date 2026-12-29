@@ -194,6 +194,40 @@ class ScreenAnalyzer:
         r, g, b = sub[..., 0], sub[..., 1], sub[..., 2]
         return int(((r > 180) & (g > 90) & (b < 60)).sum()) >= 12
 
+    def _owned_modal(self, frame: Image.Image, rois) -> Optional["DetectionResult"]:
+        """'보유 E.G.O 기프트' 창: 머리글이 맞으면 보이는 칸 전부를 그림으로 맞춰 보유 기프트로 동기화한다.
+        일반 기프트는 위키 그림이 다 있어 그림만으로 정하고, 팩 고유 기프트는 이번 판 팩이거나 그림이 아주 확실할 때만 인정한다."""
+        from .layout import owned_modal_slots
+        from .panelicon import PanelIconMatcher as PM
+
+        head = self._recognize(frame, rois.gift_list_header, "owned_modal_header")
+        t = re.sub(r"\s+", "", head)
+        if "보유" not in t or "기프트" not in t or "획득" in t or "관측" in t:
+            return None
+        general, pack = set(), set()
+        cur = set(self.hint_pack_ids or [])
+        for slot in owned_modal_slots(frame.width, frame.height):
+            try:
+                ranked = self._icons().rank(frame.crop(tuple(slot)))
+                strong = PM.confident(ranked, PM.STRONG)
+                if not strong:
+                    fast = PM.confident(ranked, (0.50, 0.09))
+                    if fast and all(self.repo.is_general(g.id) for g in fast):
+                        strong = fast
+            except Exception:  # noqa: BLE001
+                continue
+            if not strong:
+                continue
+            g = strong[0]
+            if self.repo.is_general(g.id):
+                general.add(g.id)
+            elif (cur and cur & set(self.repo.gift_packs(g.id))) or PM.confident(ranked, PM.VERY_STRONG):
+                pack.add(g.id)
+        if not general and not pack:
+            return None
+        return DetectionResult(newly_acquired=pack, route_gifts=general, gift_source="owned", is_shop_or_rest=True,
+                               summary=f"보유 기프트 {len(general) + len(pack)}개 자동 동기화")
+
     def _read_gift_panel(self, frame: Image.Image) -> Optional["DetectionResult"]:
         """기프트 관측 화면과 시작 선택 화면: 제목/머리글로 어느 화면인지 정하고 오른쪽 3칸의 기프트 이름을 읽는다."""
         from . import giftscreens as GS
@@ -630,6 +664,9 @@ class ScreenAnalyzer:
 
         # 3) 보유 E.G.O 기프트 목록 모달
         arr = np.asarray(frame)
+        modal = self._owned_modal(frame, rois) if self._lock is None else None  # 왼쪽 위 상자 버튼으로 여는 '보유 E.G.O 기프트' 창 (칸 위치가 아래 창과 다르다)
+        if modal is not None:
+            return modal
         if self._is_owned_tab_active(arr, rois.owned_tab_box):
             lh = self._recognize(frame, rois.gift_list_header, "gift_list_header")
             if "기프트" in lh or "보유" in lh:
