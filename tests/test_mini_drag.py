@@ -142,14 +142,6 @@ def test_dex_close_and_resize_controls(tmp_path):
     v.setSource(QUrl.fromLocalFile(str(QML_DIR / "GiftDexMain.qml")))
     assert v.status() == QQuickView.Ready, [e.toString() for e in v.errors()]
     v.resize(1000, 640); v.setPosition(50, 50); v.show(); QTest.qWait(300)
-    # 오른쪽 아래 손잡이를 끌면 커진다
-    g = QPoint(v.width() - 8, v.height() - 8)
-    QTest.mousePress(v, Qt.LeftButton, Qt.NoModifier, g)
-    for i in range(1, 5):
-        QTest.mouseMove(v, g + QPoint(20 * i, 10 * i)); QTest.qWait(20)
-    QTest.mouseRelease(v, Qt.LeftButton, Qt.NoModifier, g + QPoint(80, 40))
-    QTest.qWait(50)
-    assert v.width() > 1000 and v.height() > 640
     # 오른쪽 맨 끝 × 를 누르면 닫힌다
     x = v.width() - 16 - 14
     QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(x, 29))

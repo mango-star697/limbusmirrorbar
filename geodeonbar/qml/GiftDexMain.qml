@@ -326,16 +326,9 @@ Rectangle {
         anchors { right: parent.right; bottom: parent.bottom } width: 20; height: 20; z: 10
         Canvas { anchors.fill: parent; onPaint: { var c = getContext("2d"); c.clearRect(0, 0, 20, 20); c.strokeStyle = "#806644"; c.lineWidth = 1.5
             c.beginPath(); c.moveTo(16, 7); c.lineTo(7, 16); c.moveTo(16, 11); c.lineTo(11, 16); c.stroke() } }
-        MouseArea {
+        MouseArea {  // 크기 조절은 Windows 가 직접 처리하게 맡긴다 (직접 계산해 계속 바꾸면 반투명 창에 세로줄이 남는다)
             anchors.fill: parent; cursorShape: Qt.SizeFDiagCursor
-            property point g0; property size s0
-            onPressed: (m) => { g0 = mapToGlobal(m.x, m.y); s0 = Qt.size(Window.window.width, Window.window.height) }
-            onPositionChanged: (m) => {
-                if (!pressed) return
-                var g = mapToGlobal(m.x, m.y)
-                Window.window.width = Math.max(720, Math.round(s0.width + g.x - g0.x))
-                Window.window.height = Math.max(480, Math.round(s0.height + g.y - g0.y))
-            }
+            onPressed: Window.window.startSystemResize(Qt.RightEdge | Qt.BottomEdge)
         }
     }
 }
