@@ -6,10 +6,10 @@
   "zoom": 1.65
  },
  "00_01": {
-  "crop_x": 0.45,
-  "crop_y": 0.33,
+  "crop_x": 0.4,
+  "crop_y": 0.4,
   "src": "identities_src/00_01.webp",
-  "zoom": 1.6
+  "zoom": 1.25
  },
  "00_04": {
   "crop_x": 0.74,
