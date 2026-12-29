@@ -13,6 +13,8 @@ def test_ego_lists_and_images():
         k = IN.SINNERS.index("로슈" if sn == "료슈" else sn)
         for i, n in enumerate(egodata.all_names(sn)):
             f = ROOT / "assets" / "ego" / f"{k:02d}_{i:02d}.jpg"
+            if not f.exists():
+                f = f.with_suffix(".webp")
             # 선택 표시에 가려진 첫 칸 (파우스트·료슈·뫼르소의 첫 E.G.O) 만 그림이 없다
             assert f.exists() , (sn, n)
 

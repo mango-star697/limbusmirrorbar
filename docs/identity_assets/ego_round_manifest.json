@@ -1,0 +1,1412 @@
+[
+ {
+  "file": "assets/ego/05_05.webp",
+  "sinner": "홍루",
+  "slot": 5,
+  "index": 5,
+  "name_ko": "낮은울음",
+  "name_en": "Cavernous Wailing",
+  "wiki_num": "10141",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/08_09.webp",
+  "sinner": "로쟈",
+  "slot": 8,
+  "index": 9,
+  "name_ko": "얼음다리",
+  "name_en": "Rime Shank",
+  "wiki_num": "10540",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/06_05.webp",
+  "sinner": "히스클리프",
+  "slot": 6,
+  "index": 5,
+  "name_ko": "홀리데이",
+  "name_en": "Holiday",
+  "wiki_num": "10615",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/05_07.webp",
+  "sinner": "홍루",
+  "slot": 5,
+  "index": 7,
+  "name_ko": "소다",
+  "name_en": "Soda",
+  "wiki_num": "10790",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/06_06.webp",
+  "sinner": "히스클리프",
+  "slot": 6,
+  "index": 6,
+  "name_ko": "공즉시색",
+  "name_en": "Ya Śūnyatā Tad Rūpam",
+  "wiki_num": "10966",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/07_05.webp",
+  "sinner": "이스마엘",
+  "slot": 7,
+  "index": 5,
+  "name_ko": "날갯짓",
+  "name_en": "Wingbeat",
+  "wiki_num": "10974",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/08_00.webp",
+  "sinner": "로쟈",
+  "slot": 8,
+  "index": 0,
+  "name_ko": "던져지는 것",
+  "name_en": "What is Cast",
+  "wiki_num": "10985",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/09_05.webp",
+  "sinner": "싱클레어",
+  "slot": 9,
+  "index": 5,
+  "name_ko": "낮은울음",
+  "name_en": "Cavernous Wailing",
+  "wiki_num": "10987",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/11_00.webp",
+  "sinner": "그레고르",
+  "slot": 11,
+  "index": 0,
+  "name_ko": "어느날 갑자기",
+  "name_en": "Suddenly, One Day",
+  "wiki_num": "11127",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/05_08.webp",
+  "sinner": "홍루",
+  "slot": 5,
+  "index": 8,
+  "name_ko": "차원찢개",
+  "name_en": "Dimension Shredder",
+  "wiki_num": "11161",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/06_08.webp",
+  "sinner": "히스클리프",
+  "slot": 6,
+  "index": 8,
+  "name_ko": "전봇대",
+  "name_en": "Telepole",
+  "wiki_num": "11480",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/04_06.webp",
+  "sinner": "뫼르소",
+  "slot": 4,
+  "index": 6,
+  "name_ko": "후회",
+  "name_en": "Regret",
+  "wiki_num": "11515",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/09_01.webp",
+  "sinner": "싱클레어",
+  "slot": 9,
+  "index": 1,
+  "name_ko": "평생 스튜",
+  "name_en": "Lifetime Stew",
+  "wiki_num": "11732",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/09_08.webp",
+  "sinner": "싱클레어",
+  "slot": 9,
+  "index": 8,
+  "name_ko": "다가올날",
+  "name_en": "Impending Day",
+  "wiki_num": "11789",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/03_08.webp",
+  "sinner": "료슈",
+  "slot": 3,
+  "index": 8,
+  "name_ko": "적안(開)",
+  "name_en": "Red Eyes (Open)",
+  "wiki_num": "12026",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/03_05.webp",
+  "sinner": "료슈",
+  "slot": 3,
+  "index": 5,
+  "name_ko": "경멸, 경외",
+  "name_en": "Contempt, Awe",
+  "wiki_num": "12694",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/06_03.webp",
+  "sinner": "히스클리프",
+  "slot": 6,
+  "index": 3,
+  "name_ko": "흉탄",
+  "name_en": "Fell Bullet",
+  "wiki_num": "13498",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/10_02.webp",
+  "sinner": "오티스",
+  "slot": 10,
+  "index": 2,
+  "name_ko": "차원찢개",
+  "name_en": "Dimension Shredder",
+  "wiki_num": "13881",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/08_07.webp",
+  "sinner": "로쟈",
+  "slot": 8,
+  "index": 7,
+  "name_ko": "집행",
+  "name_en": "Pursuance",
+  "wiki_num": "1425",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/11_03.webp",
+  "sinner": "그레고르",
+  "slot": 11,
+  "index": 3,
+  "name_ko": "엄숙한 애도",
+  "name_en": "Solemn Lament",
+  "wiki_num": "15089",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/10_06.webp",
+  "sinner": "오티스",
+  "slot": 10,
+  "index": 6,
+  "name_ko": "토 파토스 마토스",
+  "name_en": "To Páthos Máthos",
+  "wiki_num": "1543",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/07_04.webp",
+  "sinner": "이스마엘",
+  "slot": 7,
+  "index": 4,
+  "name_ko": "지난 날",
+  "name_en": "Bygone Days",
+  "wiki_num": "15454",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/05_04.webp",
+  "sinner": "홍루",
+  "slot": 5,
+  "index": 4,
+  "name_ko": "올가미",
+  "name_en": "Lasso",
+  "wiki_num": "16383",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/08_05.webp",
+  "sinner": "로쟈",
+  "slot": 8,
+  "index": 5,
+  "name_ko": "저주못",
+  "name_en": "Hex Nail",
+  "wiki_num": "17082",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/09_04.webp",
+  "sinner": "싱클레어",
+  "slot": 9,
+  "index": 4,
+  "name_ko": "저주못",
+  "name_en": "Hex Nail",
+  "wiki_num": "17083",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/02_06.webp",
+  "sinner": "돈키호테",
+  "slot": 2,
+  "index": 6,
+  "name_ko": "갈망-미르칼라",
+  "name_en": "Yearning-Mircalla",
+  "wiki_num": "17084",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/04_04.webp",
+  "sinner": "뫼르소",
+  "slot": 4,
+  "index": 4,
+  "name_ko": "갈망-미르칼라",
+  "name_en": "Yearning-Mircalla",
+  "wiki_num": "17085",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/10_08.webp",
+  "sinner": "오티스",
+  "slot": 10,
+  "index": 8,
+  "name_ko": "공즉시색",
+  "name_en": "Ya Śūnyatā Tad Rūpam",
+  "wiki_num": "1801",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/06_02.webp",
+  "sinner": "히스클리프",
+  "slot": 6,
+  "index": 2,
+  "name_ko": "쏠린 관성",
+  "name_en": "Asymmetrical Inertia",
+  "wiki_num": "18344",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/11_02.webp",
+  "sinner": "그레고르",
+  "slot": 11,
+  "index": 2,
+  "name_ko": "크리스마스 악몽",
+  "name_en": "Christmas Nightmare",
+  "wiki_num": "18892",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/07_03.webp",
+  "sinner": "이스마엘",
+  "slot": 7,
+  "index": 3,
+  "name_ko": "크리스마스 악몽",
+  "name_en": "Christmas Nightmare",
+  "wiki_num": "18896",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/10_01.webp",
+  "sinner": "오티스",
+  "slot": 10,
+  "index": 1,
+  "name_ko": "마탄",
+  "name_en": "Magic Bullet",
+  "wiki_num": "19196",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/03_04.webp",
+  "sinner": "료슈",
+  "slot": 3,
+  "index": 4,
+  "name_ko": "흉통",
+  "name_en": "Thoracalgia",
+  "wiki_num": "19583",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/09_06.webp",
+  "sinner": "싱클레어",
+  "slot": 9,
+  "index": 6,
+  "name_ko": "9장 2절",
+  "name_en": "9-2",
+  "wiki_num": "2116",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/08_04.webp",
+  "sinner": "로쟈",
+  "slot": 8,
+  "index": 4,
+  "name_ko": "지정 재판",
+  "name_en": "Indicant's Trial",
+  "wiki_num": "22410",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/02_05.webp",
+  "sinner": "돈키호테",
+  "slot": 2,
+  "index": 5,
+  "name_ko": "홍적",
+  "name_en": "Red Sheet",
+  "wiki_num": "23344",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/07_02.webp",
+  "sinner": "이스마엘",
+  "slot": 7,
+  "index": 2,
+  "name_ko": "즉저살 [蝍蛆殺]",
+  "name_en": "Hundred-Footed Death Maggot 蝍蛆殺",
+  "wiki_num": "23428",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/09_03.webp",
+  "sinner": "싱클레어",
+  "slot": 9,
+  "index": 3,
+  "name_ko": "오혈읍루 [汚血泣淚]",
+  "name_en": "Tears of the Tarnished Blood 汚血泣淚",
+  "wiki_num": "24031",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/05_03.webp",
+  "sinner": "홍루",
+  "slot": 5,
+  "index": 3,
+  "name_ko": "오혈읍루 [汚血泣淚]",
+  "name_en": "Tears of the Tarnished Blood 汚血泣淚",
+  "wiki_num": "24032",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/02_04.webp",
+  "sinner": "돈키호테",
+  "slot": 2,
+  "index": 4,
+  "name_ko": "사랑과 증오의 이름으로",
+  "name_en": "In the Name of Love and Hate",
+  "wiki_num": "25063",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/04_05.webp",
+  "sinner": "뫼르소",
+  "slot": 4,
+  "index": 5,
+  "name_ko": "전기울음",
+  "name_en": "Electric Screaming",
+  "wiki_num": "2523",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/04_03.webp",
+  "sinner": "뫼르소",
+  "slot": 4,
+  "index": 3,
+  "name_ko": "분쇄될 과거",
+  "name_en": "Crushbound Past",
+  "wiki_num": "25468",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/08_01.webp",
+  "sinner": "로쟈",
+  "slot": 8,
+  "index": 1,
+  "name_ko": "4번째 성냥불",
+  "name_en": "4th Match Flame",
+  "wiki_num": "2720",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/04_00.webp",
+  "sinner": "뫼르소",
+  "slot": 4,
+  "index": 0,
+  "name_ko": "타인의 사슬",
+  "name_en": "Chains of Others",
+  "wiki_num": "2975",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/10_00.webp",
+  "sinner": "오티스",
+  "slot": 10,
+  "index": 0,
+  "name_ko": "난 가위를 낼게, 너는?",
+  "name_en": "I'll Go fer Scissors. How 'Bout You?",
+  "wiki_num": "30929",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/06_01.webp",
+  "sinner": "히스클리프",
+  "slot": 6,
+  "index": 1,
+  "name_ko": "입주 신고",
+  "name_en": "Move-in Reg.",
+  "wiki_num": "30930",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/03_03.webp",
+  "sinner": "료슈",
+  "slot": 3,
+  "index": 3,
+  "name_ko": "삼천대세계 [三千大世界]",
+  "name_en": "Great Trichiliocosm 三千大世界",
+  "wiki_num": "31427",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/11_07.webp",
+  "sinner": "그레고르",
+  "slot": 11,
+  "index": 7,
+  "name_ko": "눈속임",
+  "name_en": "Legerdemain",
+  "wiki_num": "3174",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/09_02.webp",
+  "sinner": "싱클레어",
+  "slot": 9,
+  "index": 2,
+  "name_ko": "하모니",
+  "name_en": "Harmony",
+  "wiki_num": "33379",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/07_06.webp",
+  "sinner": "이스마엘",
+  "slot": 7,
+  "index": 6,
+  "name_ko": "맹목",
+  "name_en": "Blind Obsession",
+  "wiki_num": "3347",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/03_07.webp",
+  "sinner": "료슈",
+  "slot": 3,
+  "index": 7,
+  "name_ko": "적안",
+  "name_en": "Red Eyes",
+  "wiki_num": "3410",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/08_03.webp",
+  "sinner": "로쟈",
+  "slot": 8,
+  "index": 3,
+  "name_ko": "노을 속으로",
+  "name_en": "Into the Sunset",
+  "wiki_num": "35298",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/04_02.webp",
+  "sinner": "뫼르소",
+  "slot": 4,
+  "index": 2,
+  "name_ko": "착영휘도[着影揮刀]",
+  "name_en": "Shadow-vested Bladesinger 着影揮刀",
+  "wiki_num": "36542",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/11_06.webp",
+  "sinner": "그레고르",
+  "slot": 11,
+  "index": 6,
+  "name_ko": "AEDD",
+  "name_en": "AEDD",
+  "wiki_num": "3707",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/02_00.webp",
+  "sinner": "돈키호테",
+  "slot": 2,
+  "index": 0,
+  "name_ko": "라 샹그레 데 산쵸",
+  "name_en": "La Sangre de Sancho",
+  "wiki_num": "3763",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/02_03.webp",
+  "sinner": "돈키호테",
+  "slot": 2,
+  "index": 3,
+  "name_ko": "난 가위를 낼게, 너는?",
+  "name_en": "I'll Go fer Scissors. How 'Bout You?",
+  "wiki_num": "38320",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/03_06.webp",
+  "sinner": "료슈",
+  "slot": 3,
+  "index": 6,
+  "name_ko": "맹목",
+  "name_en": "Blind Obsession",
+  "wiki_num": "386",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/02_08.webp",
+  "sinner": "돈키호테",
+  "slot": 2,
+  "index": 8,
+  "name_ko": "소망석",
+  "name_en": "Wishing Cairn",
+  "wiki_num": "3922",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/11_01.webp",
+  "sinner": "그레고르",
+  "slot": 11,
+  "index": 1,
+  "name_ko": "입주 신고",
+  "name_en": "Move-in Reg.",
+  "wiki_num": "39748",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/04_08.webp",
+  "sinner": "뫼르소",
+  "slot": 4,
+  "index": 8,
+  "name_ko": "집행",
+  "name_en": "Pursuance",
+  "wiki_num": "4040",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/10_07.webp",
+  "sinner": "오티스",
+  "slot": 10,
+  "index": 7,
+  "name_ko": "검은줄기",
+  "name_en": "Ebony Stem",
+  "wiki_num": "4063",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/05_02.webp",
+  "sinner": "홍루",
+  "slot": 5,
+  "index": 2,
+  "name_ko": "거절선포",
+  "name_en": "Repudiation",
+  "wiki_num": "41490",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/08_02.webp",
+  "sinner": "로쟈",
+  "slot": 8,
+  "index": 2,
+  "name_ko": "거울촉각",
+  "name_en": "Mirror-touch",
+  "wiki_num": "41512",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/07_08.webp",
+  "sinner": "이스마엘",
+  "slot": 7,
+  "index": 8,
+  "name_ko": "분홍욕망",
+  "name_en": "Roseate Desire",
+  "wiki_num": "4166",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/04_01.webp",
+  "sinner": "뫼르소",
+  "slot": 4,
+  "index": 1,
+  "name_ko": "구멍",
+  "name_en": "Hollow",
+  "wiki_num": "42436",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/05_01.webp",
+  "sinner": "홍루",
+  "slot": 5,
+  "index": 1,
+  "name_ko": "눈물로 벼려낸 검",
+  "name_en": "The Sword Sharpened with Tears",
+  "wiki_num": "43956",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/07_01.webp",
+  "sinner": "이스마엘",
+  "slot": 7,
+  "index": 1,
+  "name_ko": "오혈읍루 [汚血泣淚]",
+  "name_en": "Tears of the Tarnished Blood 汚血泣淚",
+  "wiki_num": "45074",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/02_02.webp",
+  "sinner": "돈키호테",
+  "slot": 2,
+  "index": 2,
+  "name_ko": "특별 편성 : 크리스마스의 노동",
+  "name_en": "TV Special Christmas Shift",
+  "wiki_num": "45435",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/11_04.webp",
+  "sinner": "그레고르",
+  "slot": 11,
+  "index": 4,
+  "name_ko": "지난 날",
+  "name_en": "Bygone Days",
+  "wiki_num": "4822",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/10_03.webp",
+  "sinner": "오티스",
+  "slot": 10,
+  "index": 3,
+  "name_ko": "구속",
+  "name_en": "Binds",
+  "wiki_num": "4828",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/06_00.webp",
+  "sinner": "히스클리프",
+  "slot": 6,
+  "index": 0,
+  "name_ko": "시체자루",
+  "name_en": "Bodysack",
+  "wiki_num": "4881",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/11_05.webp",
+  "sinner": "그레고르",
+  "slot": 11,
+  "index": 5,
+  "name_ko": "가시 화원",
+  "name_en": "Garden of Thorns",
+  "wiki_num": "4957",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/09_07.webp",
+  "sinner": "싱클레어",
+  "slot": 9,
+  "index": 7,
+  "name_ko": "초롱",
+  "name_en": "Lantern",
+  "wiki_num": "4971",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/07_07.webp",
+  "sinner": "이스마엘",
+  "slot": 7,
+  "index": 7,
+  "name_ko": "카포테",
+  "name_en": "Capote",
+  "wiki_num": "5467",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/05_09.webp",
+  "sinner": "홍루",
+  "slot": 5,
+  "index": 9,
+  "name_ko": "분홍욕망",
+  "name_en": "Roseate Desire",
+  "wiki_num": "5485",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/11_08.webp",
+  "sinner": "그레고르",
+  "slot": 11,
+  "index": 8,
+  "name_ko": "초롱",
+  "name_en": "Lantern",
+  "wiki_num": "6216",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/03_01.webp",
+  "sinner": "료슈",
+  "slot": 3,
+  "index": 1,
+  "name_ko": "소다",
+  "name_en": "Soda",
+  "wiki_num": "6463",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/07_00.webp",
+  "sinner": "이스마엘",
+  "slot": 7,
+  "index": 0,
+  "name_ko": "작살박이",
+  "name_en": "Snagharpoon",
+  "wiki_num": "6524",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/05_00.webp",
+  "sinner": "홍루",
+  "slot": 5,
+  "index": 0,
+  "name_ko": "허환경",
+  "name_en": "Land of Illusion",
+  "wiki_num": "7151",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/04_09.webp",
+  "sinner": "뫼르소",
+  "slot": 4,
+  "index": 9,
+  "name_ko": "나사빠진 일격",
+  "name_en": "Screwloose Wallop",
+  "wiki_num": "7245",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/02_01.webp",
+  "sinner": "돈키호테",
+  "slot": 2,
+  "index": 1,
+  "name_ko": "평생 스튜",
+  "name_en": "Lifetime Stew",
+  "wiki_num": "7324",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/02_07.webp",
+  "sinner": "돈키호테",
+  "slot": 2,
+  "index": 7,
+  "name_ko": "전기울음",
+  "name_en": "Electric Screaming",
+  "wiki_num": "7454",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/02_10.webp",
+  "sinner": "돈키호테",
+  "slot": 2,
+  "index": 10,
+  "name_ko": "물주머니",
+  "name_en": "Fluid Sac",
+  "wiki_num": "8110",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/09_00.webp",
+  "sinner": "싱클레어",
+  "slot": 9,
+  "index": 0,
+  "name_ko": "지식나무의 가지",
+  "name_en": "Branch of Knowledge",
+  "wiki_num": "8221",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/06_07.webp",
+  "sinner": "히스클리프",
+  "slot": 6,
+  "index": 7,
+  "name_ko": "AEDD",
+  "name_en": "AEDD",
+  "wiki_num": "8308",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/04_07.webp",
+  "sinner": "뫼르소",
+  "slot": 4,
+  "index": 7,
+  "name_ko": "카포테",
+  "name_en": "Capote",
+  "wiki_num": "8486",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/02_09.webp",
+  "sinner": "돈키호테",
+  "slot": 2,
+  "index": 9,
+  "name_ko": "전봇대",
+  "name_en": "Telepole",
+  "wiki_num": "883",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/03_00.webp",
+  "sinner": "료슈",
+  "slot": 3,
+  "index": 0,
+  "name_ko": "삼라염상",
+  "name_en": "Forest for the Flames",
+  "wiki_num": "90",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/08_06.webp",
+  "sinner": "로쟈",
+  "slot": 8,
+  "index": 6,
+  "name_ko": "핏빛욕망",
+  "name_en": "Sanguine Desire",
+  "wiki_num": "9275",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/10_05.webp",
+  "sinner": "오티스",
+  "slot": 10,
+  "index": 5,
+  "name_ko": "여우비",
+  "name_en": "Sunshower",
+  "wiki_num": "9342",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/03_02.webp",
+  "sinner": "료슈",
+  "slot": 3,
+  "index": 2,
+  "name_ko": "4번째 성냥불",
+  "name_en": "4th Match Flame",
+  "wiki_num": "9425",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/06_04.webp",
+  "sinner": "히스클리프",
+  "slot": 6,
+  "index": 4,
+  "name_ko": "구속",
+  "name_en": "Binds",
+  "wiki_num": "9470",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/07_09.webp",
+  "sinner": "이스마엘",
+  "slot": 7,
+  "index": 9,
+  "name_ko": "홍염살",
+  "name_en": "Ardor Blossom Star",
+  "wiki_num": "9601",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ },
+ {
+  "file": "assets/ego/10_04.webp",
+  "sinner": "오티스",
+  "slot": 10,
+  "index": 4,
+  "name_ko": "홀리데이",
+  "name_en": "Holiday",
+  "wiki_num": "9828",
+  "output_size": [
+   512,
+   512
+  ],
+  "source": "ego_candidates.zip (limbuscompany.wiki.gg 파일 이름 기준, 원형 각성 일러스트)",
+  "license": "unverified; Project Moon artwork"
+ }
+]

@@ -1,5 +1,5 @@
 """수감자별 E.G.O (정가로 얻을 수 있는 것만; 콜라보라 더는 못 얻는 명령 : 용해, 영작오, 파도의 만가, 눈부시지 않은 영광은 뺐다). 화면 순서.
-각 항목은 (이름, 위험 등급). 그림은 assets/ego/NN_KK.jpg (KK=이 목록 안의 위치), 만드는 도구는 tools/make_ego.py.
+각 항목은 (이름, 위험 등급). 그림은 assets/ego/NN_KK.webp (예전 jpg 도 읽는다) (KK=이 목록 안의 위치), 만드는 도구는 tools/make_ego.py.
 싱클레어 이후(싱클레어·오티스·그레고르)의 등급은 보유 화면 캡처에서 읽었다."""
 from __future__ import annotations
 
