@@ -47,7 +47,8 @@ w.apply_boxes(V.read_selection_box(inv, lambda i: ""))
 assert w.boxes.get() == "3594" and w.box_msg.get() == BOX_MISS
 
 # 계산
-w.target.set("3성 인격"); w.owned.set("300"); w.boxes.set("50"); w.refresh()
+w.targets[:] = [{"sinner": "이상", "kind": "3성 인격", "persona": ""}]
+w._build_targets(); w.owned_vars["이상"].set("300"); w.boxes.set("50"); w.refresh()
 assert w.head.get() == "보유 상자 개봉 시 달성 예상", w.head.get()
 w.boxes.set("100"); w.refresh()
 assert w.head.get() == "보유 상자로 확정 가능"
@@ -57,6 +58,24 @@ w.remain.set("2"); w.refresh()
 assert "3회일 때만" in w.detail.get()
 w.mode.set("노멀"); w.paid.set(""); w.refresh()
 assert "유료 여부" in w.detail.get()
+# 여러 개 정가: 같은 수감자는 필요량을 합치고, 파편은 수감자마다 따로
+from geodeonbar import identityids
+w.add_target()
+assert len(w.targets) == 2 and list(w.owned_vars) == ["이상"]
+w._set(1, "sinner", "파우스트", persona="")
+assert list(w.owned_vars) == ["이상", "파우스트"]
+pf = w.personas_of("파우스트")
+assert pf and "LCB 수감자" not in pf and pf == [n for n in identityids.TABLE[2].values() if n != "LCB 수감자"]
+w._set(1, "persona", pf[0], rebuild=False)
+w.owned_vars["이상"].set("400"); w.owned_vars["파우스트"].set("100"); w.boxes.set("0")
+w.mode.set("노멀"); w.paid.set("paid"); w.level.set("484"); w.xp.set("9"); w.refresh()
+assert "부족한 파편 300개" in w.detail.get() and "파우스트" in w.need_txt.get() and pf[0] in w.need_txt.get(), (w.detail.get(), w.need_txt.get())
+w._set(1, "kind", "E.G.O")
+assert w.targets[1]["persona"] == ""
+w.remove_target(1); assert len(w.targets) == 1 and list(w.owned_vars) == ["이상"]
 w.close()
+w2 = JeonggaWindow(root, pathlib.Path(d) / "j.json", 1.0)  # 저장된 대상 목록이 되살아난다
+assert w2.targets == [{"sinner": "이상", "kind": "3성 인격", "persona": ""}] and w2.owned_by["이상"] == "400"
+w2.close()
 root.destroy()
 print("OK")

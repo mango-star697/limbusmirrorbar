@@ -94,8 +94,20 @@ class Plan:
     runs_confirmed: Optional[int] = None
 
 
+def multi_shortfall(targets, owned_by_sinner) -> dict:
+    """여러 개를 정가할 때 수감자별 계산. targets = [(수감자, 교환 대상)], 파편은 수감자마다 따로 쌓이므로 같은 수감자의 필요량은 합친다.
+    반환: {수감자: (필요 합계, 보유, 부족)} (등장 순서 유지)"""
+    need: dict = {}
+    for sinner, kind in targets:
+        need[sinner] = need.get(sinner, 0) + REQUIRED[kind]
+    return {s: (n, max(0, int(owned_by_sinner.get(s, 0))), max(0, n - max(0, int(owned_by_sinner.get(s, 0))))) for s, n in need.items()}
+
+
 def plan(target: str, owned: int, boxes: int, level: int, xp: int, paid: bool, mode: str, remaining: int) -> Plan:
-    d = shortfall(target, owned)
+    return plan_shortfall(shortfall(target, owned), boxes, level, xp, paid, mode, remaining)
+
+
+def plan_shortfall(d: int, boxes: int, level: int, xp: int, paid: bool, mode: str, remaining: int) -> Plan:
     boxes = max(0, int(boxes))
     if d == 0:
         return Plan("now", 0, "지금 정가 가능", ["필요한 파편을 이미 모았습니다."])

@@ -7,6 +7,7 @@ from pathlib import Path
 from tkinter import ttk
 from typing import Callable, Optional
 
+from . import identityids
 from . import jeongga as J
 from . import screenfit
 from .theme import BG, FONT, GOLD, MUTED, PANEL, PANEL2, TEXT, LimButton, apply_titlebar
@@ -41,15 +42,23 @@ class JeonggaWindow:
         win.title("정가 계산기")
         apply_titlebar(win)
         win.configure(bg=BG)
-        w, h = screenfit.clamp_size(win, round(520 * s), round(640 * s))
+        w, h = screenfit.clamp_size(win, round(640 * s), round(860 * s))
         win.geometry(f"{w}x{h}")
         win.protocol("WM_DELETE_WINDOW", self.close)
         win.columnconfigure(0, weight=1)
 
         st = self._load()
-        self.sinner = tk.StringVar(value=st.get("sinner", SINNERS[0]))
-        self.target = tk.StringVar(value=st.get("target", J.TARGETS[0]))
-        self.owned = tk.StringVar(value=str(st.get("owned", 0)))
+        # 여러 개를 한꺼번에 정가할 수 있다: [{"sinner","kind","persona"}]
+        raw = st.get("targets")
+        if not isinstance(raw, list) or not raw:
+            raw = [{"sinner": st.get("sinner", SINNERS[0]), "kind": st.get("target", J.TARGETS[0]), "persona": ""}]
+        self.targets = [{"sinner": t.get("sinner") if t.get("sinner") in SINNERS else SINNERS[0],
+                         "kind": t.get("kind") if t.get("kind") in J.TARGETS else J.TARGETS[0],
+                         "persona": str(t.get("persona", ""))} for t in raw if isinstance(t, dict)][:12] or [
+            {"sinner": SINNERS[0], "kind": J.TARGETS[0], "persona": ""}]
+        saved = st.get("owned")
+        self.owned_by = {k: str(v) for k, v in saved.items()} if isinstance(saved, dict) else {}
+        self.owned_vars: dict = {}
         self.boxes = tk.StringVar(value=str(st.get("boxes", 0)))
         self.level = tk.StringVar(value=str(st.get("level", "")))
         self.xp = tk.StringVar(value=str(st.get("xp", "")))
@@ -67,13 +76,14 @@ class JeonggaWindow:
         self.pass_fix_btn: Optional[tk.Widget] = None
 
         self._section("무엇을 정가할까요")
-        r = self._line()
-        ttk.Combobox(r, textvariable=self.sinner, values=SINNERS, state="readonly", width=10, font=self.f).pack(side="left")
-        Segmented(r, [(t, t) for t in J.TARGETS], self.target, self.refresh).pack(side="left", padx=8)
+        self.tbox = tk.Frame(win, bg=BG)
+        self.tbox.grid(row=self._next(), column=0, sticky="ew", padx=16)
+        LimButton(win, "+ 정가할 인격 더 추가", self.add_target).grid(row=self._next(), column=0, sticky="w", padx=16, pady=(4, 0))
         self._label_var(self.need_txt)
 
         self._section("가진 것")
-        self._entry("자아 파편", self.owned)
+        self.obox = tk.Frame(win, bg=BG)
+        self.obox.grid(row=self._next(), column=0, sticky="ew", padx=16)
         r = self._entry("보유 선택 상자", self.boxes)
         LimButton(r, "화면에서 읽기", self._read_boxes).pack(side="left", padx=8)
         self._label_var(self.box_msg, muted=True)
@@ -104,12 +114,78 @@ class JeonggaWindow:
 
         self._section("결과")
         tk.Label(win, textvariable=self.head, bg=BG, fg=GOLD, font=(FONT, fs + 3, "bold"), anchor="w", justify="left",
-                 wraplength=round(470 * s)).grid(row=self._next(), column=0, sticky="ew", padx=16)
+                 wraplength=round(590 * s)).grid(row=self._next(), column=0, sticky="ew", padx=16)
         tk.Label(win, textvariable=self.detail, bg=BG, fg=TEXT, font=self.f, anchor="w", justify="left",
-                 wraplength=round(470 * s)).grid(row=self._next(), column=0, sticky="ew", padx=16, pady=(2, 10))
-        for v in (self.owned, self.boxes, self.level, self.xp):
+                 wraplength=round(590 * s)).grid(row=self._next(), column=0, sticky="ew", padx=16, pady=(2, 10))
+        self._build_targets()
+        for v in (self.boxes, self.level, self.xp):
             v.trace_add("write", lambda *_: self.refresh())
         self.refresh()
+
+    # ---- 정가할 대상 목록 ----
+    @staticmethod
+    def personas_of(sinner: str) -> list:
+        """그 수감자의 인격 이름 (인격 번호표). 기본 인격(LCB 수감자)은 정가 대상이 아니라 뺀다."""
+        try:
+            no = SINNERS.index(sinner) + 1
+        except ValueError:
+            return []
+        return [n for n in identityids.TABLE.get(no, {}).values() if n != "LCB 수감자"]
+
+    def add_target(self) -> None:
+        if len(self.targets) < 12:
+            self.targets.append({"sinner": self.targets[-1]["sinner"], "kind": self.targets[-1]["kind"], "persona": ""})
+            self._build_targets()
+            self.refresh()
+
+    def remove_target(self, i: int) -> None:
+        if len(self.targets) > 1:
+            del self.targets[i]
+            self._build_targets()
+            self.refresh()
+
+    def _build_targets(self) -> None:
+        for w in self.tbox.winfo_children():
+            w.destroy()
+        for i, t in enumerate(self.targets):
+            fr = tk.Frame(self.tbox, bg=BG)
+            fr.pack(fill="x", pady=2)
+            sv, kv, pv = tk.StringVar(value=t["sinner"]), tk.StringVar(value=t["kind"]), tk.StringVar(value=t["persona"])
+            cb = ttk.Combobox(fr, textvariable=sv, values=SINNERS, state="readonly", width=9, font=self.f)
+            cb.pack(side="left")
+            Segmented(fr, [(k, k) for k in J.TARGETS], kv, lambda i=i, kv=kv: self._set(i, "kind", kv.get())).pack(side="left", padx=6)
+            if t["kind"] != "E.G.O":
+                pc = ttk.Combobox(fr, textvariable=pv, values=[""] + self.personas_of(t["sinner"]), state="readonly", width=18, font=self.f)
+                pc.pack(side="left", padx=(0, 6))
+                pc.bind("<<ComboboxSelected>>", lambda _e, i=i, pv=pv: self._set(i, "persona", pv.get(), rebuild=False))
+            cb.bind("<<ComboboxSelected>>", lambda _e, i=i, sv=sv: self._set(i, "sinner", sv.get(), persona=""))
+            if len(self.targets) > 1:
+                LimButton(fr, "빼기", lambda i=i: self.remove_target(i)).pack(side="left")
+        self._build_owned()
+
+    def _set(self, i: int, key: str, val: str, rebuild: bool = True, persona=None) -> None:
+        self.targets[i][key] = val
+        if persona is not None:
+            self.targets[i]["persona"] = persona
+        if key == "kind" and val == "E.G.O":
+            self.targets[i]["persona"] = ""
+        if rebuild:
+            self._build_targets()
+        self.refresh()
+
+    def _build_owned(self) -> None:
+        """대상에 나온 수감자마다 자아 파편 칸 하나 (같은 수감자는 한 칸)."""
+        for w in self.obox.winfo_children():
+            w.destroy()
+        self.owned_vars = {}
+        for sinner in dict.fromkeys(t["sinner"] for t in self.targets):
+            v = tk.StringVar(value=self.owned_by.get(sinner, "0"))
+            v.trace_add("write", lambda *_a, sn=sinner, v=v: (self.owned_by.__setitem__(sn, v.get()), self.refresh()))
+            self.owned_vars[sinner] = v
+            r = tk.Frame(self.obox, bg=BG)
+            r.pack(fill="x", pady=2)
+            self._small(r, f"{sinner} 자아 파편")
+            self._ent(r, v, 8)
 
     # ---- 만들기 도우미 ----
     def _next(self) -> int:
@@ -142,7 +218,7 @@ class JeonggaWindow:
 
     def _label_var(self, var, muted: bool = False) -> None:
         tk.Label(self.win, textvariable=var, bg=BG, fg=MUTED if muted else TEXT, font=self.f, anchor="w", justify="left",
-                 wraplength=480).grid(row=self._next(), column=0, sticky="ew", padx=16)
+                 wraplength=590).grid(row=self._next(), column=0, sticky="ew", padx=16)
 
     # ---- 저장 ----
     def _load(self) -> dict:
@@ -153,8 +229,8 @@ class JeonggaWindow:
             return {}
 
     def _save(self) -> None:
-        data = {k: v.get() for k, v in (("sinner", self.sinner), ("target", self.target), ("owned", self.owned), ("boxes", self.boxes),
-                                         ("level", self.level), ("xp", self.xp), ("paid", self.paid), ("remain", self.remain), ("mode", self.mode))}
+        data = {"targets": self.targets, "owned": self.owned_by}
+        data.update({k: v.get() for k, v in (("boxes", self.boxes), ("level", self.level), ("xp", self.xp), ("paid", self.paid), ("remain", self.remain), ("mode", self.mode))})
         try:
             tmp = self.path.with_suffix(".tmp")
             tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
@@ -164,28 +240,31 @@ class JeonggaWindow:
 
     # ---- 계산 ----
     def refresh(self) -> None:
-        tgt = self.target.get()
-        self.need_txt.set(f"{self.sinner.get()} {tgt} 정가에는 자아 파편 {J.required_fragments(tgt)}개가 필요합니다.")
+        owned = {k: _int(v) for k, v in self.owned_by.items()}
+        rows = J.multi_shortfall([(t["sinner"], t["kind"]) for t in self.targets], owned)
+        lines = []
+        for sn, (need, have, short) in rows.items():
+            names = [(t["persona"] or t["kind"]) if t["kind"] != "E.G.O" else "E.G.O" for t in self.targets if t["sinner"] == sn]
+            lines.append(f"{sn} ({' / '.join(names)})  필요 {need}, 보유 {have}, 부족 {short}")
+        self.need_txt.set("\n".join(lines))
         self._save()
+        d = sum(short for _n, _h, short in rows.values())
         lv, xp = self.level.get().strip(), self.xp.get().strip()
         missing = [n for n, ok in (("패스 레벨", lv.isdigit()), ("경험치", xp.isdigit()), ("유료 여부", bool(self.paid.get()))) if not ok]
-        d = J.shortfall(tgt, _int(self.owned.get()))
         boxes = _int(self.boxes.get())
         if d == 0 or boxes >= d or boxes * J.BOX_AVG >= d:
-            p = J.plan(tgt, _int(self.owned.get()), boxes, 0, 0, False, self.mode.get(), 0)
-            self.head.set(p.headline)
-            self.detail.set("\n".join(p.lines))
-            return
-        remain = _int(self.remain.get(), 0, 3, 3)
-        if self.mode.get() == "하드 몰아서" and not J.hard_all_at_once_ok(remain):
-            self.head.set("")
-            self.detail.set("하드 몰아서는 남은 보너스가 3회일 때만 고를 수 있습니다.")
-            return
-        if missing:
-            self.head.set("")
-            self.detail.set(f"{', '.join(missing)}를 입력하거나 불러와 주세요.")
-            return
-        p = J.plan(tgt, _int(self.owned.get()), boxes, int(lv), min(9, int(xp)), self.paid.get() == "paid", self.mode.get(), remain)
+            p = J.plan_shortfall(d, boxes, 0, 0, False, self.mode.get(), 0)
+        else:
+            remain = _int(self.remain.get(), 0, 3, 3)
+            if self.mode.get() == "하드 몰아서" and not J.hard_all_at_once_ok(remain):
+                self.head.set("")
+                self.detail.set("하드 몰아서는 남은 보너스가 3회일 때만 고를 수 있습니다.")
+                return
+            if missing:
+                self.head.set("")
+                self.detail.set(f"{', '.join(missing)}를 입력하거나 불러와 주세요.")
+                return
+            p = J.plan_shortfall(d, boxes, int(lv), min(9, int(xp)), self.paid.get() == "paid", self.mode.get(), remain)
         self.head.set(p.headline)
         self.detail.set("\n".join(p.lines))
 

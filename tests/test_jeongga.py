@@ -44,3 +44,9 @@ def test_more_runs_are_labeled_expected():
     assert p.runs_confirmed >= p.runs_expected
     assert any("평균 2개 가정" in ln for ln in p.lines)
     assert not any(" · " in ln for ln in p.lines + [p.headline])
+
+
+def test_multi_targets_share_sinner_fragments():
+    r = J.multi_shortfall([("이상", "3성 인격"), ("이상", "2성 인격"), ("파우스트", "E.G.O")], {"이상": 500, "파우스트": 0})
+    assert r == {"이상": (550, 500, 50), "파우스트": (400, 0, 400)}
+    assert J.plan_shortfall(450, 450, 1, 0, True, "노멀", 0).headline == "보유 상자로 확정 가능"
