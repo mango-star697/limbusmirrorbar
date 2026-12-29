@@ -35,6 +35,8 @@ class Pack:
     pack_name: str
     aliases: List[str] = field(default_factory=list)
     floors: List[int] = field(default_factory=list)
+    floors_normal: List[int] = field(default_factory=list)  # 노말에서 나오는 층 (없으면 floors)
+    floors_hard: List[int] = field(default_factory=list)  # 하드에서 나오는 층 (없으면 floors)
     gifts: List[Gift] = field(default_factory=list)
     pack_image: str = ""  # 예: "pack_icons/속하지 못하는.png" (팩 표지)
 
@@ -88,6 +90,8 @@ def parse_config(raw: dict) -> Tuple[int, List[Pack]]:
                 pack_name=p["pack_name"],
                 aliases=list(p.get("aliases", [])),
                 floors=list(p.get("floors", [])),
+                floors_normal=list(p.get("floors_normal", [])),
+                floors_hard=list(p.get("floors_hard", [])),
                 gifts=gifts,
                 pack_image=str(p.get("pack_image", "") or ""),
             )
@@ -239,12 +243,19 @@ class PackRepository:
         w, h = img.size
         img = img.crop((int(w * 0.05), int(h * 0.03), int(w * 0.95), int(h * 0.6)))  # 위쪽 그림만 (이름 글자와 아래 표시는 뺀다)
         a = np.asarray(img.convert("RGB").resize((36, 38), Image.Resampling.BOX), dtype=np.float32)
+        a[:9, 25:, :] = a.mean()  # 오른쪽 위 돋보기 버튼 자리는 뺀다
         a = a - a.mean()
         return (a / (float(np.linalg.norm(a)) + 1e-6)).ravel()
 
-    def match_pack_by_cover(self, card: Image.Image, floor: Optional[int] = None) -> Optional[Pack]:
-        """팩 선택 화면의 카드 그림을 팩 표지와 견줘서 아주 닮은 팩을 돌려준다 (확실하지 않으면 None).
-        층을 알면 그 층에 나오는 팩만 견준다."""
+    def match_pack_by_cover(self, card: Image.Image, floor: Optional[int] = None, difficulty: Optional[str] = None) -> Optional[Pack]:
+        """팩 선택 화면의 카드 그림(이름·돋보기·보상 아이콘 자리는 뺀 가운데 그림)을 팩 표지와 견줘서 아주 닮은 팩을 돌려준다 (확실하지 않으면 None).
+        층과 난이도를 알면 그 층·난이도에 실제로 나올 수 있는 팩끼리만 견준다 (덱에 넣은 팩으로 좁히지 않는다)."""
+        def allowed(p: Pack) -> bool:
+            if floor is None:
+                return True
+            fl = (p.floors_hard if difficulty == "hard" else p.floors_normal if difficulty == "normal" else []) or p.floors
+            return not fl or floor in fl
+
         feats = getattr(self, "_cover_feats", None)
         if feats is None:
             feats = []
@@ -259,7 +270,7 @@ class PackRepository:
             return None
         v = self._cover_feature(card.convert("RGB"))
         scored = sorted(
-            ((float(v @ f), p) for p, f in feats if floor is None or not p.floors or floor in p.floors),
+            ((float(v @ f), p) for p, f in feats if allowed(p)),
             key=lambda t: -t[0],
         )
         if not scored or scored[0][0] < self.COVER_MIN_SCORE:

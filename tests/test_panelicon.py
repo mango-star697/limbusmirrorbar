@@ -119,15 +119,14 @@ class AcquirePopupIconTest(unittest.TestCase):
         frame.paste(im, (ic.left, ic.top))
         return frame, g, rois
 
-    def test_unreadable_name_uses_icon_after_two_frames(self):
+    def test_unreadable_name_uses_icon_at_once_for_general_gift(self):
+        """일반 기프트는 그림이 확실하면(위키 그림으로 1차 검증) 이름을 못 읽어도 한 번에 확정한다."""
         frame, g, rois = self.popup("프레스티지 카드")
         an = ScreenAnalyzer(REPO, HeaderOcr())
         an.hint_pack_ids = frozenset()
-        first = an._acquire_popup(frame, rois, "기프트를 획득했습니다")
-        self.assertIsNone(first)
-        second = an._acquire_popup(frame, rois, "기프트를 획득했습니다")
-        self.assertIsNotNone(second)
-        self.assertEqual(second.route_gifts, {g.id})
+        res = an._acquire_popup(frame, rois, "기프트를 획득했습니다")
+        self.assertIsNotNone(res)
+        self.assertEqual(res.route_gifts, {g.id})
 
     def test_wrong_name_is_overridden_by_icon(self):
         frame, g, rois = self.popup("프레스티지 카드")

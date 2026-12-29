@@ -341,6 +341,10 @@ class ScreenAnalyzer:
 
             ranked = self._icons().rank(frame.crop(tuple(rois.acquire_icon)))
             strong = PM.confident(ranked, PM.STRONG)
+            if not strong:  # 일반 기프트는 위키 그림이 다 있어서 조금 낮은 기준(0.50 / 차이 0.09)도 그림으로 정한다
+                fast = PM.confident(ranked, (0.50, 0.09))
+                if fast and all(self.repo.is_general(g.id) for g in fast):
+                    strong = fast
             if strong:  # 팩 고유 기프트는 지금 진행 중인 팩의 것이거나, 그림이 아주 확실할 때만 (진행 팩을 모를 때가 많다)
                 cur = getattr(self, "hint_pack_id", None)
                 if not (self.repo.is_general(strong[0].id) or (cur and cur in self.repo.gift_packs(strong[0].id))
@@ -352,7 +356,7 @@ class ScreenAnalyzer:
             self.trace["acquire_icon_strong"] = f"{strong[0].name} {ranked[0][1]:.2f}"
             if gift is None or not any(g.id == gift.id for g in strong):
                 g0 = strong[0]
-                if not self._confirm_twice(g0.id):
+                if not self.repo.is_general(g0.id) and not self._confirm_twice(g0.id):
                     self.trace["acquire_hold"] = f"그림이 확실한 {g0.name}: 이름({raw.strip()!r})과 다르거나 못 읽어서 한 번 더 같게 나와야 확정"
                     return None
                 gift, method, kind = g0, "아이콘 그림", "icon"
@@ -474,17 +478,9 @@ class ScreenAnalyzer:
         if floor is not None and not (1 <= floor <= 15):
             floor = None
         entries = []
+        difficulty = read_difficulty(frame)
         count = self._pack_select_count(frame)
         for i, (card, name_rect) in enumerate(pack_select_slots(frame.width, frame.height, count)):
-            pack = None
-            try:  # 카드 그림을 팩 표지와 먼저 견준다 (아주 닮을 때만 믿는다). 안 되면 이름 글자로
-                pack = self.repo.match_pack_by_cover(frame.crop(tuple(card)), floor)
-            except Exception:  # noqa: BLE001
-                pack = None
-            if pack is not None:
-                self.trace[f"pack_select_name{i}_cover"] = pack.pack_name
-                entries.append((card, pack.pack_id))
-                continue
             text = self._recognize(frame, name_rect, f"pack_select_name{i}", boost=True)
             pack = self.repo.match_pack_from_ocr(text) if len(re.sub(r"\s+", "", text)) >= 2 else None
             if pack is None:  # 대비를 올린 읽기가 실패하면 원본 그대로, 그다음 가로로 늘린 그림으로 한 번씩 더 읽는다
@@ -503,13 +499,20 @@ class ScreenAnalyzer:
                         pack = self.repo.match_pack_from_ocr(text)
                     if pack is not None:
                         break
+            if pack is None:  # 이름 글자가 끝내 안 읽힌 칸만: 카드 가운데 그림을 팩 표지와 견준다 (그 층·난이도에 나올 수 있는 팩끼리, 아주 닮을 때만)
+                try:
+                    pack = self.repo.match_pack_by_cover(frame.crop(tuple(card)), floor, difficulty)
+                except Exception:  # noqa: BLE001
+                    pack = None
+                if pack is not None:
+                    self.trace[f"pack_select_name{i}_cover"] = pack.pack_name
             entries.append((card, pack.pack_id if pack else None))
         known = sum(1 for _c, pid in entries if pid)
         if known == 0:
             return None  # '선택' 글자만 있고 팩 이름이 하나도 안 읽히면 다른 화면
         return DetectionResult(
             pack_select=(floor, entries),
-            difficulty=read_difficulty(frame),
+            difficulty=difficulty,
             summary=f"{floor if floor is not None else '?'}층 테마팩 선택 ({known}개 인식)",
         )
 
