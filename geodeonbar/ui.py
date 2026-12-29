@@ -1552,7 +1552,7 @@ class App:
             elif msg.text == "observe":
                 ok = self.routes.see_start_gifts(START_KEY, ids)
             elif msg.text == "startpick":
-                ok = self.routes.see_start_gifts(PICK_KEY, ids)
+                ok = False  # 시작 선택 기프트는 시작 관측까지만 기록한다 (선택 화면에서 읽은 것은 따로 적지 않는다)
             else:
                 ok = self.routes.note_owned(ids)
             if ok:

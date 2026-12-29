@@ -298,14 +298,15 @@ class RouteLog:
         return changed
 
     def add_before_first_floor(self, ids) -> bool:
-        """아직 어느 층도 들어가지 않은 판(층 미상, 고른 팩 없음)에서 획득한 기프트 = 시작 때 고른 기프트. 시작 선택에 덧붙인다 (가호로 두 번 고를 수 있다)."""
+        """아직 어느 층도 들어가지 않은 판(층 미상, 고른 팩 없음)에서 획득한 기프트 = 가호로 더 얻은 기프트. 1층 기프트로 넣는다.
+        (시작 선택 기프트는 시작 관측까지만 기록하고, 선택 화면에서 읽은 것은 따로 적지 않는다)"""
         if self.current:
             return False
         done = self._assigned()
         new = [g for g in sorted(ids) if _GIFT_RE.fullmatch(str(g)) and g not in done]
         if not new:
             return False
-        self.gifts.setdefault(PICK_KEY, []).extend(new)
+        self.gifts.setdefault(1, []).extend(new)
         self.unknown = [g for g in self.unknown if g not in new]
         self._touch()
         return True

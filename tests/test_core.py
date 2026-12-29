@@ -250,6 +250,9 @@ class TrackerTest(unittest.TestCase):
     def test_floor_change_updates(self):
         t = RunTracker(self.repo)
         t.step(self.map_result(1, self.pack))
+        t.step(self.map_result(2, self.pack))  # 팩이 그대로인 층 변화는 오독일 수 있어 연속 3번 읽혀야 받아들인다
+        t.step(self.map_result(2, self.pack))
+        self.assertEqual(t.state.floor, 1)
         a = t.step(self.map_result(2, self.pack))
         self.assertEqual(a.kind, "show")
         self.assertEqual(t.state.floor, 2)
@@ -798,3 +801,18 @@ class FingerGiftsGeneralTest(unittest.TestCase):
             self.assertIn(n, names)
             self.assertFalse(any(g.name == n for p in repo.packs for g in p.gifts), n)
         self.assertEqual(len(repo.packs), 131)
+
+
+class FloorMisreadTest(unittest.TestCase):
+    def test_same_pack_floor_flicker_is_ignored(self):
+        """진단: 1층 '베어낼 것'을 2·6·3층으로 읽어 기프트가 3층으로 기록되던 문제. 팩이 그대로면 층 숫자 오독은 3번 연속일 때만 받아들인다."""
+        repo = PackRepository(ROOT / "LimbusOverlay")
+        a = repo.packs[0]
+        t = RunTracker(repo)
+        mk = lambda f: DetectionResult(floor=f, pack_id=a.pack_id, is_dungeon_map=True)
+        t.step(mk(1))
+        for f in (2, 6, 3, 1, 3, 3):  # 오독이 섞여 나옴
+            t.step(mk(f))
+            self.assertEqual(t.state.floor, 1)
+        t.step(mk(3))  # 3 이 연속 세 번째
+        self.assertEqual(t.state.floor, 3)

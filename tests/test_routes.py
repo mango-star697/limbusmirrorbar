@@ -18,15 +18,14 @@ class RouteTests(unittest.TestCase):
         r2 = RouteLog(r.path, confirm=1)
         self.assertEqual({f: x.id for f, x in r2.current.items()}, {1: "a", 2: "b"})
 
-    def test_gifts_before_first_floor_go_to_start_pick(self):
-        from geodeonbar.routes import PICK_KEY
+    def test_gifts_before_first_floor_go_to_floor_one(self):
         r = fresh()
         self.assertTrue(r.add_before_first_floor({"gift_00000001"}))
         self.assertTrue(r.add_before_first_floor({"gift_00000002"}))  # 가호로 두 번째 선택
         self.assertFalse(r.add_before_first_floor({"gift_00000001"}))
-        self.assertEqual(sorted(r.gifts[PICK_KEY]), ["gift_00000001", "gift_00000002"])
+        self.assertEqual(sorted(r.gifts[1]), ["gift_00000001", "gift_00000002"])  # 가호로 더 얻은 기프트 = 1층 기프트
         self.assertEqual(r.unknown, [])
-        r.observe(1, "a", "A")  # 1층 팩이 정해진 뒤에는 시작 선택으로 넣지 않는다
+        r.observe(1, "a", "A")  # 1층 팩이 정해진 뒤에는 이 경로로 넣지 않는다 (층 획득 경로가 맡는다)
         self.assertFalse(r.add_before_first_floor({"gift_00000003"}))
 
     def test_ignores_missing_floor_or_pack_and_out_of_range(self):

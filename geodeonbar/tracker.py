@@ -33,6 +33,7 @@ class RunTracker:
         self.non_map_frames = 0
         self.visible = False
         self._packs_seen: set = set()  # 이번 판에서 본 팩 (새 팩 = 다음 층이라고 짐작하는 데 쓴다)
+        self._pend: tuple = (None, 0)  # 같은 팩인데 다른 층으로 읽힌 값과 연속 횟수 (층 글자 오독 걸러내기)
         self._left_map = False  # 맵을 벗어난 적이 있나 (전투·이벤트 등). 층 짐작은 맵을 벗어났다 돌아온 뒤에만 한다
         self._dirty = False  # 맵이 아닌 프레임(획득 팝업 등)에서 바뀐 상태가 아직 화면에 반영되지 않음
 
@@ -42,6 +43,7 @@ class RunTracker:
         self.non_map_frames = 0
         self.visible = False
         self._left_map = False
+        self._pend = (None, 0)
         self._dirty = False
         return Action("hide")
 
@@ -74,6 +76,19 @@ class RunTracker:
         keep = result.is_dungeon_map or result.is_shop_or_rest
         if keep:
             self.non_map_frames = 0
+            if (result.is_dungeon_map and result.pack_id is not None and result.pack_id == self.state.pack_id
+                    and self.state.floor is not None and result.floor is not None and result.floor != self.state.floor):
+                # 팩은 한 판에서 한 층에만 나온다. 팩이 그대로인데 층 숫자만 바뀌어 읽히면 어두운 글자를 잘못 읽은 것일 수 있어
+                # (1층을 2·3·6층으로 읽음), 같은 값이 연속 3번 읽힐 때만 받아들인다.
+                pf, pn = self._pend
+                pn = pn + 1 if pf == result.floor else 1
+                self._pend = (result.floor, pn)
+                if pn < 3:
+                    result = replace(result, floor=self.state.floor)
+                else:
+                    self._pend = (None, 0)
+            elif result.is_dungeon_map:
+                self._pend = (None, 0)
             if result.is_dungeon_map and (
                 result.pack_id != self.state.pack_id
                 or (result.floor is not None and result.floor != self.state.floor)
