@@ -127,7 +127,9 @@ cat = giftcatalog.from_repo(PackRepository(Path(__file__).resolve().parent.paren
 w6 = SynthWindow(root, 1.0, rows=cat)
 w6.q.set("부"); w6.refresh(); root.update()
 assert w6.shown[0]["name"] == "부" and w6.lb.get(0).startswith("EX 부")
-assert "EX" in w6.txt.get("1.0", "end") and "합성 재료로 쓰이는 곳" in w6.txt.get("1.0", "end")
+from geodeonbar.giftcatalog import used_in
+assert "EX" in w6.txt.get("1.0", "end")
+assert ("합성 재료로 쓰이는 곳" in w6.txt.get("1.0", "end")) == bool(used_in("부", cat))  # 사용처가 없으면 섹션째 숨긴다
 w6.q.set("생강꽃 가지"); w6.refresh(); root.update()
 assert "생강꽃, 안경 그리고 전해진 편지" in w6.txt.get("1.0", "end")
 w6.q.set(""); w6.kw.set("특수팩"); w6.refresh(); root.update()

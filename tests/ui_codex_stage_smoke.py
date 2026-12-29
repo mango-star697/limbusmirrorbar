@@ -81,4 +81,11 @@ for name in ("복주머니", "데스페라도"):
     assert "조건에 맞는 인격 보기" in pick(name), name
 for name in ("혈염도", "거울 속의 꽃", "수술용 메스"):
     assert "조건에 맞는 인격 보기" not in pick(name), name
+# 4) 합성 재료로 쓰이는 곳: 사용처가 없으면 섹션째 숨기고, 있을 때만 보인다
+t = pick("버틀러식 포박술")
+assert "합성 재료로 쓰이는 곳" not in t and "없어요" not in t and t.rstrip().endswith("피해량 +7.5%"), t[-80:]
+from geodeonbar.giftcatalog import used_in
+used = next(r for r in w.rows if r.get("kind") != "합성" and used_in(r["name"], w.rows))
+t = pick(used["name"])
+assert "합성 재료로 쓰이는 곳" in t and used_in(used["name"], w.rows)[0]["name"] in t
 print("codex stages ok")

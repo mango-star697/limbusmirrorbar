@@ -1352,13 +1352,11 @@ class SynthWindow:
             self._curse_detail(r)
         if kind != "합성":  # 효과·조합식이 없는 기프트: 이 기프트가 재료로 들어가는 합성 기프트를 알려 준다
             users = used_in(r["name"], self.rows)
-            t.insert("end", "합성 재료로 쓰이는 곳\n", "head")
-            if users:
+            if users:  # 사용처가 없으면 섹션째 숨긴다 (효과 설명에서 끝난다)
+                t.insert("end", "합성 재료로 쓰이는 곳\n", "head")
                 for u in users:
                     self._put_icon(u["name"], round(26 * self.s), u["keyword"])
                     t.insert("end", f"{ROMAN.get(u['grade'], '')} {u['name']}\n")
-            else:
-                t.insert("end", "없어요\n")
             t.configure(state="disabled")
             t.yview_moveto(0)
             return
