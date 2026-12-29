@@ -104,3 +104,19 @@ def test_dex_header_drag_moves_window(tmp_path):
     QTest.qWait(50)
     assert (v.x(), v.y()) != (100, 100)
     v.close()
+
+
+def test_glass_blur_lowers_opaque_background(monkeypatch):
+    from geodeonbar import dwmglass
+    from geodeonbar.qt import giftdex_qml as D
+    from geodeonbar.repository import PackRepository
+    from pathlib import Path
+    repo = PackRepository(Path(__file__).resolve().parent.parent / "LimbusOverlay")
+    b = D.make_bridge_from_repo(repo)
+    b.view = type("V", (), {"winId": lambda self: 1})()
+    monkeypatch.setattr(dwmglass, "enable_hwnd", lambda h: True)
+    b.setAlpha(1.0)
+    b.setAcrylic(True)
+    assert b.acrylic and b.alpha == D.BLUR_MAX_ALPHA  # 100% 불투명이면 블러가 안 보이니 낮춘다
+    b.setAlpha(0.5); b.setAcrylic(True)
+    assert b.alpha == 0.5  # 이미 충분히 투명하면 건드리지 않는다

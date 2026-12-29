@@ -96,6 +96,9 @@ class ItemModel(QAbstractListModel):
         self.endResetModel()
 
 
+BLUR_MAX_ALPHA = 0.7  # 유리 블러를 켤 때 배경 불투명도가 이보다 높으면 이 값으로 낮춘다
+
+
 class DexBridge(QObject):
     changed = Signal()
     prefsChanged = Signal(str, "QVariant")  # 키, 값 (hub 가 본 프로그램에 알린다)
@@ -363,6 +366,9 @@ class DexBridge(QObject):
             hwnd = int(self.view.winId())
             ok = dwmglass.enable_hwnd(hwnd) if on else (dwmglass.disable_hwnd(hwnd) or False)
         self.acrylic = bool(on and ok)
+        if self.acrylic and self.alpha > BLUR_MAX_ALPHA:  # 배경이 거의 불투명하면 블러가 보이지 않는다 -> 보이는 정도로 내린다
+            self.alpha = BLUR_MAX_ALPHA
+            self.prefsChanged.emit("alpha", self.alpha)
         self._emit()
         self.prefsChanged.emit("acrylic", self.acrylic)
 
