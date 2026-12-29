@@ -120,3 +120,38 @@ def test_glass_blur_lowers_opaque_background(monkeypatch):
     assert b.acrylic and b.alpha == D.BLUR_MAX_ALPHA  # 100% 불투명이면 블러가 안 보이니 낮춘다
     b.setAlpha(0.5); b.setAcrylic(True)
     assert b.alpha == 0.5  # 이미 충분히 투명하면 건드리지 않는다
+
+
+def test_dex_close_and_resize_controls(tmp_path):
+    from PySide6.QtCore import QPoint, QUrl, Qt
+    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtQuick import QQuickView
+    from PySide6.QtTest import QTest
+    from geodeonbar.qt import giftdex_qml as D
+    from geodeonbar.qt.hub import QML_DIR
+    from geodeonbar.repository import PackRepository
+    from pathlib import Path
+    QGuiApplication.instance() or QGuiApplication([])
+    repo = PackRepository(Path(__file__).resolve().parent.parent / "LimbusOverlay")
+    v = QQuickView()
+    v.engine().addImportPath(str(QML_DIR.parent))
+    v.engine().addImageProvider("gift", D.GiftImages(D.icon_loader(repo)))
+    b = D.make_bridge_from_repo(repo); b.view = v
+    v.rootContext().setContextProperty("bridge", b)
+    v.setResizeMode(QQuickView.SizeRootObjectToView)
+    v.setSource(QUrl.fromLocalFile(str(QML_DIR / "GiftDexMain.qml")))
+    assert v.status() == QQuickView.Ready, [e.toString() for e in v.errors()]
+    v.resize(1000, 640); v.setPosition(50, 50); v.show(); QTest.qWait(300)
+    # 오른쪽 아래 손잡이를 끌면 커진다
+    g = QPoint(v.width() - 8, v.height() - 8)
+    QTest.mousePress(v, Qt.LeftButton, Qt.NoModifier, g)
+    for i in range(1, 5):
+        QTest.mouseMove(v, g + QPoint(20 * i, 10 * i)); QTest.qWait(20)
+    QTest.mouseRelease(v, Qt.LeftButton, Qt.NoModifier, g + QPoint(80, 40))
+    QTest.qWait(50)
+    assert v.width() > 1000 and v.height() > 640
+    # 오른쪽 맨 끝 × 를 누르면 닫힌다
+    x = v.width() - 16 - 14
+    QTest.mouseClick(v, Qt.LeftButton, Qt.NoModifier, QPoint(x, 29))
+    QTest.qWait(100)
+    assert not v.isVisible()

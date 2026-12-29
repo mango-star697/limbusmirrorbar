@@ -50,6 +50,8 @@ Rectangle {
             Btn { visible: root.d.acrylicAvail; text: "유리 블러"; checked: root.d.acrylic; onClicked: bridge.setAcrylic(!root.d.acrylic) }
             Btn { text: "기프트"; checked: root.d.mode === "gift"; onClicked: bridge.setMode("gift") }
             Btn { text: "인격 조건"; checked: root.d.mode === "persona"; onClicked: bridge.setMode("persona") }
+            Btn { text: "–"; onClicked: Window.window.showMinimized() }   // 창 틀이 없어 최소화·닫기를 직접 둔다
+            Btn { text: "×"; onClicked: Window.window.close() }
         }
         RowLayout {
             anchors { top: hd.bottom; topMargin: 8; left: parent.left; right: parent.right; bottom: parent.bottom }
@@ -288,6 +290,24 @@ Rectangle {
                     Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.text; color: Tokens.champagne; font.family: Tokens.font; font.pixelSize: 13; font.underline: refMa.containsMouse
                         MouseArea { id: refMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bridge.gotoGift(modelData.name) } }
                 }
+            }
+        }
+    }
+
+    // ---- 크기 조절 손잡이 (오른쪽 아래) ----
+    Item {
+        anchors { right: parent.right; bottom: parent.bottom } width: 20; height: 20; z: 10
+        Canvas { anchors.fill: parent; onPaint: { var c = getContext("2d"); c.clearRect(0, 0, 20, 20); c.strokeStyle = "#806644"; c.lineWidth = 1.5
+            c.beginPath(); c.moveTo(16, 7); c.lineTo(7, 16); c.moveTo(16, 11); c.lineTo(11, 16); c.stroke() } }
+        MouseArea {
+            anchors.fill: parent; cursorShape: Qt.SizeFDiagCursor
+            property point g0; property size s0
+            onPressed: (m) => { g0 = mapToGlobal(m.x, m.y); s0 = Qt.size(Window.window.width, Window.window.height) }
+            onPositionChanged: (m) => {
+                if (!pressed) return
+                var g = mapToGlobal(m.x, m.y)
+                Window.window.width = Math.max(720, Math.round(s0.width + g.x - g0.x))
+                Window.window.height = Math.max(480, Math.round(s0.height + g.y - g0.y))
             }
         }
     }
