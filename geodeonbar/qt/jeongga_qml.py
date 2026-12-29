@@ -1,0 +1,159 @@
+"""정가 계산기 (PySide6 + Qt Quick/QML 시험판). Widgets 판(jeongga_qt)과 같은 계산·저장 파일을 쓰고, 화면만 QML 로 그린다.
+    python -m geodeonbar.qt.jeongga_qml <jeongga.json> [--size 1120x608] [--shot out.png]
+셰이더가 필요한 효과(MultiEffect)는 쓰지 않고, 겹친 반투명 면·Canvas 로 그림자/게이지/발광을 만들었다 (소프트웨어 렌더에서도 같고 가볍다)."""
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+from typing import Optional
+
+from PySide6.QtCore import Property, QObject, QTimer, QUrl, Signal, Slot
+from PySide6.QtGui import QGuiApplication, QImage
+from PySide6.QtQuick import QQuickImageProvider, QQuickView
+
+from .. import jeongga as J
+from ..jeonggamodel import SINNERS, compute_view, default_state, load_state, personas_of, save_state
+
+QML_DIR = Path(__file__).resolve().parent.parent / "qml"
+
+
+class Portraits(QQuickImageProvider):
+    def __init__(self):
+        super().__init__(QQuickImageProvider.Image)
+
+    def requestImage(self, id, size, requestedSize):  # noqa: A002
+        from urllib.parse import unquote
+        from .. import egoimgs, identityimgs
+        try:
+            sinner, kind, persona = unquote(id).split("|", 2)
+            img = egoimgs.load(sinner, persona) if kind == "E.G.O" else identityimgs.load(SINNERS.index(sinner), persona)
+        except Exception:  # noqa: BLE001
+            img = None
+        if img is None:
+            return QImage()
+        im = img.convert("RGBA")
+        im.thumbnail((154, 192))  # 화면 2배 크기까지만 (비율 유지)
+        return QImage(im.tobytes(), im.width, im.height, QImage.Format_RGBA8888).copy()
+
+
+class Bridge(QObject):
+    changed = Signal()
+
+    def __init__(self, path: Path):
+        super().__init__()
+        self.path = Path(path)
+        self.st = load_state(self.path)
+        self._d: dict = {}
+        self._saver = QTimer(self)
+        self._saver.setSingleShot(True)
+        self._saver.setInterval(250)
+        self._saver.timeout.connect(self.flush)
+        self._build()
+
+    def flush(self) -> None:
+        save_state(self.path, self.st)
+
+    def _touch(self) -> None:
+        self._build()
+        self.changed.emit()
+        self._saver.start()
+
+    def _build(self) -> None:
+        st = self.st
+        v = compute_view(st)
+        owned = {r.sinner: st["owned"].get(r.sinner, "0") for r in v.rows}
+        have_sum = sum(min(r.have, r.need) for r in v.rows)
+        need_sum = sum(r.need for r in v.rows)
+        ts = []
+        for i, t in enumerate(st["targets"]):
+            taken = {o["persona"] for j, o in enumerate(st["targets"]) if j != i and o["sinner"] == t["sinner"] and (o["kind"] == "E.G.O") == (t["kind"] == "E.G.O") and o["persona"]}
+            names = [n for n in personas_of(t["sinner"], t["kind"], t.get("grade", "")) if n == t["persona"] or n not in taken]
+            ts.append({**t, "need": J.required_fragments(t["kind"]), "personas": ["E.G.O 선택" if t["kind"] == "E.G.O" else "인격 선택"] + names})
+        runs_txt = f"{v.runs:,}회" if v.runs is not None else "-"
+        self._d = {
+            "targets": ts, "sinners": list(SINNERS), "kinds": [{"label": "E.G.O" if k == "E.G.O" else k.replace(" 인격", ""), "value": k} for k in J.TARGETS],
+            "modes": [{"label": m, "value": m} for m in J.MODES],
+            "rows": [{"sinner": r.sinner, "need": r.need, "have": min(r.have, r.need), "short": r.short, "owned": owned[r.sinner]} for r in v.rows],
+            "boxes": str(st.get("boxes", "")), "level": str(st.get("level", "")), "xp": str(st.get("xp", "")), "paid": st.get("paid", ""),
+            "remain": int(st.get("remain", 3)) if str(st.get("remain", 3)).isdigit() else 3, "mode": st.get("mode", J.MODES[0]),
+            "haveSum": have_sum, "needSum": need_sum, "pct": (have_sum / need_sum) if need_sum else 1.0,
+            "pctText": f"{(have_sum * 100 / need_sum) if need_sum else 100:.1f}%",
+            "extra": list(v.extra_boxes), "boxNote": v.box_note, "runs": runs_txt,
+            "runsNote": v.note or ("예상 결과" if v.runs is not None else ""), "isNote": bool(v.note),
+        }
+
+    @Property("QVariantMap", notify=changed)
+    def d(self):  # noqa: D401
+        return self._d
+
+    @Slot(str, "QVariant")
+    def setField(self, key, val):
+        self.st[key] = val
+        self._touch()
+
+    @Slot(str, str)
+    def setOwned(self, sinner, text):
+        self.st["owned"][sinner] = text
+        self._touch()
+
+    @Slot()
+    def addTarget(self):
+        if len(self.st["targets"]) < 12:
+            last = self.st["targets"][-1]
+            self.st["targets"].append({"sinner": last["sinner"], "kind": last["kind"], "persona": "", "grade": ""})
+            self._touch()
+
+    @Slot(int)
+    def removeTarget(self, i):
+        if len(self.st["targets"]) > 1:
+            del self.st["targets"][i]
+            self._touch()
+
+    @Slot(int, str, str)
+    def setTarget(self, i, key, val):
+        t = self.st["targets"][i]
+        t[key] = val
+        if key in ("sinner", "kind", "grade"):
+            t["persona"] = ""
+        if key in ("sinner", "kind"):
+            t["grade"] = ""
+        self._touch()
+
+    @Slot()
+    def reset(self):
+        self.st = default_state()
+        self._touch()
+
+
+def main(argv: Optional[list] = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    path = Path(argv[0]) if argv and not argv[0].startswith("--") else Path("jeongga.json")
+    app = QGuiApplication(sys.argv[:1])
+    view = QQuickView()
+    view.engine().addImageProvider("portrait", Portraits())
+    view.engine().addImportPath(str(QML_DIR.parent))
+    bridge = Bridge(path)
+    view.rootContext().setContextProperty("bridge", bridge)
+    view.setResizeMode(QQuickView.SizeRootObjectToView)
+    view.setSource(QUrl.fromLocalFile(str(QML_DIR / "JeonggaMain.qml")))
+    if view.status() == QQuickView.Error:
+        for e in view.errors():
+            print(e.toString(), file=sys.stderr)
+        return 2
+    view.setTitle("정가 계산기 (QML 시험판)")
+    geo = app.primaryScreen().availableGeometry()
+    w, h = min(1120, geo.width() - 40), min(700, geo.height() - 80)
+    if "--size" in argv:
+        w, h = (int(x) for x in argv[argv.index("--size") + 1].split("x"))
+    view.resize(w, h)
+    view.show()
+    app.aboutToQuit.connect(bridge.flush)
+    if "--shot" in argv:
+        out = argv[argv.index("--shot") + 1]
+        QTimer.singleShot(900, lambda: (view.grabWindow().save(out), app.quit()))
+    return app.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

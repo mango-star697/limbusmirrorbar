@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from . import egodata, personarity
 from . import identitynames as IN
@@ -95,6 +95,9 @@ class View:
     box_vars: List[str] = field(default_factory=list)   # 최소 / 평균 / 확정: 추가 필요 상자
     box_totals: List[str] = field(default_factory=list)
     box_note: str = ""
+    extra_boxes: tuple = (0, 0, 0)   # 숫자 그대로 (막대 길이용)
+    total_boxes: tuple = (0, 0, 0)
+    runs: Optional[int] = None
     headline: str = ""
     detail: str = ""
 
@@ -126,6 +129,8 @@ def compute_view(st: dict) -> View:
         v.sub = f"예상, {pas} 패스 및 주간 보너스 기준" + (f"\n확정 기준 약 {p.runs_confirmed:,}판" if p.runs_confirmed else "")
     else:
         v.big, v.big_is_note = ("-" if note else p.headline), bool(note)
+    v.extra_boxes, v.total_boxes = tuple(p.extra_boxes), tuple(p.total_boxes)
+    v.runs = p.runs_expected if runs else None
     v.h_extra = f"{p.extra_boxes[1]:,}개"
     v.box_vars = [f"{x:,}개" for x in p.extra_boxes]
     v.box_totals = [f"총 {x:,}개 필요" for x in p.total_boxes]
