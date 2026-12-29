@@ -33,11 +33,24 @@ Item {
                 GradientStop { position: 1; color: "transparent" } }
         }
 
-        // ---- 머리줄 (드래그로 이동) ----
+        // ---- 이동: 본체 어디든 끌면 창이 움직인다 (버튼·슬라이더 등은 위에 있어 따로 동작) ----
+        MouseArea {
+            id: dragArea
+            anchors.fill: parent; z: -1; acceptedButtons: Qt.LeftButton
+            property point g0; property point w0
+            onPressed: (m) => { g0 = mapToGlobal(m.x, m.y); w0 = Qt.point(Window.window.x, Window.window.y) }
+            onPositionChanged: (m) => {
+                if (!pressed) return
+                var g = mapToGlobal(m.x, m.y)
+                Window.window.x = Math.round(w0.x + g.x - g0.x)
+                Window.window.y = Math.round(w0.y + g.y - g0.y)
+            }
+        }
+
+        // ---- 머리줄 ----
         Item {
             id: head
             x: 12; y: 6; width: parent.width - 24; height: 30
-            DragHandler { target: null; onActiveChanged: if (active) Window.window.startSystemMove() }
             Text { x: 0; anchors.verticalCenter: parent.verticalCenter; text: "GEODEONBAR MINI"; color: Tokens.champagne; font.family: Tokens.font; font.pixelSize: 13; font.letterSpacing: 0.5 }
             Row {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
