@@ -96,3 +96,33 @@ print("no ingredient effects ok")
 t = pick("불완전한 예지안")
 assert "강화 불가" in t and "거미집 : 엄지 한정" in t and "합 승리 시 메인 타겟에게 진동 - 작열로 진폭 변환" in t and "순간의 예지" in t, t
 print("extreme ok")
+
+# 7) 함께 쓰는 조합: 어느 기프트에서든 같은 조합, 이름 한 줄 -> 누르면 펼침, 기프트를 누르면 이동, 없는 기프트는 항목 숨김
+def click_tag(tag):
+    r = w.txt.tag_ranges(tag)
+    assert r, tag
+    x, y, _w, _h = w.txt.bbox(r[0])
+    w.txt.event_generate("<Motion>", x=x + 3, y=y + 3); pump(0.05)
+    w.txt.event_generate("<Button-1>", x=x + 3, y=y + 3)
+    pump(0.25)
+
+
+for name in ("폭우", "녹아내린 눈알", "진실의 종"):
+    t = pick(name)
+    assert "함께 쓰는 조합" in t and "적 공격 레벨 -5" in t and "녹아내린 눈알 효과로" not in t, name  # 처음에는 이름 한 줄만
+click_tag("cmb0")
+t = w.txt.get("1.0", "end")
+assert "▾ 적 공격 레벨 -5" in t and "폭우 2강" in t and "녹아내린 눈알 효과로 적 공격 레벨 5 감소" in t, t
+assert "녹아내린 눈알 2강" not in t and "진실의 종 2강" not in t  # 2강이 명시된 기프트에만
+lines = t.splitlines()
+k = next(i for i, l in enumerate(lines) if l.strip() == "추가로 챙기기")
+assert "진실의 종" in lines[k + 1] and "적에게 취약 2 부여" in lines[k + 1]
+click_tag("cmb0")
+assert "▸ 적 공격 레벨 -5" in w.txt.get("1.0", "end") and "추가로 챙기기" not in w.txt.get("1.0", "end")
+click_tag("cmb0"); click_tag("cg0_g0")  # 폭우를 눌러 이동
+assert w.shown[w.lb.curselection()[0]]["name"] == "폭우" and w.txt.get("1.0", "end").lstrip().startswith(("Ⅱ", "Ⅲ", "Ⅳ", "I", "Ⅰ")) and "폭우" in w.txt.get("1.0", "2.0")
+t = pick("명경지수"); click_tag("cmb0"); t = w.txt.get("1.0", "end")
+assert "첫 턴부터 호흡 보충" in t and "명경지수 2강 효과로 아군 공격 레벨 15 증가" in t and "네잎클로버 2강" not in t
+t = pick("만년 화롯불")
+assert "함께 쓰는 조합" not in t
+print("combos ok")

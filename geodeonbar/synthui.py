@@ -19,7 +19,7 @@ from .synthdata import SYNTH
 from . import egoicons, keywordicons, persondata
 from .giftcatalog import used_in
 from .synthfind import ALL, KINDS, keywords, recipe_tokens, search
-from . import effectstages, screenfit
+from . import effectstages, giftcombos, screenfit
 from .theme import FONT, apply_titlebar
 
 ALPHA_MIN = 0.90  # 창 전체 투명도는 글자까지 옅어지므로 90% 아래로는 내리지 않는다
@@ -511,6 +511,7 @@ class SynthWindow:
         self._STAB_OFF = dict(foreground=SOFT, background="#242c35", font=(FONT, self.fs))
         self.txt.tag_configure("stab", spacing1=4, spacing3=6)
         self._blk, self._stage_data, self._stage_idx, self._stage_gift = 0, {}, {}, None
+        self._combo_open, self._combo_cur = set(), []
         self.txt.tag_bind("persona_link", "<Button-1>", lambda _e: self._link_persona())
         self.txt.tag_bind("back", "<Button-1>", lambda _e: self.back_to_gift())
         for _tg in ("persona_link", "back"):
@@ -1246,6 +1247,70 @@ class SynthWindow:
         if ph is not None:
             self.txt.image_create("end", image=ph, align="center", padx=3)
 
+    def _put_combos(self, r: dict) -> None:
+        """'함께 쓰는 조합': 조합 이름 한 줄만 보이고, 누르면 구성과 효과가 펼쳐진다. 조합이 없는 기프트는 항목 전체를 숨긴다."""
+        combos = giftcombos.combos_of(r["name"])
+        if not combos:
+            return
+        t = self.txt
+        t.insert("end", "함께 쓰는 조합\n", "head")
+        self._combo_cur = combos
+        for i, c in enumerate(combos):
+            opened = (self._stage_gift, c.title) in self._combo_open
+            tg = f"cmb{i}"
+            t.insert("end", ("▾ " if opened else "▸ ") + c.title, ("link", "cmb", tg))
+            t.tag_bind(tg, "<Button-1>", lambda _e, i=i: self._combo_toggle(i))
+            t.tag_bind(tg, "<Enter>", lambda _e: t.configure(cursor="hand2"))
+            t.tag_bind(tg, "<Leave>", lambda _e: t.configure(cursor="arrow"))
+            t.insert("end", f"  {c.keyword}\n", ("meta", "kw_" + c.keyword) if c.keyword in KW_COLOR else "meta")
+            if not opened:
+                continue
+            for k, (g, two) in enumerate(c.gifts):
+                self._combo_gift(i, f"g{k}", g, two)
+            for _l in c.effects:
+                t.insert("end", _l + "\n", "eff")
+            if c.extras:
+                t.insert("end", "추가로 챙기기\n", "kwname")
+                for k, (g, text, two) in enumerate(c.extras):
+                    self._combo_gift(i, f"x{k}", g, two, " \u2014 " + text)
+
+    def _combo_gift(self, i: int, sub: str, name: str, two: bool, tail: str = "") -> None:
+        """조합 안의 기프트 한 줄: 도감 아이콘 + 이름 (누르면 그 기프트 상세), 2강이 명시된 것만 이름 옆에 2강."""
+        t = self.txt
+        row = next((x for x in self.rows if x["name"] == name), None)
+        self._put_icon(name, round(24 * self.s), row["keyword"] if row else None)
+        tg = f"cg{i}_{sub}"
+        t.insert("end", " " + name, ("link", tg))
+        t.tag_bind(tg, "<Button-1>", lambda _e, n=name: self._goto_gift(n))
+        t.tag_bind(tg, "<Enter>", lambda _e: t.configure(cursor="hand2"))
+        t.tag_bind(tg, "<Leave>", lambda _e: t.configure(cursor="arrow"))
+        if two:
+            t.insert("end", " 2강", "meta")
+        t.insert("end", tail + "\n", "eff" if tail else "meta")
+
+    def _combo_toggle(self, i: int) -> None:
+        c = self._combo_cur[i]
+        k = (self._stage_gift, c.title)
+        self._combo_open.symmetric_difference_update({k})
+        try:
+            top = self.txt.yview()[0]
+        except tk.TclError:
+            top = 0.0
+        self.show()
+        self.txt.yview_moveto(top)
+
+    def _goto_gift(self, name: str) -> None:
+        """조합 안 기프트를 눌렀을 때: 필터를 전체로 두고 그 기프트를 목록에서 골라 상세를 연다."""
+        self.kw.set(ALL)
+        self.q.set(name)
+        self._q_refresh()
+        for j, x in enumerate(self.shown):
+            if x["name"] == name:
+                self.lb.selection_clear(0, "end")
+                self.lb.selection_set(j)
+                self.show()
+                return
+
     def _effect(self, text: str, key: str = "") -> None:
         """효과 본문. 강화 단계(기본 / 1강화 / 2강화)가 둘 이상이면 선택 탭을 달고 고른 단계의 본문만 보여 준다. 처음에는 기본."""
         stages = effectstages.split_stages(text)
@@ -1313,6 +1378,7 @@ class SynthWindow:
         r = self.shown[sel[0]]
         if r["name"] != self._stage_gift:  # 다른 기프트로 넘어가면 단계 선택은 처음(기본)부터
             self._stage_gift, self._stage_idx = r["name"], {}
+            self._combo_open = set()
         self._blk, self._stage_data = 0, {}
         self._put_icon(r["name"], round(44 * self.s), r["keyword"])
         kind = r.get("kind", "합성")
@@ -1325,6 +1391,7 @@ class SynthWindow:
         if kind == "히든":  # 조합식 없이 효과만
             t.insert("end", "효과\n", "head")
             self._effect(r["effect"] or "-", r["name"])
+            self._put_combos(r)
             t.configure(state="disabled")
             t.yview_moveto(0)
             return
@@ -1335,6 +1402,7 @@ class SynthWindow:
         if kind != "합성" and (r.get("curse_to") or r.get("curse_from")):  # 저주 기프트: 효과 + 저주 해제 전/후
             self._curse_detail(r)
         if kind != "합성":  # 효과·조합식이 없는 기프트: 이 기프트가 재료로 들어가는 합성 기프트를 알려 준다
+            self._put_combos(r)
             users = used_in(r["name"], self.rows)
             if users:  # 사용처가 없으면 섹션째 숨긴다 (효과 설명에서 끝난다)
                 t.insert("end", "합성 재료로 쓰이는 곳\n", "head")
@@ -1362,5 +1430,6 @@ class SynthWindow:
             for name, desc in r["kw"]:
                 t.insert("end", name + "  ", "kwname")
                 t.insert("end", desc.replace("\n", "  ") + "\n")
+        self._put_combos(r)
         t.configure(state="disabled")
         t.yview_moveto(0)
