@@ -92,3 +92,7 @@ print("codex stages ok")
 # 5) 합성 기프트 상세에는 재료 효과를 따로 붙이지 않는다 (재료 기프트의 효과는 그 기프트 항목에서 본다)
 assert "재료 효과" not in pick("수작")
 print("no ingredient effects ok")
+# 6) 익스트림 보스 기프트: 빈 칸이던 일반 기프트에도 효과 · 얻는 팩 · 전용 키워드가 나온다
+t = pick("불완전한 예지안")
+assert "강화 불가" in t and "거미집 : 엄지 한정" in t and "합 승리 시 메인 타겟에게 진동 - 작열로 진폭 변환" in t and "순간의 예지" in t, t
+print("extreme ok")

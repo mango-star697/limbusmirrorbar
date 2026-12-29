@@ -10,6 +10,7 @@ from . import egoicons, keywordicons
 from .cursedgifts import BEFORE, CURSED, PACK_ONLY, RELEASED, STATUS
 from .hiddendata import HIDDEN
 from .basickwdata import info as basic_info
+from .extremedata import info as extreme_info
 from .generalgiftdata import info as general_info
 from .packgiftdata import info as pack_info
 from .synthdata import SYNTH
@@ -92,6 +93,17 @@ def build(general_names: Iterable[str] = (), pack_gifts: Iterable[tuple] = ()) -
                 row["effect"] = bi["effect"]
             if row["kind"] == "일반" and isinstance(bi["grade"], int) and bi["grade"]:
                 row["grade"] = bi["grade"]
+    for row in allrows:  # 익스트림 테마팩 보스 기프트: 얻는 팩 · 강화 여부 · 효과 · 전용 키워드 (이미 있는 값은 그대로, 비어 있는 것만 채운다)
+        xi = extreme_info(row["name"])
+        if xi and row["kind"] in ("일반", "특수팩"):
+            row["extreme"] = True
+            row.setdefault("enh", xi["enh"])
+            if not row["effect"]:
+                row["effect"] = xi["effect"]
+            if not row["pack"]:
+                row["pack"] = xi["pack"]
+            if len(row["kw"] or []) < len(xi["kw"]):
+                row["kw"] = [list(k) for k in xi["kw"]]
     for row in allrows:  # 저주 E.G.O 기프트: 저주 효과 + 해제 후 기프트 (일반 · 특수팩 어디에 있어도)
         n = row["name"]
         if n in CURSED:

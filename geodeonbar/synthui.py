@@ -1182,7 +1182,7 @@ class SynthWindow:
         enh = {"가능": "강화 가능", "불가": "강화 불가"}.get(r.get("enh", ""), "")
         if enh:
             out.append(enh)
-        if kind == "특수팩" and r.get("pack"):
+        if (kind == "특수팩" or r.get("extreme")) and r.get("pack"):
             out.append(f"{r['pack']} 한정")
         elif r.get("pack"):
             out.append(r["pack"])
