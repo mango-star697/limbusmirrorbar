@@ -32,6 +32,7 @@ class PassReading:
     paid: Optional[bool] = None
     banner: str = ""
     level_text: str = ""
+    detail: str = ""  # 레벨 숫자: OCR 원문 · 글자 모양 결과 · 판정 근거 (진단 로그용)
     lit: Tuple[float, ...] = ()
     is_pass_screen: bool = False
 
@@ -117,26 +118,23 @@ def read_pass(img: Image.Image, ocr: Optional[Callable[[Image.Image], str]]) -> 
     rd.lit = tuple(diamond_scores(img))
     rd.xp = count_lit(list(rd.lit))
     seen = False
-    shape = digitfont.read_digits_rgb(img.crop(_box(img.size, LEVEL_BOX)), _on_level)
-    if shape is not None and not (1 <= shape <= 9999):
-        shape = None
+    shape = digitfont.read_shape_rgb(img.crop(_box(img.size, LEVEL_BOX)), _on_level)
+    if shape.value is not None and not (1 <= shape.value <= 9999):
+        shape.value = None
     if ocr is not None:
         try:
             rd.level_text = ocr(prep_digits(img.crop(_box(img.size, LEVEL_BOX))))
             rd.level = parse_level(rd.level_text)
         except Exception:  # noqa: BLE001
             rd.level = None
-        # 레벨 숫자는 Windows OCR 이 자주 놓친다: OCR 이 못 읽었으면 글자 모양 맞춤 결과를 쓰고, 둘이 다르게 읽히면 믿지 않는다
-        if shape is not None:
-            if rd.level is None:
-                rd.level, rd.level_text = shape, rd.level_text or f"(글자 모양 {shape})"
-            elif rd.level != shape:
-                rd.level = None
         try:
             bn = img.crop(_box(img.size, BANNER_BOX)).convert("RGB")
             rd.banner = ocr(bn.resize((bn.width * 3, bn.height * 3), Image.LANCZOS))
             seen, rd.paid = parse_banner(rd.banner)
         except Exception:  # noqa: BLE001
             seen = False
+    # 레벨 숫자는 Windows OCR 이 자주 놓친다: OCR 과 글자 모양 결과를 신뢰도로 견줘 믿을 만한 쪽만 쓰고, 못 정하면 None (기존 값 유지)
+    rd.level, rd.detail = digitfont.decide(rd.level_text, rd.level, shape)
+    digitfont.learn(shape, rd.level_text)
     rd.is_pass_screen = bool(rd.xp is not None or rd.level is not None or seen)
     return rd

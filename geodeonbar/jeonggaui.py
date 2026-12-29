@@ -92,10 +92,44 @@ class JeonggaWindow:
         self.portraits: List[tk.Canvas] = []
         self._layout_wide: Optional[bool] = None
 
+        self.compact = False  # 화면이 낮으면 글자는 그대로 두고 카드 안쪽 여백과 구역 사이 간격만 줄인다
+        self._w = w
         self.sc = CalcScroll(win)
         self.sc.on_width = self._on_width
+        self.sc.root.columnconfigure(0, weight=1)
+        self._construct()
+        win.update()
+        if self._natural_h() > screenfit.work_area(win)[1] - screenfit.TITLE_MARGIN:
+            self.compact = True
+            self._construct()
+            win.update()
+        w2, h2 = screenfit.clamp_size(win, w, self.sc.root.winfo_reqheight() + 4)  # 내용만큼만 열고, 화면 쓸 수 있는 영역을 넘지 않는다
+        win.geometry(f"{w2}x{max(360, h2)}")
+        win.bind("<Configure>", lambda e: self.win.after_idle(self._sync_scrolls) if e.widget is self.win else None, add="+")
+        self._read_boxes_val: Optional[str] = None
+        self._read_pass_val: Optional[tuple] = None
+        for v in (self.boxes, self.level, self.xp, self.paid):
+            v.trace_add("write", lambda *_: self._edited())
+        self.refresh()
+
+    def _px(self, n: int) -> int:
+        """여백 값: 낮은 화면(compact)에서는 절반으로 줄인다. 글자 크기는 건드리지 않는다."""
+        return max(2, round(n * (0.5 if self.compact else 1.0)))
+
+    def _natural_h(self) -> int:
+        """두 칸이 스크롤 없이 다 보이려면 필요한 높이 (머리글 포함)."""
+        left = self.left.winfo_reqheight()
+        right = self.right.winfo_reqheight() - self.rwrap.cv.winfo_reqheight() + self.rwrap.inner.winfo_reqheight()
+        return max(left, right) + self._hd.winfo_reqheight() + 24
+
+    def _construct(self) -> None:
         root = self.sc.root
-        root.columnconfigure(0, weight=1)
+        for c in root.winfo_children():
+            c.destroy()
+        self.sc.nested.clear()
+        self.owned_vars = {}
+        self._layout_wide = None
+        fs = self.f[1]
 
         # 머리글: 제목과 보조 제목 (장식 아이콘 없음)
         hd = tk.Frame(root, bg=WIN_BG)
@@ -113,25 +147,16 @@ class JeonggaWindow:
 
         self.body = tk.Frame(root, bg=WIN_BG)
         self.body.grid(row=1, column=0, sticky="nsew", padx=20, pady=(0, 4))
-        # 왼쪽 칸은 창보다 길어지면 왼쪽만 따로 스크롤된다 (오른쪽 계산 결과는 그대로 보인다)
+        # 두 칸 모두 창보다 길어지면 그 칸만 따로 스크롤된다 (계산 결과는 오른쪽 위에 고정)
         self.lwrap = VScroll(self.body, WIN_BG, max_height=self._left_cap, inner_bg=WIN_BG)
         self.left = self.lwrap.inner
         self.right = tk.Frame(self.body, bg=WIN_BG)
         self.sc.nested.append(self.lwrap)
-        for fr in (self.left, self.right):
-            fr.columnconfigure(0, weight=1)
+        self.left.columnconfigure(0, weight=1)
+        self.right.columnconfigure(0, weight=1)
         self._build_left()
         self._build_right()
-        self._on_width(w)
-        win.update_idletasks()
-        w2, h2 = screenfit.clamp_size(win, w, self.sc.root.winfo_reqheight() + 4)  # 내용만큼만 열고, 화면 쓸 수 있는 영역을 넘지 않는다
-        win.geometry(f"{w2}x{max(360, h2)}")
-        win.bind("<Configure>", lambda e: self.win.after_idle(self._sync_scrolls) if e.widget is self.win else None, add="+")
-        self._read_boxes_val: Optional[str] = None
-        self._read_pass_val: Optional[tuple] = None
-        for v in (self.boxes, self.level, self.xp, self.paid):
-            v.trace_add("write", lambda *_: self._edited())
-        self.refresh()
+        self._on_width(self._w)
 
     def _edited(self) -> None:
         """읽기 뒤에 직접 고쳤으면, 이전 읽기 결과를 지금 입력값인 것처럼 보여 주지 않는다."""
@@ -170,19 +195,19 @@ class JeonggaWindow:
     def _title(self, master, text: str, first: bool = False) -> tk.Frame:
         """구역 제목 줄 (오른쪽에 단추를 둘 수 있다). 구역 사이 여백 12."""
         fr = tk.Frame(master, bg=WIN_BG)
-        fr.pack(fill="x", pady=(0 if first else 12, 6))
+        fr.pack(fill="x", pady=(0 if first else self._px(12), self._px(6)))
         self._lbl(fr, text, GOLD, (FONT, self.f[1] + 2, "bold")).pack(side="left")
         return fr
 
     def _card(self, master, top: int = 0) -> RoundCard:
-        c = RoundCard(master, pad=10)
+        c = RoundCard(master, pad=self._px(10))
         c.pack(fill="x", pady=(top, 0))
         return c
 
     def _hint(self, master, var, btn_text: str, cmd, link: bool = False) -> tk.Label:
         """안내 글(왼쪽, 줄이 길면 접힘)과 단추(오른쪽) 한 줄. 글의 접힘 너비를 단추 자리를 뺀 만큼으로 맞춰 서로 겹치지 않는다."""
         r = tk.Frame(master, bg=CARD)
-        r.pack(fill="x", pady=(6, 0))
+        r.pack(fill="x", pady=(self._px(6), 0))
         b = ActionButton(r, btn_text, cmd, self.f, bg=CARD, height=round(28 * self.s))
         b.pack(side="right", padx=(10, 0))
         if link:
@@ -224,13 +249,23 @@ class JeonggaWindow:
     def _sync_scrolls(self) -> None:
         self.ls.sync()
         self.lwrap.sync()
+        self.rwrap.sync()
+
+    def _right_cap(self) -> int:
+        """오른쪽 아래 칸(상자 개봉 결과·주간 보너스)이 커질 수 있는 높이: 고정된 계산 결과 칸을 뺀 나머지."""
+        try:
+            if not self._layout_wide:
+                return 10 ** 6
+            return max(120, self._avail_h() - (self.right.winfo_reqheight() - self.rwrap.cv.winfo_reqheight()))
+        except tk.TclError:
+            return 10 ** 6
 
     def _targets_cap(self) -> int:
         """정가 대상 목록이 커질 수 있는 가장 큰 높이: 창에서 머리글과 그 아래 다른 칸을 뺀 만큼 (넘치면 목록만 따로 스크롤)."""
         try:
             avail = self._avail_h()
             other = self.left.winfo_reqheight() - self.ls.cv.winfo_reqheight()
-            return max(150, avail - other)
+            return max(200, avail - other)
         except tk.TclError:
             return 10 ** 6
 
@@ -251,7 +286,7 @@ class JeonggaWindow:
         tk.Frame(b, bg=CARD_LINE, height=1).pack(fill="x", pady=(8, 6))
         r = self._row(b, pady=0)
         self._lbl(r, "자아 파편 선택 상자").pack(side="left")
-        self._entry(r, self.boxes, 8).pack(side="right", ipady=4)
+        self._entry(r, self.boxes, 8).pack(side="right", ipady=self._px(4))
         self._hint(b, self.box_msg, "화면에서 읽기", self._read_boxes)
 
         self._title(L, "03  림버스 패스")
@@ -259,9 +294,9 @@ class JeonggaWindow:
         r = self._row(b, pady=0)  # 레벨 · 경험치 · 무료/유료 한 줄
         self._lbl(r, "Lv.").pack(side="left")
         self.level_entry = self._entry(r, self.level, 5)
-        self.level_entry.pack(side="left", ipady=4, padx=(4, 0))
+        self.level_entry.pack(side="left", ipady=self._px(4), padx=(4, 0))
         self._lbl(r, "   EXP").pack(side="left")
-        self._entry(r, self.xp, 3).pack(side="left", ipady=4, padx=(4, 0))
+        self._entry(r, self.xp, 3).pack(side="left", ipady=self._px(4), padx=(4, 0))
         self._lbl(r, " / 10").pack(side="left")
         ChoiceRow(r, [("무료", "free"), ("유료", "paid")], self.paid, self.refresh, self.f, bg=CARD, pad=5).pack(side="left", fill="x", expand=True, padx=(14, 0))
         self._hint(b, self.pass_msg, "화면에서 읽기", self._read_pass, link=True)
@@ -284,7 +319,7 @@ class JeonggaWindow:
         self.sub = tk.StringVar()
         self._lbl(side, var=self.sub, fg=SUB, font=self.fs, justify="left", wraplength=round(190 * self.s)).pack(fill="x")
         self._lbl(side, var=self.note, fg=BAD, font=self.fs, justify="left", wraplength=round(190 * self.s)).pack(fill="x")
-        b = self._card(R, top=6).body  # 부족한 파편 / 추가 필요 상자: 두 칸 가로
+        b = self._card(R, top=self._px(6)).body  # 부족한 파편 / 추가 필요 상자: 두 칸 가로
         self.h_short, self.h_extra = tk.StringVar(), tk.StringVar()
         for c, (t, v, fg) in enumerate((("부족한 파편", self.h_short, TXT), ("추가 필요 상자 (평균)", self.h_extra, GOLD))):
             b.columnconfigure(c, weight=1, uniform="stat")
@@ -292,13 +327,18 @@ class JeonggaWindow:
             cell.grid(row=0, column=c, sticky="w", padx=(0 if c == 0 else 10, 0))
             self._lbl(cell, t, SUB).pack(fill="x")
             self._lbl(cell, var=v, fg=fg, font=(FONT, self.f[1] + 6, "bold")).pack(fill="x")
+        self.rwrap = VScroll(R, WIN_BG, max_height=self._right_cap, inner_bg=WIN_BG)
+        self.rwrap.pack(fill="x")
+        self.sc.nested.append(self.rwrap)
+        R = self.rwrap.inner
+        R.columnconfigure(0, weight=1)
         th = self._title(R, "상자 개봉 결과별 추가 필요량")
         self.box_note = tk.StringVar()
         self._lbl(th, var=self.box_note, fg=SUB, font=self.fs).pack(side="right")  # 보유 상자 차감 안내는 제목 줄 오른쪽에
         b = self._card(R).body
         self.box_vars = []
         for name, per in (("최소", J.BOX_MAX), ("평균", J.BOX_AVG), ("확정", J.BOX_MIN)):
-            r = self._row(b, pady=1)
+            r = self._row(b, pady=self._px(1))
             self._lbl(r, name, TXT, (FONT, self.f[1] + 1, "bold")).pack(side="left")
             self._lbl(r, f"{per}개 / 상자", SUB, self.fs).pack(side="left", padx=12)
             v, t = tk.StringVar(), tk.StringVar()
@@ -349,8 +389,8 @@ class JeonggaWindow:
         self.portraits = []
         self._photos = []
         for i, t in enumerate(self.targets):
-            card = RoundCard(self.tbox, pad=10)
-            card.pack(fill="x", pady=(0, 8) if i < len(self.targets) - 1 else (0, 0))
+            card = RoundCard(self.tbox, pad=self._px(10))
+            card.pack(fill="x", pady=(0, self._px(8)) if i < len(self.targets) - 1 else (0, 0))
             row = tk.Frame(card.body, bg=CARD)
             row.pack(fill="x")
             # 그림은 원본 크기(77x96) 칸에 비율을 지켜 가운데 둔다 (늘리거나 자르지 않는다)
@@ -439,7 +479,7 @@ class JeonggaWindow:
             need = tk.StringVar()
             self.o_need[sinner] = need
             self._lbl(top, var=need, fg=SUB, font=self.fs).pack(side="right", padx=(6, 0))
-            self._entry(top, v, 7).pack(side="right", ipady=4)
+            self._entry(top, v, 7).pack(side="right", ipady=self._px(4))
             bar = Bar(b, bg=CARD)
             bar.pack(fill="x", pady=(6, 1))
             self.o_bar[sinner] = bar

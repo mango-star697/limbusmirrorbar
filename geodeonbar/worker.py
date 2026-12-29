@@ -239,6 +239,16 @@ class Worker(threading.Thread):
         (d / "recent.txt").write_text("\n".join(lines), encoding="utf-8")
         return d
 
+    def _log_digit_read(self, what: str, detail: str) -> None:
+        """정가 계산기 숫자 읽기: OCR 원문 · 글자 모양 결과 · 판정 근거를 진단 폴더의 jeongga_read.txt 에 덧붙인다."""
+        log.info("정가 계산기 읽기 %s: %s", what, detail)
+        try:
+            self.diag_dir.mkdir(parents=True, exist_ok=True)
+            with open(self.diag_dir / "jeongga_read.txt", "a", encoding="utf-8") as f:
+                f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')}  {what}: {detail}\n")
+        except OSError:
+            pass
+
     def _save_unconfirmed_popup(self, image, analyzer, tracker) -> None:
         """획득 팝업은 떴는데 기프트를 정하지 못한 프레임도 근거로 남긴다 (놓친 기프트를 나중에 확인할 수 있게). 6초에 한 번만."""
         ev = getattr(analyzer, "unconfirmed", None)
@@ -505,12 +515,18 @@ class Worker(threading.Thread):
                             self._post("info", "읽을 화면이 아직 없어요 (OCR 준비 / 게임 창 확인)")
                         else:
                             try:
+                                from . import digitfont
+                                digitfont.configure(self.diag_dir.parent)  # 배운 숫자 견본은 데이터 폴더에 둔다
                                 if cmd == "pass_read":
                                     from .passscreen import read_pass
-                                    self.out_q.put(Msg("jeongga_pass", payload=read_pass(last_frame.image, analyzer.ocr.recognize)))
+                                    rdp = read_pass(last_frame.image, analyzer.ocr.recognize)
+                                    self._log_digit_read("패스 레벨", rdp.detail)
+                                    self.out_q.put(Msg("jeongga_pass", payload=rdp))
                                 else:
                                     from .inventoryscreen import read_selection_box
-                                    self.out_q.put(Msg("jeongga_boxes", payload=read_selection_box(last_frame.image, analyzer.ocr.recognize)))
+                                    rdb = read_selection_box(last_frame.image, analyzer.ocr.recognize)
+                                    self._log_digit_read("자아 파편 선택 상자", rdb.detail or ("선택 상자 아이콘을 찾지 못함" if not rdb.found else ""))
+                                    self.out_q.put(Msg("jeongga_boxes", payload=rdb))
                             except Exception as e:  # noqa: BLE001
                                 log.exception("정가 계산기 화면 읽기 실패")
                                 self._post("info", f"화면을 읽지 못했어요: {e!r}")

@@ -179,3 +179,13 @@ def best_combo(need: int, owned: Sequence[int], mode: str = "waste", tickets: Se
 
 def total_exp_label(n: int) -> str:
     return f"{n:,}"
+
+
+def apply_exp(level: int, exp: int, gained: int, table: Dict[int, int] = EXP_PER_LEVEL, max_level: int = MAX_LEVEL) -> Tuple[int, int]:
+    """경험치를 gained 만큼 얻은 뒤의 (레벨, 그 레벨 경험치). 남는 경험치는 다음 레벨로 이월되고 (한 번에 여러 레벨도 오른다),
+    최대 레벨에서는 경험치가 0 이 된다."""
+    total = max(0, exp) + max(0, gained)
+    while level < max_level and total >= table[level]:
+        total -= table[level]
+        level += 1
+    return level, (0 if level >= max_level else total)

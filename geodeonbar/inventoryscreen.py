@@ -31,6 +31,7 @@ class BoxReading:
     score: float = 0.0
     pos: Optional[Tuple[int, int]] = None
     text: str = ""
+    detail: str = ""  # OCR 원문 · 글자 모양 결과 · 판정 근거 (진단 로그용)
 
 
 def _template() -> Image.Image:
@@ -120,21 +121,19 @@ def read_selection_box(img: Image.Image, ocr: Optional[Callable[[Image.Image], s
         return rd
     x, y, k = hit
     rd.found, rd.pos = True, (x, y)
-    if ocr is None:
-        return rd
     x0, y0, x1, y1 = _NUM_BOX
     box = (max(0, round(x + x0 * k)), max(0, round(y + y0 * k)), min(img.width, round(x + x1 * k)), min(img.height, round(y + y1 * k)))
     crop = img.crop(box)
-    shape = digitfont.read_digits_rgb(crop, _on_count, _GLYPH_H * k)
-    try:
-        rd.text = ocr(prep_count(crop))
-        rd.count = parse_count(rd.text)
-    except Exception:  # noqa: BLE001
-        rd.count = None
-    # 이 게임 글꼴 숫자는 Windows OCR 이 자주 놓친다: OCR 이 못 읽었으면 글자 모양 맞춤 결과를 쓰고, 둘이 다르게 읽히면 믿지 않는다
-    if shape is not None:
-        if rd.count is None:
-            rd.count, rd.text = shape, rd.text or f"(글자 모양 {shape})"
-        elif rd.count != shape:
-            rd.count = None
+    shape = digitfont.read_shape_rgb(crop, _on_count, _GLYPH_H * k)
+    ocr_text, ocr_val = "", None
+    if ocr is not None:
+        try:
+            ocr_text = ocr(prep_count(crop))
+            ocr_val = parse_count(ocr_text)
+        except Exception:  # noqa: BLE001
+            pass
+    rd.text = ocr_text
+    # 이 게임 글꼴 숫자는 Windows OCR 이 자주 놓친다: OCR 과 글자 모양 결과를 신뢰도로 견줘 믿을 만한 쪽만 쓰고, 못 정하면 None (기존 값 유지)
+    rd.count, rd.detail = digitfont.decide(ocr_text, ocr_val, shape)
+    digitfont.learn(shape, ocr_text)
     return rd

@@ -18,6 +18,9 @@ class LevelUpWindow:
                  state: Optional[dict] = None, on_save: Optional[Callable[[dict], None]] = None):
         self.on_close = on_close
         self.on_save = on_save
+        self._gain: Optional[int] = None  # 지금 추천 조합으로 얻는 경험치
+        self._undo: Optional[dict] = None  # 레벨링 완료 직전 값 (실행 취소용)
+        self._busy = False
         self._left: Optional[List[int]] = None  # 지금 추천 조합을 쓰고 남는 티켓 수량 (레벨링 완료용)
         s = max(0.8, float(scale))
         self.s = s
@@ -51,6 +54,8 @@ class LevelUpWindow:
         self.root.columnconfigure(0, weight=1)
         self._layout_wide: Optional[bool] = None
         self._build()
+        if self._undo is not None:
+            self.undo_btn.pack(side="right", padx=(0, 8))
         for v in (self.cur, self.tgt, self.exp, *self.own):
             v.trace_add("write", lambda *_: self.schedule())
         self.compute()
@@ -68,23 +73,60 @@ class LevelUpWindow:
                     var.set(v)
         if st.get("mode") in {m for m, _ in L.MODES}:
             self.mode.set(st["mode"])
+        u = st.get("undo")  # 창을 닫았다 다시 열어도 실행 취소가 되도록 직전 값도 저장해 둔다
+        if (isinstance(u, dict) and all(isinstance(u.get(k), str) and u[k].isdigit() for k in ("cur", "tgt", "exp"))
+                and isinstance(u.get("own"), list) and len(u["own"]) == len(self.own) and all(isinstance(v, str) and v.isdigit() for v in u["own"])
+                and u.get("mode") in {m for m, _ in L.MODES}):
+            self._undo = {k: u[k] for k in ("cur", "tgt", "exp", "own", "mode")}
 
     def _save(self) -> None:
         if self.on_save is None:
             return
         try:
             self.on_save({"cur": self.cur.get(), "tgt": self.tgt.get(), "exp": self.exp.get(),
-                          "own": [v.get() for v in self.own], "mode": self.mode.get()})
+                          "own": [v.get() for v in self.own], "mode": self.mode.get(), "undo": self._undo})
         except Exception:  # noqa: BLE001
             pass
 
+    def _snapshot(self) -> dict:
+        return {"cur": self.cur.get(), "tgt": self.tgt.get(), "exp": self.exp.get(), "own": [v.get() for v in self.own], "mode": self.mode.get()}
+
+    def _put(self, st: dict) -> None:
+        self.cur.set(st["cur"]), self.tgt.set(st["tgt"]), self.exp.set(st["exp"])
+        for v, n in zip(self.own, st["own"]):
+            v.set(n)
+        self.mode.set(st["mode"])
+
     def finish_leveling(self) -> None:
-        """레벨링 완료: 지금 고른 최적화 방식의 추천 조합을 쓴 만큼 보유 티켓에서 빼서 저장한다."""
-        if self._left is None:
+        """레벨링 완료: 고른 최적화 방식의 추천 조합을 쓴 만큼 보유 티켓에서 빼고, 현재 레벨·경험치를 얻은 경험치만큼 올려 한꺼번에 저장한다.
+        남는 경험치는 게임처럼 다음 레벨로 이월한다. 이미 처리한 입력으로는 다시 할 수 없다 (처리하면 현재 레벨이 올라가 추천 조합이 비기 때문)."""
+        if self._left is None or self._gain is None or self._busy:
             return
-        for v, n in zip(self.own, self._left):
-            v.set(str(n))
-        self.done_msg.set("추천 조합에 쓴 티켓을 보유 수량에서 뺐습니다.")
+        self._busy = True
+        try:
+            before = self._snapshot()
+            cur, exp = _num(self.cur.get(), 999), _num(self.exp.get())
+            lv, xp = L.apply_exp(cur, exp, self._gain)
+            self._undo = before  # 실행 취소용: 처리 직전 값 전부
+            for v, n in zip(self.own, self._left):
+                v.set(str(n))
+            self.cur.set(str(lv)), self.exp.set(str(xp))
+            if _num(self.tgt.get(), 999) < lv:  # 목표를 넘겨 올랐으면 목표도 현재 레벨로 맞춘다
+                self.tgt.set(str(lv))
+            self.done_msg.set(f"완료: 티켓을 뺐고 Lv.{lv} (경험치 {xp:,})로 바꿨습니다.")
+            self.undo_btn.pack(side="right", padx=(0, 8))
+            self.compute()
+        finally:
+            self._busy = False
+
+    def undo_leveling(self) -> None:
+        """레벨링 완료 실행 취소: 처리 직전의 레벨·경험치·보유 티켓·최적화 방식으로 되돌리고 저장한다."""
+        if self._undo is None:
+            return
+        self._put(self._undo)
+        self._undo = None
+        self.undo_btn.pack_forget()
+        self.done_msg.set("레벨링 완료를 취소하고 이전 값으로 되돌렸습니다.")
         self.compute()
 
     def _on_width(self, width: int) -> None:
@@ -223,6 +265,7 @@ class LevelUpWindow:
         dr = tk.Frame(R, bg=WIN_BG)
         dr.pack(fill="x", pady=(8, 0))
         ActionButton(dr, "레벨링 완료", self.finish_leveling, self.f, accent=True, bg=WIN_BG).pack(side="right")
+        self.undo_btn = ActionButton(dr, "실행 취소", self.undo_leveling, self.f, bg=WIN_BG)  # 완료한 뒤에만 보인다
         self._label(dr, var=self.done_msg, fg=SUB, font=(FONT, max(8, self.f[1] - 1)), bg=WIN_BG).pack(side="left")
         self.err = tk.StringVar()
         self.err_before = self.sum_labels[0].master.master.master
@@ -257,11 +300,13 @@ class LevelUpWindow:
         for v, d in ((self.cur, "1"), (self.tgt, "65"), (self.exp, "0"), *((o, "0") for o in self.own)):
             v.set(d)
         self.mode.set("waste")
+        self._undo = None
+        self.undo_btn.pack_forget()
         self.done_msg.set("")
         self.compute()
 
     def _fail(self, msg: str) -> None:
-        self._left = None
+        self._left = self._gain = None
         self.head.set("")
         self.lines.set(msg)
         self.err.set(msg)
@@ -304,6 +349,7 @@ class LevelUpWindow:
         self.err_lb.pack_forget()
         c = L.best_combo(need, own, self.mode.get())
         self._left = list(c.left) if (c.ok and c.total_used) else None
+        self._gain = c.gained if self._left is not None else None
         self._save()
         frac = (c.owned_exp / need) if need else 1.0
         self.need_var.set(f"{need:,}")
