@@ -315,18 +315,21 @@ def fit_wrap(label, pad: int = 6, min_wrap: int = 80):
     return label
 
 
+GOLD_ARROW = "#dfbd76"
+
+
 class PillSelect(tk.Canvas):
     """둥근 알약 모양 드롭다운. 값은 variable(문자열)에 들어가고, 칸에는 fmt(값) 으로 꾸민 글자가 보인다 (예: 'Lv. 50')."""
 
     def __init__(self, master, variable: tk.StringVar, values, fmt=lambda v: str(v), width: int = 230, height: int = 38,
                  font=None, on_change: Optional[Callable[[], None]] = None, bg=None, fill=None, line=None, fg=None, accent=None,
-                 editable: bool = True, placeholder: str = "선택"):
+                 editable: bool = True, placeholder: str = "선택", flat: bool = False):
         from .theme import BG as _BG, EDGE as _EDGE, GOLD as _GOLD, PANEL2 as _P2, TEXT as _T
 
         self.bg, self.fill, self.line, self.fg, self.accent = bg or _BG, fill or _P2, line or _EDGE, fg or _T, accent or _GOLD
         super().__init__(master, width=width, height=height, bg=self.bg, highlightthickness=0, bd=0, cursor="hand2")
         self.var, self.values, self.fmt, self.font, self.on_change = variable, [str(v) for v in values], fmt, font, on_change
-        self.editable, self.placeholder = editable, placeholder
+        self.editable, self.placeholder, self.flat = editable, placeholder, flat
         self.w, self.h = width, height
         self._pop: Optional[tk.Toplevel] = None
         self._hover = False
@@ -409,6 +412,20 @@ class PillSelect(tk.Canvas):
     def draw(self) -> None:
         self.delete("all")
         w, h, r = self.w, self.h, self.h / 2
+        if self.flat:  # 각진 칸 + 오른쪽 금색 ▼ (지피티 시안)
+            self.create_rectangle(0, 0, w - 1, h - 1, fill=self.fill, outline=self.accent if self._hover or self._pop else self.line)
+            if not self.editable:
+                v = self.var.get()
+                self.create_text(10, h / 2, text=self.fmt(v) if v != "" else self.placeholder, anchor="w",
+                                 fill=self.fg if v != "" else self.line, font=self.font, width=max(10, w - h - 12))
+            else:
+                pre = self.fmt("") if self.fmt("") else ""
+                self.create_text(10, h / 2, text=pre, anchor="w", fill=self.fg, font=self.font)
+                px = 10 + self._font.measure(pre) + 2
+                self.create_window(px, h / 2, window=self.entry, anchor="w", width=max(20, int(w - h - px)))
+            cx, cy = w - h / 2, h / 2
+            self.create_polygon(cx - 5, cy - 2, cx + 5, cy - 2, cx, cy + 4, fill=GOLD_ARROW, outline="")
+            return
         import math
 
         flat = []
