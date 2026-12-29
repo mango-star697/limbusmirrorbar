@@ -30,6 +30,7 @@ from .tracker import Action
 from .theme import BG, EDGE, GOLD, LINE, MUTED, PANEL, PANEL2, TAN, TEXT, Check, Header, IconTextButton, LimButton, VScroll, apply_titlebar, card, section, setup_style
 from .widgets import NAME_W, OverlayMinimap, Segmented, SliderRow, TabBar, fit_wrap
 from .winutil import make_click_through
+from . import diagsend
 from .diagnose import clear_diagnostics, count_diagnostics
 from .worker import Msg, Worker
 
@@ -95,6 +96,8 @@ class OverlayWindow:
 
 
 class App:
+    DIAG_NOTE = "진단 파일에는 게임 화면 캡처가 포함됩니다."
+
     def __init__(
         self,
         repo: PackRepository,
@@ -418,6 +421,11 @@ class App:
 
     def _confirm_delete(self, title: str, text: str) -> bool:
         """[취소] [삭제] 두 버튼의 확인창. 기본 선택은 취소(Enter·Esc 모두 취소)."""
+        return self._ask(title, text, "삭제", ok_accent=False, default_ok=False)
+
+    def _ask(self, title: str, text: str, ok_text: str, ok_accent: bool, default_ok: bool) -> bool:
+        """[취소] [ok_text] 두 버튼의 안내창. Esc·창 닫기는 취소, Enter 는 default_ok 에 따른다.
+        기본 선택 쪽 버튼이 금색 강조(accent)다. ok_accent 가 True 면 실행 버튼을 강조한다."""
         win = tk.Toplevel(self.root)
         win.title(title)
         win.configure(bg=BG)
@@ -428,7 +436,7 @@ class App:
         except Exception:  # noqa: BLE001
             pass
         ans = {"ok": False}
-        tk.Label(win, text=text, bg=BG, fg=TEXT, justify="left", wraplength=360, padx=18, pady=16).pack()
+        tk.Label(win, text=text, bg=BG, fg=TEXT, justify="left", wraplength=380, padx=18, pady=16).pack()
         row = tk.Frame(win, bg=BG)
         row.pack(pady=(0, 14))
 
@@ -436,12 +444,11 @@ class App:
             ans["ok"] = v
             win.destroy()
 
-        cancel = LimButton(row, "취소", lambda: done(False), accent=True)
-        cancel.pack(side="left", padx=6)
-        LimButton(row, "삭제", lambda: done(True)).pack(side="left", padx=6)
+        LimButton(row, "취소", lambda: done(False), accent=not (ok_accent or default_ok)).pack(side="left", padx=6)
+        LimButton(row, ok_text, lambda: done(True), accent=ok_accent).pack(side="left", padx=6)
         win.protocol("WM_DELETE_WINDOW", lambda: done(False))
         win.bind("<Escape>", lambda _e: done(False))
-        win.bind("<Return>", lambda _e: done(False))
+        win.bind("<Return>", lambda _e: done(default_ok))
         win.update_idletasks()
         x = self.root.winfo_rootx() + (self.root.winfo_width() - win.winfo_width()) // 2
         y = self.root.winfo_rooty() + (self.root.winfo_height() - win.winfo_height()) // 3
@@ -450,6 +457,80 @@ class App:
         win.focus_force()
         win.wait_window()
         return ans["ok"]
+
+    def _diag_say(self, msg: str) -> None:
+        """도구 탭 버튼 아래 안내 줄에 잠깐 알린다 (8초 뒤 원래 문구로)."""
+        self.diag_note.set(msg)
+        old = getattr(self, "_diag_note_job", None)
+        if old:
+            try:
+                self.root.after_cancel(old)
+            except tk.TclError:
+                pass
+        self._diag_note_job = self.root.after(8000, lambda: self.diag_note.set(self.DIAG_NOTE))
+
+    def _send_diag(self) -> None:
+        """진단 파일을 ZIP 하나로 묶고, 탐색기(ZIP 선택)와 메일 작성 창(받는 사람·제목·본문)을 연다. 첨부는 사용자가 한다."""
+        d = self.worker.diag_dir
+        n = count_diagnostics(d)
+        if n == 0:
+            self._diag_say("보낼 진단 파일이 없어요.")
+            return
+        if not self._ask(
+            "진단 파일 보내기",
+            f"저장된 진단 파일 {n}개를 ZIP 파일 하나로 묶습니다.\n"
+            "메일 작성 창이 열리면 탐색기에서 선택된 ZIP 파일을 끌어다 첨부한 뒤 보내 주세요.",
+            "압축하고 메일 열기", ok_accent=True, default_ok=True,
+        ):
+            return
+        try:
+            z = diagsend.make_zip(d, d.parent, __version__)
+        except OSError as e:
+            messagebox.showerror("진단 파일 보내기", f"ZIP 파일을 만들지 못했어요: {e}")
+            return
+        if z is None:
+            self._diag_say("보낼 진단 파일이 없어요.")
+            return
+        diagsend.reveal_in_explorer(z)
+        if diagsend.open_mail(diagsend.mail_url(__version__)):
+            self._diag_say("ZIP 파일을 만들었어요. 메일에 첨부해 주세요.")
+        else:
+            self._mail_fallback(z)
+
+    def _mail_fallback(self, zip_path) -> None:
+        """기본 메일 앱을 못 열 때: ZIP 은 그대로 두고, 주소 복사 · ZIP 위치 열기를 준다 (웹메일로 보낼 수 있게)."""
+        win = tk.Toplevel(self.root)
+        win.title("진단 파일 보내기")
+        win.configure(bg=BG)
+        win.transient(self.root)
+        win.resizable(False, False)
+        try:
+            apply_titlebar(win)
+        except Exception:  # noqa: BLE001
+            pass
+        tk.Label(
+            win, bg=BG, fg=TEXT, justify="left", wraplength=380, padx=18, pady=16,
+            text="기본 메일 앱을 열 수 없어요. ZIP 파일은 만들어 두었어요.\n"
+                 "웹메일 등에서 아래 주소로 ZIP 파일을 첨부해 보내 주세요.\n\n" + diagsend.CONTACT_EMAIL,
+        ).pack()
+        row = tk.Frame(win, bg=BG)
+        row.pack(pady=(0, 14))
+
+        def copy() -> None:
+            self.root.clipboard_clear()
+            self.root.clipboard_append(diagsend.CONTACT_EMAIL)
+            self._diag_say("메일 주소를 복사했어요.")
+
+        LimButton(row, "주소 복사", copy).pack(side="left", padx=6)
+        LimButton(row, "ZIP 위치 열기", lambda: diagsend.reveal_in_explorer(zip_path)).pack(side="left", padx=6)
+        LimButton(row, "닫기", win.destroy, accent=True).pack(side="left", padx=6)
+        win.bind("<Escape>", lambda _e: win.destroy())
+        win.update_idletasks()
+        x = self.root.winfo_rootx() + (self.root.winfo_width() - win.winfo_width()) // 2
+        y = self.root.winfo_rooty() + (self.root.winfo_height() - win.winfo_height()) // 3
+        win.geometry(f"+{max(0, x)}+{max(0, y)}")
+        win.focus_force()
+        self._diag_say("ZIP 파일을 만들었어요. 메일에 첨부해 주세요.")
 
     def _route_clear(self) -> None:
         # 저장하려다 잘못 눌러도 기록이 바로 사라지지 않게 한 번 묻는다
@@ -477,20 +558,24 @@ class App:
             ("데이터 다시 불러오기", lambda: self.worker.command("reload"), False),
             ("데이터 업데이트", self._sync, False),
             ("현재 화면 진단 저장", lambda: self.worker.command("diagnose"), False),
-            ("진단 파일 삭제…", self._clear_cache, False),
             ("개선된 거던바 받기", self._update_check, True),
+            ("진단 파일 보내기…", self._send_diag, False),
+            ("진단 파일 삭제…", self._clear_cache, False),
         ]
         for i, (text, cmd, accent) in enumerate(btns):
             b = LimButton(t, text, cmd, accent=accent)
             b.grid(row=i // 2, column=i % 2, sticky="ew", padx=3, pady=3)
             self._buttons.append(b)
+        self.diag_note = tk.StringVar(value=self.DIAG_NOTE)
+        tk.Label(t, textvariable=self.diag_note, bg=BG, fg=MUTED, anchor="w", justify="left").grid(
+            row=3, column=0, columnspan=2, sticky="w", padx=5, pady=(0, 2))
         self.auto_new_var = tk.BooleanVar(value=bool(self.settings.auto_new_run))
         chk = Check(
             t, text="스톱워치가 멈추면 새 판을 자동으로 시작", variable=self.auto_new_var, command=self._on_auto_new_run,
             bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
             highlightthickness=0, bd=0, anchor="w", cursor="hand2",
         )
-        chk.grid(row=3, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        chk.grid(row=4, column=0, columnspan=2, sticky="w", pady=(10, 0))
         self.auto_new_chk = chk
         self.auto_schema_var = tk.BooleanVar(value=bool(self.settings.auto_schema))
         chk2 = Check(
@@ -498,7 +583,7 @@ class App:
             bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
             highlightthickness=0, bd=0, anchor="w", cursor="hand2",
         )
-        chk2.grid(row=4, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        chk2.grid(row=5, column=0, columnspan=2, sticky="w", pady=(4, 0))
         self.auto_schema_chk = chk2
         self.auto_update_var = tk.BooleanVar(value=bool(self.settings.auto_update))
         chk3 = Check(
@@ -506,7 +591,7 @@ class App:
             bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
             highlightthickness=0, bd=0, anchor="w", cursor="hand2",
         )
-        chk3.grid(row=5, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        chk3.grid(row=6, column=0, columnspan=2, sticky="w", pady=(4, 0))
         self.auto_update_chk = chk3
         self.pack_check_var = tk.BooleanVar(value=bool(self.settings.startup_pack_check))
         chk4 = Check(
@@ -514,11 +599,11 @@ class App:
             bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2,
             highlightthickness=0, bd=0, anchor="w", cursor="hand2",
         )
-        chk4.grid(row=6, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        chk4.grid(row=7, column=0, columnspan=2, sticky="w", pady=(4, 0))
         self.pack_check_chk = chk4
         self.ui_var = tk.DoubleVar(value=self.settings.ui_scale)
         self.ui_row = SliderRow(t, "글자 크기", self.ui_var, 0.9, 2.6, lambda v: f"{v:.1f}x", on_release=self._on_ui_scale)
-        self.ui_row.grid(row=7, column=0, columnspan=2, sticky="ew", pady=(12, 0))
+        self.ui_row.grid(row=8, column=0, columnspan=2, sticky="ew", pady=(12, 0))
 
     def _resync_tabs(self) -> None:
         for sf in self._tab_scrolls.values():
