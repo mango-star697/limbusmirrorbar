@@ -282,6 +282,12 @@ class JeonggaWindow:
             return []
         return personarity.names(IN.SINNERS[SINNERS.index(sinner)], STAR[kind])
 
+    def _taken(self, i: int) -> set:
+        """같은 수감자의 다른 대상이 이미 고른 이름 (같은 E.G.O/인격을 두 번 고르지 않게)."""
+        me = self.targets[i]
+        return {t["persona"] for j, t in enumerate(self.targets)
+                if j != i and t["sinner"] == me["sinner"] and (t["kind"] == "E.G.O") == (me["kind"] == "E.G.O") and t["persona"]}
+
     def add_target(self) -> None:
         if len(self.targets) < 12:
             last = self.targets[-1]
@@ -326,16 +332,23 @@ class JeonggaWindow:
                 row=1, column=1, sticky="ew", pady=(8, 8))
             if t["kind"] == "E.G.O":
                 gv = tk.StringVar(value=t.get("grade", ""))
-                ChoiceRow(b, [("전체", "")] + [(g, g) for g in egodata.GRADES], gv, lambda i=i, gv=gv: self._set(i, "grade", gv.get()),
-                          (FONT, max(7, self.fs[1] - 1)), bg=CARD, pad=5).grid(row=2, column=1, sticky="ew", pady=(0, 8))
+                ChoiceRow(b, [("전체", "")] + [(g, g) for g in egodata.grades_of(t["sinner"])], gv, lambda i=i, gv=gv: self._set(i, "grade", gv.get()),
+                          (FONT, max(7, self.fs[1] - 1)), bg=CARD, pad=5, colors=egodata.RISK_COLOR).grid(row=2, column=1, sticky="ew", pady=(0, 8))
             if True:
                 pv_var = tk.StringVar(value=t["persona"])
-                pp = PillSelect(b, pv_var, [""] + self.personas_of(t["sinner"], t["kind"], t.get("grade", "")), lambda v: v or "선택 안 함", width=220,
+                pp = PillSelect(b, pv_var, [""] + [n for n in self.personas_of(t["sinner"], t["kind"], t.get("grade", ""))
+                                                    if n == t["persona"] or n not in self._taken(i)], lambda v: v or "선택 안 함", width=220,
                                 height=round(36 * self.s), font=self.f, bg=CARD, fill=INNER, line=CARD_LINE, fg=TXT, accent=GOLD,
                                 editable=False, placeholder="E.G.O 선택" if t["kind"] == "E.G.O" else "인격 선택", on_change=lambda i=i, v=pv_var: self._set(i, "persona", v.get(), rebuild=False))
                 pp.grid(row=3 if t["kind"] == "E.G.O" else 2, column=1, sticky="ew")
+            if t["kind"] == "E.G.O" and t["persona"]:
+                g = egodata.grade_of(t["sinner"], t["persona"])
+                gr = tk.Frame(b, bg=CARD)
+                gr.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(10, 0))
+                self._lbl(gr, "위험 등급", SUB).pack(side="left")
+                self._lbl(gr, g, egodata.RISK_COLOR.get(g, GOLD), self.fb).pack(side="right")
             rr = tk.Frame(b, bg=CARD)
-            rr.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(10, 0))
+            rr.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(10, 0))
             self._lbl(rr, "필요 자아 파편", SUB).pack(side="left")
             self._lbl(rr, f"{J.required_fragments(t['kind'])}", GOLD, (FONT, self.f[1] + 3, "bold")).pack(side="right")
             self._paint_portrait(i)

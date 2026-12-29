@@ -15,7 +15,7 @@ def load(sinner: str, name: str) -> Optional[Image.Image]:
     from . import identitynames as IN
     try:
         slot = IN.SINNERS.index("로슈" if sinner == "료슈" else sinner)
-        k = egodata.names(sinner).index(name)
+        k = egodata.all_names(sinner).index(name)
     except ValueError:
         return None
     try:

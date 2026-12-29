@@ -3,7 +3,12 @@
 싱클레어 이후(싱클레어·오티스·그레고르)의 등급은 보유 화면 캡처에서 읽었다."""
 from __future__ import annotations
 
-GRADES = ("ZAYIN", "TETH", "HE", "WAW")
+GRADES = ("ZAYIN", "TETH", "HE", "WAW", "ALEPH")  # ALEPH 는 아직 출시된 것이 없다
+RISK_COLOR = {"ZAYIN": "#78A88A", "TETH": "#8BB6C7", "HE": "#C9A84C", "WAW": "#A58BC8", "ALEPH": "#D16B6B"}
+# 기본 지급 E.G.O: 정가 대상이 아니다 (그림 번호는 전체 목록 위치라 목록에는 그대로 두고 선택에서만 뺀다)
+BASE = {"이상": "오감도", "파우스트": "표상 방출기", "돈키호테": "라 샹그레 데 산쵸", "료슈": "삼라염상", "뫼르소": "타인의 사슬",
+        "홍루": "허환경", "히스클리프": "시체자루", "이스마엘": "작살박이", "로쟈": "던져지는 것", "싱클레어": "지식나무의 가지",
+        "오티스": "토 파토스 마토스", "그레고르": "어느날 갑자기"}
 
 DATA = {
     "이상": (('오감도', 'ZAYIN'), ('차원찢개', 'HE'), ('삼천대세계 [三千大世界]', 'WAW'), ('4번째 성냥불', 'TETH'), ('엄숙한 애도', 'HE'), ('흉탄', 'HE'), ('지난 날', 'ZAYIN'), ('여우비', 'WAW'), ('소망석', 'TETH')),
@@ -16,13 +21,28 @@ DATA = {
     "이스마엘": (('작살박이', 'ZAYIN'), ('오혈읍루 [汚血泣淚]', 'WAW'), ('즉저살 [蝍蛆殺]', 'ZAYIN'), ('크리스마스 악몽', 'HE'), ('지난 날', 'TETH'), ('날갯짓', 'HE'), ('맹목', 'WAW'), ('카포테', 'TETH'), ('분홍욕망', 'TETH'), ('홍염살', 'HE')),
     "로쟈": (('던져지는 것', 'ZAYIN'), ('4번째 성냥불', 'HE'), ('거울촉각', 'TETH'), ('노을 속으로', 'ZAYIN'), ('지정 재판', 'WAW'), ('저주못', 'HE'), ('핏빛욕망', 'WAW'), ('집행', 'HE'), ('들끓는 부식', 'TETH'), ('얼음다리', 'TETH')),
     "싱클레어": (('지식나무의 가지', 'ZAYIN'), ('평생 스튜', 'TETH'), ('하모니', 'HE'), ('오혈읍루 [汚血泣淚]', 'WAW'), ('저주못', 'TETH'), ('낮은울음', 'ZAYIN'), ('9장 2절', 'HE'), ('초롱', 'HE'), ('다가올날', 'TETH')),
-    "오티스": (('난 가위를 낼게, 너는?', 'ZAYIN'), ('마탄', 'HE'), ('차원찢개', 'HE'), ('구속', 'WAW'), ('홀리데이', 'HE'), ('여우비', 'TETH'), ('토파토스 마토스', 'ZAYIN'), ('검은줄기', 'HE'), ('공즉시색', 'TETH')),
-    "그레고르": (('어느날 갑자기', 'ZAYIN'), ('입주 신고', 'TETH'), ('크리스마스 악몽', 'HE'), ('엄숙한 애도', 'HE'), ('지난 날', 'TETH'), ('가시화원', 'WAW'), ('AEDD', 'HE'), ('눈속임', 'ZAYIN'), ('초롱', 'TETH')),
+    "오티스": (('난 가위를 낼게, 너는?', 'ZAYIN'), ('마탄', 'HE'), ('차원찢개', 'HE'), ('구속', 'WAW'), ('홀리데이', 'HE'), ('여우비', 'TETH'), ('토 파토스 마토스', 'ZAYIN'), ('검은줄기', 'HE'), ('공즉시색', 'TETH')),
+    "그레고르": (('어느날 갑자기', 'ZAYIN'), ('입주 신고', 'TETH'), ('크리스마스 악몽', 'HE'), ('엄숙한 애도', 'HE'), ('지난 날', 'TETH'), ('가시 화원', 'WAW'), ('AEDD', 'HE'), ('눈속임', 'ZAYIN'), ('초롱', 'TETH')),
 }
 
 NAMES = {k: tuple(n for n, _g in v) for k, v in DATA.items()}
 
 
+def all_names(sinner: str) -> tuple:
+    """그림 번호의 기준이 되는 전체 목록 (기본 지급 포함, 콜라보 제외)."""
+    return NAMES.get(sinner, ())
+
+
 def names(sinner: str, grade: str = "") -> tuple:
-    """그 수감자의 E.G.O 이름. grade(ZAYIN/TETH/HE/WAW)를 주면 그 등급만."""
-    return tuple(n for n, g in DATA.get(sinner, ()) if not grade or g == grade)
+    """정가로 고를 수 있는 E.G.O 이름 (기본 지급 제외). grade 를 주면 그 위험 등급만."""
+    return tuple(n for n, g in DATA.get(sinner, ()) if n != BASE.get(sinner) and (not grade or g == grade))
+
+
+def grades_of(sinner: str) -> tuple:
+    """그 수감자에게 고를 수 있는 E.G.O 가 있는 위험 등급 (ALEPH 처럼 비어 있으면 빠진다)."""
+    have = {g for n, g in DATA.get(sinner, ()) if n != BASE.get(sinner)}
+    return tuple(g for g in GRADES if g in have)
+
+
+def grade_of(sinner: str, name: str) -> str:
+    return next((g for n, g in DATA.get(sinner, ()) if n == name), "")

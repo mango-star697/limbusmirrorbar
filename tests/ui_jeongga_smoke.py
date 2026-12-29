@@ -56,7 +56,7 @@ assert w.boxes.get() == "3594" and w.box_msg.get() == BOX_MISS
 # 성급별 인격 목록과 그림
 assert all(len(personarity.RARITY[s]) == len(IN.NAMES[s]) for s in IN.SINNERS)
 p3, p2 = w.personas_of("이상", "3성 인격"), w.personas_of("이상", "2성 인격")
-assert len(p3) == 11 and len(p2) == 5 and not set(p3) & set(p2) and len(w.personas_of("이상", "E.G.O")) == 9
+assert len(p3) == 11 and len(p2) == 5 and not set(p3) & set(p2) and len(w.personas_of("이상", "E.G.O")) == 8
 assert "LCE E.G.O:: 초롱" in p2 and "거미집 검지 아비" in p3
 
 # 계산
@@ -91,8 +91,14 @@ assert has_image(w.portraits[0])
 w._set(0, "kind", "E.G.O")
 assert w.targets[0]["persona"] == "" and not has_image(w.portraits[0])
 eg = w.personas_of("이상", "E.G.O")
+assert "오감도" not in eg, "기본 지급 E.G.O 는 대상이 아니다"
 w._set(0, "persona", eg[1], rebuild=False)
 assert has_image(w.portraits[0]), "E.G.O 그림이 안 보임"
+w.add_target()
+assert w.targets[1]["kind"] == "E.G.O" and w.targets[1]["sinner"] == "이상"
+w._set(1, "persona", eg[2], rebuild=False)
+assert eg[1] in w._taken(1) and eg[2] in w._taken(0)
+w.remove_target(1)
 assert "명령 : 용해" not in w.personas_of("파우스트", "E.G.O") and "눈부시지 않은 영광" not in w.personas_of("그레고르", "E.G.O")
 w._set(0, "grade", "HE")
 assert w.personas_of("이상", "E.G.O", "HE") == ["차원찢개", "엄숙한 애도", "흉탄"] and w.targets[0]["persona"] == ""

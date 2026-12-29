@@ -153,8 +153,9 @@ class ChoiceRow(tk.Frame):
     """같은 너비의 선택 카드 줄 (선택된 카드만 금색 테두리 + 반투명 골드 배경)."""
 
     def __init__(self, master, options, variable: tk.StringVar, command: Optional[Callable[[], None]] = None,
-                 font=None, bg=WIN_BG, pad=8, small: Optional[dict] = None):
+                 font=None, bg=WIN_BG, pad=8, small: Optional[dict] = None, colors: Optional[dict] = None):
         super().__init__(master, bg=bg)
+        self.colors = colors or {}
         self.var, self.command = variable, command
         self.cards = {}
         for col, (label, val) in enumerate(options):
@@ -179,7 +180,7 @@ class ChoiceRow(tk.Frame):
             on = v == self.var.get()
             c.restyle(SEL_FILL if on else CARD, GOLD if on else CARD_LINE)
             for w in c.body.winfo_children():
-                w.configure(fg=GOLD if on else TXT)
+                w.configure(fg=self.colors.get(v) or (GOLD if on else TXT))
 
 
 class ActionButton(tk.Canvas):

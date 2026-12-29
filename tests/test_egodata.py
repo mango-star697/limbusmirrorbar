@@ -11,7 +11,7 @@ def test_ego_lists_and_images():
     for sn, ns in egodata.NAMES.items():
         assert len(set(ns)) == len(ns)
         k = IN.SINNERS.index("로슈" if sn == "료슈" else sn)
-        for i, n in enumerate(ns):
+        for i, n in enumerate(egodata.all_names(sn)):
             f = ROOT / "assets" / "ego" / f"{k:02d}_{i:02d}.jpg"
             # 선택 표시에 가려진 첫 칸 (파우스트·료슈·뫼르소의 첫 E.G.O) 만 그림이 없다
             assert f.exists() , (sn, n)
@@ -37,7 +37,12 @@ def test_rarity_table():
 
 
 def test_grades():
-    assert egodata.names("이상", "ZAYIN") == ("오감도", "지난 날")
+    assert egodata.names("이상", "ZAYIN") == ("지난 날",)
     assert sum(len(v) for v in egodata.NAMES.values()) == 115
+    assert sum(len(egodata.names(s)) for s in egodata.NAMES) == 103  # 기본 지급 12종 제외
+    from collections import Counter
+    assert Counter(g for v in egodata.DATA.values() for _n, g in v) == {"ZAYIN": 22, "TETH": 34, "HE": 39, "WAW": 20}  # 콜라보 4종(HE 3, WAW 1) 제외
+    assert egodata.grades_of("이상") == ("ZAYIN", "TETH", "HE", "WAW") and egodata.grades_of("파우스트") == ("TETH", "HE", "WAW")
+    assert egodata.grade_of("이상", "여우비") == "WAW" and egodata.grade_of("오티스", "여우비") == "TETH"
     for sn, v in egodata.DATA.items():
         assert all(g in egodata.GRADES for _n, g in v)
