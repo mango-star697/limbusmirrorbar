@@ -1,0 +1,22 @@
+import pathlib, sys, tkinter as tk
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+from geodeonbar.levelupui import LevelUpWindow
+
+root = tk.Tk()
+w = LevelUpWindow(root, 1.0)
+root.update()
+w.cur.set("60"); w.tgt.set("65"); w.exp.set("0")
+for v, n in zip(w.own, (0, 31, 66, 237)):
+    v.set(str(n))
+w.compute()
+assert "48,960" in w.lines.get() and w.head.get() == "목표 레벨 달성 가능", (w.head.get(), w.lines.get())
+assert "IV 17장" in w.lines.get() or "IV 16장" in w.lines.get()
+w.own[3].set("1"); w.own[2].set("0"); w.own[1].set("0"); w.compute()
+assert "부족" in w.head.get() and "부족한 경험치" in w.lines.get()
+w.cur.set("65"); w.exp.set("3"); w.compute()
+assert "최대 레벨" in w.lines.get()
+w.cur.set("abc"); w.compute()
+assert "정수" in w.lines.get()
+w.schedule(); root.update(); root.after(300, root.quit); root.mainloop()
+w.reset(); assert w.cur.get() == "1" and w.tgt.get() == "65" and w.mode.get() == "waste"
+w.close(); root.destroy(); print("OK")

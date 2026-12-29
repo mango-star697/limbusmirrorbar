@@ -611,6 +611,9 @@ class App:
         jb = LimButton(t, "정가 계산기", self.open_jeongga)
         jb.grid(row=9, column=0, columnspan=2, sticky="ew", padx=3, pady=(12, 3))
         self._buttons.append(jb)
+        lb = LimButton(t, "인격 레벨링 계산기", self.open_levelup)
+        lb.grid(row=10, column=0, columnspan=2, sticky="ew", padx=3, pady=3)
+        self._buttons.append(lb)
 
     def _resync_tabs(self) -> None:
         for sf in self._tab_scrolls.values():
@@ -807,6 +810,15 @@ class App:
             name = self._gift_name_of(gid)
             if name and win.follow(name):
                 break
+
+    def open_levelup(self) -> None:
+        """인격 레벨링 경험치 · 학습 티켓 계산기 (별도 창)."""
+        from .levelupui import LevelUpWindow
+        win = getattr(self, "_levelup_win", None)
+        if win is not None and win.alive():
+            win.win.lift()
+            return
+        self._levelup_win = LevelUpWindow(self.root, float(self.settings.ui_scale))
 
     def open_jeongga(self) -> None:
         """정가 계산기 (별도 창). 패스 화면 · 선택 상자 수량은 게임 화면을 한 번 캡처해서 읽는다."""
