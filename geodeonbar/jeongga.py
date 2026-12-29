@@ -92,6 +92,8 @@ class Plan:
     lines: List[str] = field(default_factory=list)
     runs_expected: Optional[int] = None
     runs_confirmed: Optional[int] = None
+    total_boxes: tuple = (0, 0, 0)  # 보유 상자를 빼기 전 필요한 상자: 최소 / 평균 / 확정
+    extra_boxes: tuple = (0, 0, 0)  # 보유 상자를 뺀 뒤 더 필요한 상자: 최소 / 평균 / 확정
 
 
 def multi_shortfall(targets, owned_by_sinner) -> dict:
@@ -107,7 +109,20 @@ def plan(target: str, owned: int, boxes: int, level: int, xp: int, paid: bool, m
     return plan_shortfall(shortfall(target, owned), boxes, level, xp, paid, mode, remaining)
 
 
+def box_counts(d: int, boxes: int) -> tuple:
+    """(총 필요 상자, 보유 상자를 뺀 추가 필요 상자) - 각각 (최소 3개/상자, 평균 2개/상자, 확정 1개/상자)."""
+    d, boxes = max(0, int(d)), max(0, int(boxes))
+    total = (-(-d // BOX_MAX), -(-d // BOX_AVG), -(-d // BOX_MIN))
+    return total, tuple(max(0, t - boxes) for t in total)
+
+
 def plan_shortfall(d: int, boxes: int, level: int, xp: int, paid: bool, mode: str, remaining: int) -> Plan:
+    p = _plan_core(d, boxes, level, xp, paid, mode, remaining)
+    p.total_boxes, p.extra_boxes = box_counts(d, boxes)
+    return p
+
+
+def _plan_core(d: int, boxes: int, level: int, xp: int, paid: bool, mode: str, remaining: int) -> Plan:
     boxes = max(0, int(boxes))
     if d == 0:
         return Plan("now", 0, "지금 정가 가능", ["필요한 파편을 이미 모았습니다."])

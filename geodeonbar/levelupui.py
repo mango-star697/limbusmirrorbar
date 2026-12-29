@@ -2,7 +2,6 @@
 계산은 levelup.py. 입력이 바뀌면 잠깐(0.15초) 기다렸다가 다시 계산한다 (계산 자체는 아주 빠르다)."""
 from __future__ import annotations
 
-import math
 import tkinter as tk
 from typing import Callable, List, Optional
 
@@ -11,106 +10,8 @@ from . import screenfit
 from .theme import FONT, apply_titlebar
 from .widgets import PillSelect
 
-WIN_BG = "#14110e"
-CARD = "#1d1913"
-CARD_LINE = "#4d3f22"
-INNER = "#120f0c"
-GOLD = "#e0b94f"
-GOLD_LINE = "#8c7436"
-TXT = "#ece6d8"
-SUB = "#a79d86"
-OK = "#8fbf8a"
-BAD = "#d9826a"
-TRACK = "#2e2a24"
-SEL_FILL = "#4a3a20"
-TIER_COLOR = {"I": "#a3a8ad", "II": "#86a08c", "III": "#a98fd6", "IV": "#e0b94f"}
-MODE_GLYPH = {"waste": "◎", "count": "☰", "keep": "◈"}
-MODE_SHORT = {"waste": "낭비 최소화", "count": "수량 최소화", "keep": "고등급 보존"}
-
-
-def _num(s, hi=10 ** 9) -> Optional[int]:
-    s = str(s).replace(",", "").strip()
-    if s == "":
-        return 0
-    if not s.isdigit():
-        return None
-    return min(hi, int(s))
-
-
-def _round_pts(w: float, h: float, r: float) -> List[float]:
-    r = min(r, h / 2, w / 2)
-    pts: List[float] = []
-    for cx, cy, a0 in ((w - r, r, -90), (w - r, h - r, 0), (r, h - r, 90), (r, r, 180)):
-        for k in range(0, 91, 15):
-            t = math.radians(a0 + k)
-            pts += [cx + r * math.cos(t), cy + r * math.sin(t)]
-    return pts
-
-
-class RoundCard(tk.Canvas):
-    """둥근 모서리 카드. 내용은 .body 에 넣는다."""
-
-    def __init__(self, master, fill=CARD, line=CARD_LINE, radius=12, pad=14, bg=WIN_BG, on_click: Optional[Callable] = None):
-        super().__init__(master, bg=bg, highlightthickness=0, bd=0, height=10)
-        self.fill, self.line, self.radius, self.pad = fill, line, radius, pad
-        self.body = tk.Frame(self, bg=fill)
-        self._win = self.create_window(pad, pad, window=self.body, anchor="nw")
-        self.bind("<Configure>", lambda e: self._redraw(e.width, e.height))
-        self.body.bind("<Configure>", lambda _e: self._fit())
-        self.after(30, self._poll)
-        if on_click:
-            for w in (self, self.body):
-                w.bind("<Button-1>", lambda _e: on_click())
-
-    def _poll(self) -> None:
-        """안쪽 칸의 요청 높이가 바뀌면 카드 높이를 맞춘다 (Configure 알림이 안 오는 경우가 있어서 가끔 확인한다)."""
-        try:
-            self._fit()
-            self.after(120, self._poll)
-        except tk.TclError:
-            pass
-
-    def _fit(self) -> None:
-        h = self.body.winfo_reqheight() + 2 * self.pad
-        if int(self.cget("height")) != h:
-            self.configure(height=h)
-
-    def restyle(self, fill=None, line=None) -> None:
-        self.fill, self.line = fill or self.fill, line or self.line
-        self.body.configure(bg=self.fill)
-        for w in self.body.winfo_children():
-            try:
-                w.configure(bg=self.fill)
-            except tk.TclError:
-                pass
-        self._redraw(self.winfo_width(), self.winfo_height())
-
-    def _redraw(self, w: int, h: int) -> None:
-        if w < 4 or h < 4:
-            return
-        self.delete("bg")
-        pts = _round_pts(w - 1, h - 1, self.radius)
-        self.create_polygon(pts, fill=self.fill, outline=self.line, width=1, tags="bg")
-        self.tag_lower("bg")
-        self.itemconfigure(self._win, width=max(1, w - 2 * self.pad))
-
-
-class Bar(tk.Canvas):
-    def __init__(self, master, height=8, bg=CARD, color=GOLD):
-        super().__init__(master, height=height, bg=bg, highlightthickness=0, bd=0)
-        self.color, self.frac, self.hh = color, 0.0, height
-        self.bind("<Configure>", lambda _e: self.set(self.frac))
-
-    def set(self, frac: float) -> None:
-        self.frac = max(0.0, min(1.0, frac))
-        self.delete("all")
-        w, h = self.winfo_width(), self.hh
-        if w < 4:
-            return
-        r = h / 2
-        self.create_line(r, r, w - r, r, width=h, capstyle="round", fill=TRACK)
-        if self.frac > 0:
-            self.create_line(r, r, max(r, r + (w - 2 * r) * self.frac), r, width=h, capstyle="round", fill=self.color)
+from .calcui import (BAD, CARD, CARD_LINE, GOLD, GOLD_LINE, INNER, MODE_GLYPH, MODE_SHORT, OK, SEL_FILL, SUB, TIER_COLOR, TRACK, TXT,  # noqa: E501
+                     WIN_BG, Bar, RoundCard, _num, _round_pts)
 
 
 def ticket_icon(master, tier: str, bg=CARD, size=40) -> tk.Canvas:

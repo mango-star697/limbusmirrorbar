@@ -319,12 +319,14 @@ class PillSelect(tk.Canvas):
     """둥근 알약 모양 드롭다운. 값은 variable(문자열)에 들어가고, 칸에는 fmt(값) 으로 꾸민 글자가 보인다 (예: 'Lv. 50')."""
 
     def __init__(self, master, variable: tk.StringVar, values, fmt=lambda v: str(v), width: int = 230, height: int = 38,
-                 font=None, on_change: Optional[Callable[[], None]] = None, bg=None, fill=None, line=None, fg=None, accent=None):
+                 font=None, on_change: Optional[Callable[[], None]] = None, bg=None, fill=None, line=None, fg=None, accent=None,
+                 editable: bool = True, placeholder: str = "선택"):
         from .theme import BG as _BG, EDGE as _EDGE, GOLD as _GOLD, PANEL2 as _P2, TEXT as _T
 
         self.bg, self.fill, self.line, self.fg, self.accent = bg or _BG, fill or _P2, line or _EDGE, fg or _T, accent or _GOLD
         super().__init__(master, width=width, height=height, bg=self.bg, highlightthickness=0, bd=0, cursor="hand2")
         self.var, self.values, self.fmt, self.font, self.on_change = variable, [str(v) for v in values], fmt, font, on_change
+        self.editable, self.placeholder = editable, placeholder
         self.w, self.h = width, height
         self._pop: Optional[tk.Toplevel] = None
         self._hover = False
@@ -342,6 +344,8 @@ class PillSelect(tk.Canvas):
         self.entry.bind("<Down>", lambda _e: self._step(-1))
         self.entry.bind("<FocusIn>", lambda _e: self.entry.select_range(0, "end"))
         self.bind("<Button-1>", self._click)
+        self.wheel_owner = True
+        self.entry.wheel_owner = True
         for w in (self, self.entry):
             w.bind("<Enter>", lambda _e: self._set_hover(True))
             w.bind("<Leave>", lambda _e: self._set_hover(False))
@@ -358,7 +362,7 @@ class PillSelect(tk.Canvas):
         self.draw()
 
     def _click(self, e) -> None:
-        if e.x >= self.w - self.h:  # 오른쪽 화살표: 목록 열기
+        if not self.editable or e.x >= self.w - self.h:  # 오른쪽 화살표 (고르기만 되는 칸은 어디든): 목록 열기
             self.toggle()
         else:
             self.entry.focus_set()
@@ -382,6 +386,8 @@ class PillSelect(tk.Canvas):
         self.ev.set(self.var.get())
 
     def _step(self, d: int) -> str:
+        if not self.editable:
+            return "break"
         cur = self.var.get()
         i = self.values.index(cur) if cur in self.values else 0
         j = min(max(i + d, 0), len(self.values) - 1)
@@ -413,10 +419,15 @@ class PillSelect(tk.Canvas):
             t = math.radians(k + 90)
             flat += [r + (r - 1) * math.cos(t), r + (r - 1) * math.sin(t)]
         self.create_polygon(flat, fill=self.fill, outline=self.accent if self._hover or self._pop else self.line, width=1)
-        pre = self.fmt("") if self.fmt("") else ""
-        self.create_text(r, h / 2, text=pre, anchor="w", fill=self.fg, font=self.font)
-        px = r + self._font.measure(pre) + 2
-        self.create_window(px, h / 2, window=self.entry, anchor="w", width=max(20, int(w - h - px)))
+        if not self.editable:
+            v = self.var.get()
+            self.create_text(r, h / 2, text=self.fmt(v) if v != "" else self.placeholder, anchor="w",
+                             fill=self.fg if v != "" else self.line, font=self.font, width=max(10, w - h - r // 2))
+        else:
+            pre = self.fmt("") if self.fmt("") else ""
+            self.create_text(r, h / 2, text=pre, anchor="w", fill=self.fg, font=self.font)
+            px = r + self._font.measure(pre) + 2
+            self.create_window(px, h / 2, window=self.entry, anchor="w", width=max(20, int(w - h - px)))
         cx, cy = w - r, h / 2
         self.create_line(cx - 5, cy - 2, cx, cy + 3, cx + 5, cy - 2, fill=self.line if not self._pop else self.accent, width=2)
 

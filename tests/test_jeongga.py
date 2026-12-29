@@ -50,3 +50,10 @@ def test_multi_targets_share_sinner_fragments():
     r = J.multi_shortfall([("이상", "3성 인격"), ("이상", "2성 인격"), ("파우스트", "E.G.O")], {"이상": 500, "파우스트": 0})
     assert r == {"이상": (550, 500, 50), "파우스트": (400, 0, 400)}
     assert J.plan_shortfall(450, 450, 1, 0, True, "노멀", 0).headline == "보유 상자로 확정 가능"
+
+
+def test_box_counts_min_avg_confirmed():
+    assert J.box_counts(1050, 0) == ((350, 525, 1050), (350, 525, 1050))
+    assert J.box_counts(100, 50) == ((34, 50, 100), (0, 0, 50))
+    p = J.plan_shortfall(100, 50, 1, 0, True, "노멀", 0)
+    assert p.status == "expected" and p.extra_boxes == (0, 0, 50)
