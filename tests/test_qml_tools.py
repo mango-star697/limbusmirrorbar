@@ -62,3 +62,21 @@ def test_dex_bridge_search_detail_and_qml_loads():
     b.setMode("gift")
     v = _load("GiftDexMain.qml", b, ("gift", GiftImages(lambda n: None)))
     v.destroy()
+
+
+def test_rich_colors_numbers_and_keywords_without_changing_text():
+    import re
+    from geodeonbar.qt.giftdex_qml import rich
+    t = "화상 횟수가 3 이상이면 15% 피해, 피해량 +7.5% <b>"
+    h = rich(t)
+    assert 'color="#FF9898">화상' in h and ">3<" in h and ">15%<" in h and "&lt;b&gt;" in h
+    import html
+    assert html.unescape(re.sub(r"<[^>]+>", "", h)) == t
+
+
+def test_dex_alpha_floor_and_scaling():
+    b = DexBridge(build([], []))
+    b.setAlpha(0.0)
+    assert b.d["alpha"] == 0.25  # 완전히 비우지 않는다 (Windows 가 빈 픽셀을 클릭 투과로 처리)
+    b.setAlpha(5)
+    assert b.d["alpha"] == 1.0

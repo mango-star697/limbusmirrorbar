@@ -87,3 +87,31 @@ def disable(window) -> None:
         _frame(c, dwm, hwnd, 0)
     except Exception:  # noqa: BLE001
         pass
+
+
+def enable_hwnd(hwnd: int) -> bool:
+    """Qt 창처럼 Tk 가 아닌 창(hwnd)에 시스템 아크릴을 켠다. 실패하면 되돌리고 False (그러면 호출한 쪽이 반투명 차콜 배경만 쓴다)."""
+    if not supported() or not hwnd:
+        return False
+    try:
+        import ctypes
+        dwm = ctypes.windll.dwmapi
+        rcs = [_set(ctypes, dwm, hwnd, _DARK, 1), _frame(ctypes, dwm, hwnd, -1), _set(ctypes, dwm, hwnd, _BACKDROP, _BACKDROP_ACRYLIC)]
+        if any(rc != 0 for rc in rcs):
+            disable_hwnd(hwnd)
+            return False
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def disable_hwnd(hwnd: int) -> None:
+    if sys.platform != "win32" or not hwnd:
+        return
+    try:
+        import ctypes
+        dwm = ctypes.windll.dwmapi
+        _set(ctypes, dwm, hwnd, _BACKDROP, _BACKDROP_NONE)
+        _frame(ctypes, dwm, hwnd, 0)
+    except Exception:  # noqa: BLE001
+        pass

@@ -5,7 +5,10 @@ import "."
 // 기프트 도감 (QML). 왼쪽 = 검색 + 이미지 카드 목록, 오른쪽 = 상세 (목록과 분리된 패널). 선택된 카드에만 골드 강조.
 Rectangle {
     id: root
-    color: Tokens.bg
+    readonly property real a: bridge.d.alpha                       // 전체 배경
+    readonly property real cardA: a + (1 - a) * 0.33              // 카드 (기본 70% -> 80%)
+    readonly property real panelA: a + (1 - a) * 0.60             // 상세 패널 (기본 70% -> 88%)
+    color: Qt.rgba(0.098, 0.102, 0.098, a)                         // 차콜 블랙, 면 자체의 알파만 (글자·그림은 100%)
     readonly property var d: bridge.d
     readonly property var det: bridge.d.detail
     readonly property bool wide: width >= 760
@@ -18,6 +21,18 @@ Rectangle {
             width: parent.width; height: 38; spacing: 8
             Text { text: "도감"; color: Tokens.champagne; font.family: Tokens.font; font.pixelSize: 24; font.bold: true }
             Item { Layout.fillWidth: true }
+            Text { text: "배경"; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 12 }
+            Item {
+                id: sl; Layout.preferredWidth: 110; Layout.preferredHeight: 24
+                readonly property real v: (root.a - 0.25) / 0.75
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: "#30312B"
+                    Rectangle { width: parent.width * sl.v; height: parent.height; radius: 3; color: Tokens.bronze } }
+                Rectangle { x: (sl.width - width) * sl.v; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 14; radius: 7; color: Tokens.champagne; border.width: 1; border.color: Tokens.bronze }
+                MouseArea { anchors.fill: parent; function setv(mx) { bridge.setAlpha(0.25 + 0.75 * Math.max(0, Math.min(1, mx / width))) }
+                    onPressed: (m) => setv(m.x); onPositionChanged: (m) => { if (pressed) setv(m.x) } }
+            }
+            Text { text: Math.round(root.a * 100) + "%"; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 12; Layout.preferredWidth: 32 }
+            Btn { visible: root.d.acrylicAvail; text: "유리 블러"; checked: root.d.acrylic; onClicked: bridge.setAcrylic(!root.d.acrylic) }
             Btn { text: "기프트"; checked: root.d.mode === "gift"; onClicked: bridge.setMode("gift") }
             Btn { text: "인격 조건"; checked: root.d.mode === "persona"; onClicked: bridge.setMode("persona") }
         }
@@ -32,10 +47,11 @@ Rectangle {
                 Column {
                     id: lhead
                     width: parent.width; spacing: 8
-                    Field { width: parent.width; visible: root.d.mode === "gift"; numeric: false; placeholder: "이름 · 재료 · 효과 검색 (예: IV, 화상, 합성)"; text: root.d.query; onEdited: (t) => bridge.setQuery(t) }
+                    Field { width: parent.width; visible: root.d.mode === "gift"; numeric: false; placeholder: "기프트 이름 · 재료 · 효과 검색 (예: IV, 화상, 합성)"; text: root.d.query; onEdited: (t) => bridge.setQuery(t) }
                     RowLayout {
                         width: parent.width; spacing: 8
                         Combo {
+                            raised: true
                             Layout.fillWidth: true; visible: root.d.mode === "gift"
                             model: root.d.kws; currentIndex: Math.max(0, root.d.kws.indexOf(root.d.kw))
                             onActivated: (i) => bridge.setKeyword(root.d.kws[i])
@@ -60,11 +76,20 @@ Rectangle {
                                 required property var modelData
                                 required property int index
                                 readonly property bool on: index === root.d.sel
-                                width: grid.cw; height: grid.cards ? grid.cw + 30 : 40
+                                width: grid.cw; height: grid.cards ? grid.cw + 36 : 40
                                 radius: Tokens.cardRadius - 2
-                                color: on ? "#3A3022" : (ma.containsMouse ? "#2D2E2B" : Tokens.card)
-                                border.width: on ? 1 : 0; border.color: Tokens.gold
-                                Behavior on color { ColorAnimation { duration: Tokens.anim } }
+                                gradient: Gradient {
+                                    GradientStop { position: 0; color: Qt.alpha(card.on ? "#44381F" : (ma.containsMouse ? "#363733" : "#2E2F2B"), root.cardA) }
+                                    GradientStop { position: 1; color: Qt.alpha(card.on ? "#32291A" : (ma.containsMouse ? "#2A2B28" : "#232421"), root.cardA) }
+                                }
+                                border.width: on ? 1 : 0; border.color: Tokens.champagne
+                                Rectangle {  // 상단 빛 반사
+                                    x: parent.radius; y: 1; width: parent.width - parent.radius * 2; height: 1
+                                    gradient: Gradient { orientation: Gradient.Horizontal
+                                        GradientStop { position: 0; color: "transparent" }
+                                        GradientStop { position: 0.5; color: Qt.rgba(0.94, 0.84, 0.64, 0.28) }
+                                        GradientStop { position: 1; color: "transparent" } }
+                                }
                                 Image {
                                     visible: grid.cards
                                     anchors { top: parent.top; topMargin: 6; left: parent.left; right: parent.right }
@@ -75,7 +100,7 @@ Rectangle {
                                     anchors { bottom: parent.bottom; bottomMargin: 4; left: parent.left; right: parent.right; leftMargin: 4; rightMargin: 4 }
                                     horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                                     text: (modelData.tier ? modelData.tier + " " : "") + modelData.name
-                                    color: card.on ? Tokens.champagne : Tokens.text; font.family: Tokens.font; font.pixelSize: 11
+                                    color: card.on ? Tokens.champagne : Tokens.text; font.family: Tokens.font; font.pixelSize: 13
                                 }
                                 RowLayout {
                                     visible: !grid.cards
@@ -91,7 +116,7 @@ Rectangle {
             }
             // ---------- 상세 ----------
             Card {
-                Layout.fillWidth: true; Layout.fillHeight: true; raised: true; padding: 14
+                Layout.fillWidth: true; Layout.fillHeight: true; raised: true; padding: 14; alpha: root.panelA
                 visible: root.wide || root.det.name !== undefined || root.det.title !== undefined
                 ScrollArea {
                     id: ds
@@ -165,7 +190,7 @@ Rectangle {
                 visible: modelData.labels.length > 0; spacing: 6
                 Repeater { model: modelData.labels; Btn { required property string modelData; required property int index; text: modelData; checked: index === parent.parent.parent.modelData.cur; onClicked: bridge.pickStage(parent.parent.parent.modelData.key, index) } }
             }
-            Text { width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.25; text: modelData.body; color: Tokens.text; font.family: Tokens.font; font.pixelSize: 13 }
+            Text { width: parent.width; wrapMode: Text.Wrap; lineHeight: 1.45; textFormat: Text.StyledText; text: modelData.html; color: Tokens.text; font.family: Tokens.font; font.pixelSize: 13 }
         }
     }
     Component {
@@ -174,11 +199,18 @@ Rectangle {
             spacing: 6
             Repeater {
                 model: modelData.tokens
-                Row {
+                Item {
+                    id: rtok
                     required property var modelData
-                    spacing: 4
-                    Image { visible: modelData.kind === "name"; width: 26; height: 26; source: modelData.img; fillMode: Image.PreserveAspectFit; asynchronous: false; smooth: true }
-                    Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.text; color: Tokens.text; font.family: Tokens.font; font.pixelSize: 13 }
+                    width: rrow.implicitWidth; height: 40
+                    Row {
+                        id: rrow
+                        spacing: 4
+                        Image { visible: rtok.modelData.kind === "name"; width: 40; height: 40; source: rtok.modelData.img; fillMode: Image.PreserveAspectFit; asynchronous: false; smooth: true }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: rtok.modelData.text; color: rtok.modelData.kind === "name" ? Tokens.champagne : Tokens.text; font.family: Tokens.font; font.pixelSize: 13
+                            font.underline: rtok.modelData.kind === "name" && rma.containsMouse }
+                    }
+                    MouseArea { id: rma; anchors.fill: parent; enabled: rtok.modelData.kind === "name"; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bridge.gotoGift(rtok.modelData.text) }
                 }
             }
         }
@@ -215,7 +247,7 @@ Rectangle {
                 Row {
                     required property var modelData
                     spacing: 4
-                    Image { width: 26; height: 26; source: modelData.img; fillMode: Image.PreserveAspectFit; asynchronous: false; smooth: true }
+                    Image { width: 34; height: 34; source: modelData.img; fillMode: Image.PreserveAspectFit; asynchronous: false; smooth: true }
                     Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.text; color: Tokens.champagne; font.family: Tokens.font; font.pixelSize: 13; font.underline: refMa.containsMouse
                         MouseArea { id: refMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bridge.gotoGift(modelData.name) } }
                 }

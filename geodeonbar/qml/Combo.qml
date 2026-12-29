@@ -5,10 +5,16 @@ import QtQuick.Controls.Basic
 ComboBox {
     id: control
     implicitHeight: 34
+    property bool raised: false   // true 면 선택 단추(Btn)와 같은 돌출 질감
     font.family: Tokens.font; font.pixelSize: Tokens.fs
     background: Rectangle {
-        radius: Tokens.btnRadius; color: Tokens.inset; border.width: 1
-        border.color: control.popup.visible ? Tokens.bronze : (control.hovered ? Tokens.line : "transparent")
+        radius: Tokens.btnRadius; border.width: 1
+        color: control.raised ? "transparent" : Tokens.inset
+        gradient: control.raised ? raisedGrad : null
+        Gradient { id: raisedGrad
+            GradientStop { position: 0; color: control.hovered ? "#3A3B37" : Tokens.raised }
+            GradientStop { position: 1; color: control.hovered ? "#2F302C" : "#292A27" } }
+        border.color: control.popup.visible ? Tokens.bronze : (control.raised ? Qt.rgba(1, 1, 1, 0.04) : (control.hovered ? Tokens.line : "transparent"))
         Behavior on border.color { ColorAnimation { duration: Tokens.anim } }
     }
     contentItem: Text {

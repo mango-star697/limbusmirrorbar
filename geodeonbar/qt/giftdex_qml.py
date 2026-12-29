@@ -2,6 +2,9 @@
 그림은 image://gift/<이름> (비율 유지, 키워드 배지 포함) 으로 불러온다."""
 from __future__ import annotations
 
+import html
+import json
+import re
 import sys
 from pathlib import Path
 from typing import Callable, List, Optional
@@ -18,6 +21,26 @@ from ..synthfind import ALL, keywords, recipe_tokens, search
 QML_DIR = Path(__file__).resolve().parent.parent / "qml"
 ROMAN = {1: "Ⅰ", 2: "Ⅱ", 3: "Ⅲ", 4: "Ⅳ", 5: "Ⅴ"}
 KW_COLOR = {"화상": "#FF9898", "출혈": "#FFB56B", "진동": "#F5D65C", "파열": "#A6DB70", "침잠": "#AED7FF", "호흡": "#91B9FF", "충전": "#D4A6EF"}
+
+
+_NUM = re.compile(r"[+\-]?\d+(?:\.\d+)?(?:/\d+)?%?")
+_KW = re.compile("|".join(KW_COLOR))
+
+
+def rich(text: str) -> str:
+    """효과 글 보여 주기용 색칠: 수치(3회, 15%, +7.5%)는 금색, 상태 키워드(화상, 출혈 ...)는 키워드 색. 글자 자체는 바꾸지 않는다."""
+    out, pos = [], 0
+    for m in re.finditer(_NUM.pattern + "|" + _KW.pattern, text):
+        out.append(html.escape(text[pos:m.start()]))
+        t = m.group(0)
+        col = KW_COLOR.get(t, "#E8C27A")
+        out.append(f'<font color="{col}">{html.escape(t)}</font>')
+        pos = m.end()
+    out.append(html.escape(text[pos:]))
+    return "".join(out).replace("\n", "<br>")
+
+
+ALPHA_MIN, ALPHA_DEFAULT = 0.25, 0.70  # 완전히 비면 Windows 가 그 픽셀을 클릭 투과로 처리하므로 바닥을 둔다
 
 
 def gift_url(name: str, kw: str = "") -> str:
@@ -65,6 +88,9 @@ class DexBridge(QObject):
         self.ret = ""
         self.stage_idx: dict = {}
         self.combo_open: set = set()
+        self.alpha = ALPHA_DEFAULT
+        self.acrylic = False
+        self.view = None
         self._d: dict = {}
         self._refresh()
 
@@ -81,7 +107,8 @@ class DexBridge(QObject):
         self._build()
 
     def _build(self) -> None:
-        d = {"mode": self.mode, "query": self.query, "kw": self.kw, "kws": [ALL] + keywords(self.rows), "ret": self.ret}
+        from .. import dwmglass
+        d = {"alpha": self.alpha, "acrylic": self.acrylic, "acrylicAvail": dwmglass.supported(), "mode": self.mode, "query": self.query, "kw": self.kw, "kws": [ALL] + keywords(self.rows), "ret": self.ret}
         if self.mode == "gift":
             self.sel = min(self.sel, max(0, len(self.shown) - 1))
             d["items"] = [self._label(r) for r in self.shown]
@@ -128,10 +155,11 @@ class DexBridge(QObject):
         def effect(text: str, key: str) -> dict:
             stages = effectstages.split_stages(text)
             if not stages:
-                return {"type": "effect", "key": key, "labels": [], "body": effectstages.plain_text(text).strip(), "cur": 0}
+                return {"type": "effect", "key": key, "labels": [], "body": effectstages.plain_text(text).strip(), "html": rich(effectstages.plain_text(text).strip()), "cur": 0}
             i = self.stage_idx.get((r["name"], key), 0)
             i = i if 0 <= i < len(stages) else 0
-            return {"type": "effect", "key": key, "labels": [s[0] for s in stages], "body": "\n".join(p.strip() for p in stages[i][1].split("\n") if p.strip()), "cur": i}
+            body = "\n".join(p.strip() for p in stages[i][1].split("\n") if p.strip())
+            return {"type": "effect", "key": key, "labels": [s[0] for s in stages], "body": body, "html": rich(body), "cur": i}
 
         def status_kw(row: dict) -> None:
             if row.get("kw"):
@@ -291,6 +319,24 @@ class DexBridge(QObject):
         if self.ret:
             self.gotoGift(self.ret)
 
+    @Slot(float)
+    def setAlpha(self, a):
+        self.alpha = max(ALPHA_MIN, min(1.0, float(a)))
+        self._emit()
+        self.prefsChanged.emit("alpha", self.alpha)
+
+    @Slot(bool)
+    def setAcrylic(self, on):
+        """Windows 시스템 아크릴 블러. 안 되면 꺼 둔 채로 두고 반투명 차콜 배경만 쓴다."""
+        from .. import dwmglass
+        ok = False
+        if self.view is not None:
+            hwnd = int(self.view.winId())
+            ok = dwmglass.enable_hwnd(hwnd) if on else (dwmglass.disable_hwnd(hwnd) or False)
+        self.acrylic = bool(on and ok)
+        self._emit()
+        self.prefsChanged.emit("acrylic", self.acrylic)
+
     @Slot(str, "QVariant")
     def setPref(self, key, val):
         self.prefsChanged.emit(key, val)
@@ -341,10 +387,31 @@ def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     app = QGuiApplication(sys.argv[:1])
     repo = PackRepository(data_dir())
+    from PySide6.QtGui import QColor, QSurfaceFormat
+    fmt = QSurfaceFormat()
+    fmt.setAlphaBufferSize(8)
+    QSurfaceFormat.setDefaultFormat(fmt)
     view = QQuickView()
+    view.setColor(QColor(0, 0, 0, 0))  # 창 전체 opacity 는 건드리지 않는다. 배경 면마다 알파를 따로 준다
     view.engine().addImageProvider("gift", GiftImages(icon_loader(repo)))
     view.engine().addImportPath(str(QML_DIR.parent))
     br = make_bridge_from_repo(repo)
+    br.view = view
+    prefs_path = Path(data_dir()).parent / "dex_qml.json"
+    try:
+        pr = json.loads(prefs_path.read_text(encoding="utf-8"))
+        br.alpha = max(ALPHA_MIN, min(1.0, float(pr.get("alpha", ALPHA_DEFAULT))))
+    except (OSError, ValueError, TypeError):
+        pr = {}
+
+    def save_pref(key, val):
+        pr[key] = val
+        try:
+            prefs_path.write_text(json.dumps(pr), encoding="utf-8")
+        except OSError:
+            pass
+    br.prefsChanged.connect(save_pref)
+    br._emit()
     if "--query" in argv:
         br.setQuery(argv[argv.index("--query") + 1])
     view.rootContext().setContextProperty("bridge", br)
@@ -360,6 +427,10 @@ def main(argv=None) -> int:
         w, h = (int(x) for x in argv[argv.index("--size") + 1].split("x"))
     view.resize(w, h)
     view.show()
+    if pr.get("acrylic"):
+        br.setAcrylic(True)
+    if "--alpha" in argv:
+        br.setAlpha(float(argv[argv.index("--alpha") + 1]))
     if "--shot" in argv:
         out = argv[argv.index("--shot") + 1]
         QTimer.singleShot(1500, lambda: (view.grabWindow().save(out), app.quit()))

@@ -6,6 +6,7 @@ Item {
     default property alias content: inner.data
     property int padding: Tokens.pad
     property bool raised: false
+    property real alpha: 1.0          // 배경 면의 불투명도 (글자·그림은 따로 그려지므로 영향 없음)
     implicitHeight: inner.implicitHeight + padding * 2
     implicitWidth: inner.implicitWidth + padding * 2
 
@@ -15,7 +16,7 @@ Item {
             required property int index
             x: -index; y: 2 + index * 1.5; width: root.width + index * 2; height: root.height
             radius: Tokens.cardRadius + index
-            color: "#000000"; opacity: 0.10 - index * 0.02
+            color: "#000000"; opacity: (0.10 - index * 0.02) * root.alpha
         }
     }
     Rectangle {
@@ -23,8 +24,8 @@ Item {
         anchors.fill: parent
         radius: Tokens.cardRadius
         gradient: Gradient {
-            GradientStop { position: 0.0; color: root.raised ? Tokens.raised : Qt.lighter(Tokens.card, 1.06) }
-            GradientStop { position: 1.0; color: root.raised ? Qt.darker(Tokens.raised, 1.1) : Tokens.card }
+            GradientStop { position: 0.0; color: Qt.alpha(root.raised ? Tokens.raised : Qt.lighter(Tokens.card, 1.06), root.alpha) }
+            GradientStop { position: 1.0; color: Qt.alpha(root.raised ? Qt.darker(Tokens.raised, 1.1) : Tokens.card, root.alpha) }
         }
         border.width: 1
         border.color: Qt.rgba(1, 1, 1, 0.045)
