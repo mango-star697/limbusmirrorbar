@@ -156,20 +156,6 @@ def compute_ocr_rois(width: int, height: int, safe_left: int = 0, safe_right: in
     )
 
 
-def owned_modal_slots(width: int, height: int, rows: int = 3, cols: int = 5) -> List[Rect]:
-    """왼쪽 위 상자 버튼으로 여는 '보유 E.G.O 기프트' 창의 기프트 칸 (PC 창 실측: 높이 847 기준 칸 89, 가로 간격 105, 세로 간격 94)."""
-    h = float(height)
-    left0 = width / 2.0 - h * 0.0071
-    top0 = h * 0.3388
-    size, sx, sy = h * 0.105, h * 0.124, h * 0.111
-    out: List[Rect] = []
-    for r in range(rows):
-        for c in range(cols):
-            x, y = left0 + c * sx, top0 + r * sy
-            out.append(Rect(_round(x), _round(y), _round(x + size), _round(y + size)))
-    return out
-
-
 # ---- 테마팩 선택 화면 ('N층 테마팩 선택' + 카드 5장) ----
 PACK_SELECT_SLOTS = 5
 _SLOT_STEP = 0.2855  # 카드 가운데끼리의 간격 (화면 높이 기준)
