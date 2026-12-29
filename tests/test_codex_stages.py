@@ -69,3 +69,14 @@ def test_every_link_has_a_member_list():
         c = persondata.condition_from_effect(r["effect"] or "")
         if c:
             assert persondata.members(c), r["name"]
+
+
+def test_formation_condition():
+    f = persondata.formation_condition
+    assert f(BY["치성"]["effect"]) == ("출혈", 5)
+    assert f(BY["이전칠자"]["effect"]) == ("파열", 5)  # 파열 인격 목록은 아직 없지만 조건은 보인다
+    assert persondata.condition_from_effect(BY["이전칠자"]["effect"]) is None  # 목록이 없으니 링크는 없다
+    for n in ("거대한 선물 보따리", "혈염도", "수술용 메스", "만년 화롯불"):
+        assert f(BY[n]["effect"]) is None, n
+    n = [r["name"] for r in ROWS if f(r["effect"] or "")]
+    assert "치성" in n and "이전칠자" in n and all(f(BY[x]["effect"])[1] >= 1 for x in n)

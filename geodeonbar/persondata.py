@@ -349,6 +349,23 @@ def condition_from_effect(effect: str) -> Optional[str]:
     return None
 
 
+_NEED_RE = re.compile(r"인격이\s*(\d+)\s*(?:인|명)\s*이상")
+
+
+def formation_condition(effect: str) -> Optional[Tuple[str, int]]:
+    """효과 글의 편성 조건 -> (키워드, 필요한 인격 수). '파열 위력 또는 파열 횟수를 부여하는 공격 스킬을 보유한 인격이 5인 이상'.
+    인격 도감에 목록이 아직 없는 키워드(파열)도 조건 자체는 알려 준다. 키워드가 하나로 정해지지 않거나 'N인 이상'이 아니면 None."""
+    for ln in (effect or "").split("\n"):
+        head, sep, tail = ln.partition("스킬을 보유한")
+        m = _NEED_RE.match(tail.lstrip()) if sep else None
+        if not m:
+            continue
+        found = [k for k in _STATUS_KEYWORDS if k in head]
+        if len(found) == 1:
+            return found[0], int(m.group(1))
+    return None
+
+
 # 이 기프트가 세는 인격 조건 (기프트 자신의 키워드와는 별개: 데스페라도의 키워드는 관통)
 GIFT_CONDITIONS: Dict[str, str] = {"데스페라도": "탄환 획득·소모"}
 

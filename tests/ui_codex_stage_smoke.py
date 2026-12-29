@@ -137,3 +137,13 @@ assert "적용 대상  편성 1~3번 인격" in t and "세 종류를 모두 사�
 for n in ("생강꽃 가지", "부치지 못한 편지"):
     assert "15층 범용 추천" not in pick(n), n
 print("recommend ok")
+
+# 9) 편성 조건: 치성 · 이전칠자 둘 다 보이고(링크는 목록이 있는 치성에만, 조건 바로 아래), 편성 제한 없는 기프트는 숨긴다
+t = pick("치성").splitlines()
+i = t.index("편성 조건: 출혈 인격 5명 이상")
+assert t[i + 1] == "조건에 맞는 인격 보기" and t[i - 1].strip()
+t = pick("이전칠자").splitlines()
+assert "편성 조건: 파열 인격 5명 이상" in t and "조건에 맞는 인격 보기" not in t
+t = pick("거대한 선물 보따리")
+assert "편성 조건" not in t
+print("formation ok")

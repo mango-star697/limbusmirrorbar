@@ -507,6 +507,7 @@ class SynthWindow:
         for _k, _c in KW_COLOR.items():  # 제목 아래 키워드 줄만 (효과 본문의 같은 단어는 본문색 그대로)
             self.txt.tag_configure("kw_" + _k, foreground=_c)
         self.txt.tag_configure("link", foreground=SKY, underline=True, spacing3=6)
+        self.txt.tag_configure("fcond", font=(FONT, self.fs, "bold"), foreground=INK, spacing3=3)
         self._STAB_ON = dict(foreground=READ_PANEL, background=SKY, font=(FONT, self.fs, "bold"))  # 고른 단계 탭
         self._STAB_OFF = dict(foreground=SOFT, background="#242c35", font=(FONT, self.fs))
         self.txt.tag_configure("stab", spacing1=4, spacing3=6)
@@ -1396,7 +1397,10 @@ class SynthWindow:
         t.insert("end", f"{tier} {r['name']}\n".lstrip(), "title")
         for line in self._meta_lines(r, kind):  # 제목(등급 이름) 아래: 키워드만, 강화 여부, 팩 한정은 각각 따로 한 줄
             t.insert("end", line + "\n", ("meta", "kw_" + line) if line in KW_COLOR else "meta")
-        if self._gift_persona_cond(r):  # 이 기프트가 세는 인격 조건이 있으면 바로 볼 수 있게
+        fc = persondata.formation_condition(r.get("effect") or "")
+        if fc:  # 편성 조건 (인격 목록이 아직 없는 키워드여도 조건은 먼저 보여 준다). 편성 제한이 없는 기프트에서는 숨긴다
+            t.insert("end", f"편성 조건: {fc[0]} 인격 {fc[1]}명 이상\n", "fcond")
+        if self._gift_persona_cond(r):  # 이 기프트가 세는 인격 조건이 있으면 바로 볼 수 있게 (편성 조건 바로 아래)
             t.insert("end", "조건에 맞는 인격 보기\n", ("link", "persona_link"))
         if kind == "히든":  # 조합식 없이 효과만
             t.insert("end", "효과\n", "head")
