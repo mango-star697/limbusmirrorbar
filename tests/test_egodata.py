@@ -18,14 +18,14 @@ def test_ego_lists_and_images():
 
 
 def test_collab_ego_left_out():
-    assert "명령: 용해" not in egodata.names("파우스트")
-    assert "영작오[字作品]" not in egodata.names("홍루")
+    assert "명령 : 용해" not in egodata.names("파우스트")
+    assert "영작오 [宁作吾]" not in egodata.names("홍루")
     assert "파도의 만가" not in egodata.names("이스마엘")
     assert "눈부시지 않은 영광" not in egodata.names("그레고르")
 
 
 def test_ego_image_load():
-    assert egoimgs.load("이상", "지난날") is not None
+    assert egoimgs.load("이상", "지난 날") is not None
     assert egoimgs.load("이상", "없는 이름") is None
 
 
@@ -34,3 +34,10 @@ def test_rarity_table():
         assert len(personarity.RARITY[s]) == len(IN.NAMES[s])
     assert len(personarity.names("이상", 3)) == 11 and len(personarity.names("이상", 2)) == 5
     assert personarity.RARITY["이스마엘"][-1] == 0
+
+
+def test_grades():
+    assert egodata.names("이상", "ZAYIN") == ("오감도", "지난 날")
+    assert sum(len(v) for v in egodata.NAMES.values()) == 115
+    for sn, v in egodata.DATA.items():
+        assert all(g in egodata.GRADES for _n, g in v)

@@ -67,10 +67,10 @@ class JeonggaWindow:
             if isinstance(t, dict):
                 self.targets.append({"sinner": t.get("sinner") if t.get("sinner") in SINNERS else SINNERS[0],
                                      "kind": t.get("kind") if t.get("kind") in J.TARGETS else J.TARGETS[0],
-                                     "persona": str(t.get("persona", ""))})
-        self.targets = self.targets or [{"sinner": SINNERS[0], "kind": J.TARGETS[0], "persona": ""}]
+                                     "persona": str(t.get("persona", "")), "grade": t.get("grade") if t.get("grade") in egodata.GRADES else ""})
+        self.targets = self.targets or [{"sinner": SINNERS[0], "kind": J.TARGETS[0], "persona": "", "grade": ""}]
         for t in self.targets:
-            if t["persona"] not in self.personas_of(t["sinner"], t["kind"]):
+            if t["persona"] not in self.personas_of(t["sinner"], t["kind"], t.get("grade", "")):
                 t["persona"] = ""
         saved = st.get("owned")
         self.owned_by = {k: str(v) for k, v in saved.items()} if isinstance(saved, dict) else {}
@@ -272,12 +272,12 @@ class JeonggaWindow:
 
     # ---- 정가 대상 카드 ----
     @staticmethod
-    def personas_of(sinner: str, kind: str = "3성 인격") -> list:
+    def personas_of(sinner: str, kind: str = "3성 인격", grade: str = "") -> list:
         """그 수감자의 그 성급 인격 이름 (보유 인격 목록 순서). E.G.O 는 정가로 얻을 수 있는 E.G.O 이름."""
         if sinner not in SINNERS:
             return []
         if kind == "E.G.O":
-            return list(egodata.names(sinner))
+            return list(egodata.names(sinner, grade))
         if kind not in STAR:
             return []
         return personarity.names(IN.SINNERS[SINNERS.index(sinner)], STAR[kind])
@@ -285,7 +285,7 @@ class JeonggaWindow:
     def add_target(self) -> None:
         if len(self.targets) < 12:
             last = self.targets[-1]
-            self.targets.append({"sinner": last["sinner"], "kind": last["kind"], "persona": ""})
+            self.targets.append({"sinner": last["sinner"], "kind": last["kind"], "persona": "", "grade": ""})
             self._build_targets()
             self.refresh()
 
@@ -324,14 +324,18 @@ class JeonggaWindow:
             kv = tk.StringVar(value=t["kind"])
             ChoiceRow(b, [(k, k) for k in J.TARGETS], kv, lambda i=i, kv=kv: self._set(i, "kind", kv.get()), self.fs, bg=CARD, pad=6).grid(
                 row=1, column=1, sticky="ew", pady=(8, 8))
+            if t["kind"] == "E.G.O":
+                gv = tk.StringVar(value=t.get("grade", ""))
+                ChoiceRow(b, [("전체", "")] + [(g, g) for g in egodata.GRADES], gv, lambda i=i, gv=gv: self._set(i, "grade", gv.get()),
+                          (FONT, max(7, self.fs[1] - 1)), bg=CARD, pad=5).grid(row=2, column=1, sticky="ew", pady=(0, 8))
             if True:
                 pv_var = tk.StringVar(value=t["persona"])
-                pp = PillSelect(b, pv_var, [""] + self.personas_of(t["sinner"], t["kind"]), lambda v: v or "선택 안 함", width=220,
+                pp = PillSelect(b, pv_var, [""] + self.personas_of(t["sinner"], t["kind"], t.get("grade", "")), lambda v: v or "선택 안 함", width=220,
                                 height=round(36 * self.s), font=self.f, bg=CARD, fill=INNER, line=CARD_LINE, fg=TXT, accent=GOLD,
                                 editable=False, placeholder="E.G.O 선택" if t["kind"] == "E.G.O" else "인격 선택", on_change=lambda i=i, v=pv_var: self._set(i, "persona", v.get(), rebuild=False))
-                pp.grid(row=2, column=1, sticky="ew")
+                pp.grid(row=3 if t["kind"] == "E.G.O" else 2, column=1, sticky="ew")
             rr = tk.Frame(b, bg=CARD)
-            rr.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(10, 0))
+            rr.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(10, 0))
             self._lbl(rr, "필요 자아 파편", SUB).pack(side="left")
             self._lbl(rr, f"{J.required_fragments(t['kind'])}", GOLD, (FONT, self.f[1] + 3, "bold")).pack(side="right")
             self._paint_portrait(i)
@@ -369,8 +373,10 @@ class JeonggaWindow:
 
     def _set(self, i: int, key: str, val: str, rebuild: bool = True, persona=None) -> None:
         self.targets[i][key] = val
-        if key in ("sinner", "kind"):
+        if key in ("sinner", "kind", "grade"):
             self.targets[i]["persona"] = persona if persona is not None else ""
+        if key in ("sinner", "kind"):
+            self.targets[i]["grade"] = ""
         if rebuild:
             self._build_targets()
         else:
@@ -424,7 +430,7 @@ class JeonggaWindow:
             pass
 
     def reset(self) -> None:
-        self.targets = [{"sinner": SINNERS[0], "kind": J.TARGETS[0], "persona": ""}]
+        self.targets = [{"sinner": SINNERS[0], "kind": J.TARGETS[0], "persona": "", "grade": ""}]
         self.owned_by = {}
         for v, d in ((self.boxes, "0"), (self.level, ""), (self.xp, ""), (self.paid, ""), (self.remain, "3"), (self.mode, J.MODES[0])):
             v.set(d)

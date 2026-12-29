@@ -93,8 +93,11 @@ assert w.targets[0]["persona"] == "" and not has_image(w.portraits[0])
 eg = w.personas_of("이상", "E.G.O")
 w._set(0, "persona", eg[1], rebuild=False)
 assert has_image(w.portraits[0]), "E.G.O 그림이 안 보임"
-assert "명령: 용해" not in w.personas_of("파우스트", "E.G.O") and "눈부시지 않은 영광" not in w.personas_of("그레고르", "E.G.O")
+assert "명령 : 용해" not in w.personas_of("파우스트", "E.G.O") and "눈부시지 않은 영광" not in w.personas_of("그레고르", "E.G.O")
+w._set(0, "grade", "HE")
+assert w.personas_of("이상", "E.G.O", "HE") == ["차원찢개", "엄숙한 애도", "흉탄"] and w.targets[0]["persona"] == ""
 w._set(0, "kind", "3성 인격")
+assert w.targets[0]["grade"] == ""
 
 # 여러 개 정가: 같은 수감자는 필요량을 합치고, 파편은 수감자마다 따로
 w.add_target()
@@ -111,7 +114,7 @@ w._on_width(500); assert w.right.grid_info()["row"] == 1
 w._on_width(1100); assert w.right.grid_info()["column"] == 1
 w.close()
 w2 = JeonggaWindow(root, pathlib.Path(d) / "j.json", 1.0)  # 저장된 대상 목록이 되살아난다
-assert w2.targets == [{"sinner": "이상", "kind": "3성 인격", "persona": ""}] and w2.owned_by["이상"] == "400"
+assert w2.targets == [{"sinner": "이상", "kind": "3성 인격", "persona": "", "grade": ""}] and w2.owned_by["이상"] == "400"
 w2.close()
 root.destroy()
 print("OK")
