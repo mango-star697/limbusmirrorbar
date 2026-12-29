@@ -17,6 +17,12 @@ w.cur.set("65"); w.exp.set("3"); w.compute()
 assert "최대 레벨" in w.lines.get()
 w.cur.set("abc"); w.compute()
 assert "정수" in w.lines.get()
+w.cur.set("50"); w.tgt.set("65"); root.update()
+p = w.pills[0]
+p.toggle(); root.update()
+assert p._pop is not None
+p._pop.winfo_children()[0].selection_clear(0, "end"); p._pop.winfo_children()[0].selection_set(9); p._pick(p._pop.winfo_children()[0])
+assert w.cur.get() == "10" and p._pop is None and "10레벨" in w.lines.get()
 w.schedule(); root.update(); root.after(300, root.quit); root.mainloop()
 w.reset(); assert w.cur.get() == "1" and w.tgt.get() == "65" and w.mode.get() == "waste"
 w.close(); root.destroy(); print("OK")

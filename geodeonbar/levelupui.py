@@ -7,7 +7,7 @@ from typing import Callable, Optional
 from . import levelup as L
 from . import screenfit
 from .theme import BG, FONT, GOLD, MUTED, PANEL, PANEL2, TEXT, LimButton, apply_titlebar
-from .widgets import Segmented
+from .widgets import PillSelect, Segmented
 
 BAR_BG = "#2a2622"
 
@@ -37,6 +37,7 @@ class LevelUpWindow:
         win.columnconfigure(0, weight=1)
         self._job = None
         self._row = 0
+        self.pills: list = []
         self.cur = tk.StringVar(value="1")
         self.tgt = tk.StringVar(value="65")
         self.exp = tk.StringVar(value="0")
@@ -47,10 +48,13 @@ class LevelUpWindow:
 
         self._section("인격 레벨")
         r = self._line()
-        self._small(r, "현재")
-        self._ent(r, self.cur, 5)
-        self._small(r, "→ 목표")
-        self._ent(r, self.tgt, 5)
+        r.columnconfigure((0, 1), weight=1, uniform="lv")
+        levels = [str(i) for i in range(1, L.MAX_LEVEL + 1)]
+        for col, (label, var) in enumerate((("현재 레벨", self.cur), ("목표 레벨", self.tgt))):
+            tk.Label(r, text=label, bg=BG, fg=MUTED, font=self.f, anchor="w").grid(row=0, column=col, sticky="w", padx=(0, 10))
+            self.pills.append(PillSelect(r, var, levels, lambda v: f"Lv. {v}", width=200, height=round(38 * s), font=self.f,
+                                         on_change=self.compute))
+            self.pills[-1].grid(row=1, column=col, sticky="ew", padx=(0, 10), pady=(2, 4))
         r = self._line()
         self._small(r, "현재 레벨에서 이미 쌓인 경험치 (누적 아님)")
         self._ent(r, self.exp, 8)

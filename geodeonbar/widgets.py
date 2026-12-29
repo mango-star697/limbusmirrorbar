@@ -313,3 +313,103 @@ def fit_wrap(label, pad: int = 6, min_wrap: int = 80):
     label.configure(width=1)
     label.bind("<Configure>", lambda e: label.configure(wraplength=max(min_wrap, e.width - pad)), add="+")
     return label
+
+
+class PillSelect(tk.Canvas):
+    """둥근 알약 모양 드롭다운. 값은 variable(문자열)에 들어가고, 칸에는 fmt(값) 으로 꾸민 글자가 보인다 (예: 'Lv. 50')."""
+
+    def __init__(self, master, variable: tk.StringVar, values, fmt=lambda v: str(v), width: int = 230, height: int = 38,
+                 font=None, on_change: Optional[Callable[[], None]] = None, bg=None, fill=None, line=None, fg=None, accent=None):
+        from .theme import BG as _BG, EDGE as _EDGE, GOLD as _GOLD, PANEL2 as _P2, TEXT as _T
+
+        self.bg, self.fill, self.line, self.fg, self.accent = bg or _BG, fill or _P2, line or _EDGE, fg or _T, accent or _GOLD
+        super().__init__(master, width=width, height=height, bg=self.bg, highlightthickness=0, bd=0, cursor="hand2")
+        self.var, self.values, self.fmt, self.font, self.on_change = variable, [str(v) for v in values], fmt, font, on_change
+        self.w, self.h = width, height
+        self._pop: Optional[tk.Toplevel] = None
+        self._hover = False
+        self.bind("<Button-1>", lambda _e: self.toggle())
+        self.bind("<Enter>", lambda _e: self._set_hover(True))
+        self.bind("<Leave>", lambda _e: self._set_hover(False))
+        self.bind("<Configure>", lambda e: self._resize(e.width, e.height))
+        variable.trace_add("write", lambda *_: self.draw())
+        self.draw()
+
+    def _resize(self, w: int, h: int) -> None:
+        if (w, h) != (self.w, self.h) and w > 4 and h > 4:
+            self.w, self.h = w, h
+            self.draw()
+
+    def _set_hover(self, on: bool) -> None:
+        self._hover = on
+        self.draw()
+
+    def draw(self) -> None:
+        self.delete("all")
+        w, h, r = self.w, self.h, self.h / 2
+        import math
+
+        flat = []
+        for k in range(0, 181, 10):  # 오른쪽 반원 → 왼쪽 반원으로 둥글게
+            t = math.radians(k - 90)
+            flat += [w - r + (r - 1) * math.cos(t), r + (r - 1) * math.sin(t)]
+        for k in range(0, 181, 10):
+            t = math.radians(k + 90)
+            flat += [r + (r - 1) * math.cos(t), r + (r - 1) * math.sin(t)]
+        self.create_polygon(flat, fill=self.fill, outline=self.accent if self._hover or self._pop else self.line, width=1)
+        v = self.var.get()
+        self.create_text(r, h / 2, text=self.fmt(v) if v != "" else "선택", anchor="w", fill=self.fg, font=self.font)
+        cx, cy = w - r, h / 2
+        self.create_line(cx - 5, cy - 2, cx, cy + 3, cx + 5, cy - 2, fill=self.line if not self._pop else self.accent, width=2)
+
+    def toggle(self) -> None:
+        if self._pop is not None:
+            self.close()
+            return
+        pop = tk.Toplevel(self)
+        self._pop = pop
+        pop.overrideredirect(True)
+        self.update_idletasks()
+        n = min(len(self.values), 8)
+        lb = tk.Listbox(pop, height=n, activestyle="none", bg=self.fill, fg=self.fg, selectbackground=self.accent, selectforeground=self.bg,
+                        relief="flat", highlightthickness=1, highlightbackground=self.accent, font=self.font, exportselection=False)
+        sb = tk.Scrollbar(pop, command=lb.yview)
+        lb.configure(yscrollcommand=sb.set)
+        for v in self.values:
+            lb.insert("end", self.fmt(v))
+        cur = self.var.get()
+        if cur in self.values:
+            i = self.values.index(cur)
+            lb.selection_set(i)
+            lb.see(i)
+        lb.pack(side="left", fill="both", expand=True)
+        if len(self.values) > n:
+            sb.pack(side="right", fill="y")
+        pop.geometry(f"{self.winfo_width()}x{lb.winfo_reqheight()}+{self.winfo_rootx()}+{self.winfo_rooty() + self.winfo_height() + 2}")
+        lb.bind("<ButtonRelease-1>", lambda _e: self._pick(lb))
+        lb.bind("<Return>", lambda _e: self._pick(lb))
+        pop.bind("<Escape>", lambda _e: self.close())
+        pop.bind("<FocusOut>", lambda _e: self.after(80, self._check_focus))
+        lb.focus_set()
+        self.draw()
+
+    def _check_focus(self) -> None:
+        if self._pop is not None and self.focus_displayof() is None:
+            self.close()
+
+    def _pick(self, lb: tk.Listbox) -> None:
+        sel = lb.curselection()
+        if sel:
+            self.var.set(self.values[sel[0]])
+            if self.on_change:
+                self.on_change()
+        self.close()
+
+    def close(self) -> None:
+        if self._pop is not None:
+            try:
+                self._pop.destroy()
+            except tk.TclError:
+                pass
+        self._pop = None
+        self.draw()
