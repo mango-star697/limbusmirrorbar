@@ -133,6 +133,17 @@ def _looks_like_choice_tags(text: str) -> bool:
     return n >= 1 and "프트" in t
 
 
+def is_acquire_header(head: str) -> bool:
+    """획득 팝업 머리글('E.G.O 기프트를 획득했습니다')인지. 팝업 직전 기프트 선택 화면의 카드 딱지('획득 E.G.O 기프트')만
+    읽힌 것은 아니다: 딱지 꼴인데 '를'·'했' 같은 문장 끝 글자가 하나도 없으면 팝업이 아니다."""
+    t = head or ""
+    if "획득" not in t or "기프트" not in t:
+        return False
+    if _looks_like_choice_tags(t) and "를" not in t:
+        return False
+    return True
+
+
 class ScreenAnalyzer:
     def __init__(self, repo: PackRepository, ocr: OcrBackend):
         self.repo = repo
@@ -579,7 +590,7 @@ class ScreenAnalyzer:
 
         # 1) 기프트 획득 팝업
         head = self._recognize(frame, rois.acquire_header, "acquire_header")
-        if "획득" in head and "기프트" in head:
+        if is_acquire_header(head):
             self.popup_seen = True
             got = self._acquire_popup(frame, rois, head)
             if got is not None:

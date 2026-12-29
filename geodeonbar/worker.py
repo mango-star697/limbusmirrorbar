@@ -1,6 +1,8 @@
 """캡처 → 인식 → 상태 갱신 루프 (백그라운드 스레드). UI 와는 큐로만 통신한다."""
 from __future__ import annotations
 
+import collections
+import io
 import logging
 import queue
 import threading
@@ -30,9 +32,11 @@ log = logging.getLogger("geodeonbar")
 Geometry = Tuple[int, int, int, int]  # left, top, width, height (화면 좌표)
 
 # 빨리 닫히는 창(획득 팝업 등)을 놓치지 않게, 쉬는 동안에도 화면을 짧게 훑어서 크게 바뀌면 바로 인식한다.
-FAST_STEP = 0.25  # 훑는 간격 (초)
+FAST_STEP = 0.15  # 훑는 간격 (초)
 HOT_STEP = 0.12  # 금방 바뀌는 화면(관측·획득 팝업) 뒤에는 더 촘촘히 훑는다
 HOT_INTERVAL = 0.25  # 그때의 인식 간격
+RECENT_MAX = 24  # 진단용으로 잠시 들고 있는 최근 검사 프레임 수
+RECENT_SECONDS = 8.0  # 그리고 이 초 안의 것만
 EARLY_END_IGNORE = 150.0  # 판을 시작한 뒤 이 초 안에 나온 '탐사 완료' 신호는 무시한다
 HOT_SECONDS = 10.0  # 마지막으로 그런 화면을 본 뒤 이만큼은 촘촘하게 본다
 HOT_LEVEL = 4.0
@@ -81,6 +85,7 @@ class Worker(threading.Thread):
         self._party_score = 0.0
         self._party_frame = None  # 위 그림을 잘라 낸 편성 화면 (시작할 때 이름을 읽는 데 쓴다)
         self._names_for = None
+        self._recent = collections.deque(maxlen=RECENT_MAX)  # 최근에 실제로 검사한 프레임(진단용): 시각·그림(JPEG)·읽은 글자
         self._bless = None  # (단계 10개, 본 시각): 시작할 때 이번 판 시작 가호로 넘긴다
         self.diag_dir = Path(diag_dir) if diag_dir else Path("diagnostics")
         self.cmd_q: "queue.Queue[str]" = queue.Queue()
@@ -130,6 +135,56 @@ class Worker(threading.Thread):
             except Exception:  # noqa: BLE001
                 log.exception("화면 훑기 실패")
                 return None
+
+    def _remember_checked(self, image, result, analyzer) -> None:
+        """방금 검사한 프레임을 진단용으로 잠깐 들고 있는다 (팝업을 못 잡았을 때 '현재 화면 진단 저장'과 같이 저장한다)."""
+        try:
+            now = time.time()
+            buf = io.BytesIO()
+            image.convert("RGB").save(buf, "JPEG", quality=85)
+            tr = analyzer.trace
+            prev = self._recent[-1]["t"] if self._recent else None
+            self._recent.append({
+                "t": now,
+                "gap": None if prev is None else now - prev,
+                "size": image.size,
+                "jpeg": buf.getvalue(),
+                "summary": getattr(result, "summary", "") or "",
+                "popup_seen": bool(getattr(analyzer, "popup_seen", False)),
+                "header": (tr.get("acquire_header") or "").strip(),
+                "name": (tr.get("acquire_name") or "").strip(),
+                "hold": tr.get("acquire_hold", ""),
+                "choice_tags": (tr.get("choice_tags") or "").strip(),
+                "acquired": sorted(getattr(result, "newly_acquired", ()) or ()) + sorted(getattr(result, "route_gifts", ()) or ()),
+            })
+            while self._recent and now - self._recent[0]["t"] > RECENT_SECONDS:
+                self._recent.popleft()
+        except Exception:  # noqa: BLE001
+            log.exception("최근 프레임 보관 실패")
+
+    def _save_recent(self, stamp: str) -> Optional[Path]:
+        """보관 중인 최근 검사 프레임과 검사 기록(시각·간격·팝업 머리글 읽은 글자·탈락 이유)을 저장한다."""
+        if not self._recent:
+            return None
+        d = self.diag_dir / f"{stamp}_recent"
+        d.mkdir(parents=True, exist_ok=True)
+        now = time.time()
+        lines = [
+            f"저장 시각 {time.strftime('%H:%M:%S', time.localtime(now))}  /  최근 {RECENT_SECONDS:.0f}초 안에 실제로 검사한 프레임 {len(self._recent)}장",
+            f"검사 간격 설정 {self.interval}s, 훑는 간격 {FAST_STEP}s(촘촘히 {HOT_STEP}s), 화면 변화 기준 {CHANGE_LEVEL}(촘촘히 {HOT_LEVEL}, 서두름 {EAGER_LEVEL})",
+            "각 줄: 파일 | 저장 몇 초 전 | 앞 검사와의 간격 | 팝업 머리글을 봤나 | 판정 | 머리글 OCR | 이름 OCR | 보류 이유 | 획득",
+            "",
+        ]
+        for i, fr in enumerate(list(self._recent)):
+            name = f"{i:02d}_{time.strftime('%H%M%S', time.localtime(fr['t']))}_{int((fr['t'] % 1) * 1000):03d}.jpg"
+            (d / name).write_bytes(fr["jpeg"])
+            gap = "-" if fr["gap"] is None else f"{fr['gap']:.2f}s"
+            lines.append(
+                f"{name} | -{now - fr['t']:.1f}s | {gap} | {'예' if fr['popup_seen'] else '아니오'} | {fr['summary'] or '(인식된 화면 없음)'}"
+                f" | 머리글={fr['header']!r} | 이름={fr['name']!r} | 보류={fr['hold'] or '-'} | 획득={fr['acquired'] or '-'}"
+            )
+        (d / "recent.txt").write_text("\n".join(lines), encoding="utf-8")
+        return d
 
     def _save_acquire_evidence(self, image, result, tracker, analyzer) -> None:
         """획득을 확정한 프레임을 근거(읽은 영역 사각형 + 화면·원문·방법·층·팩)와 함께 diag/acquire 에 남긴다.
@@ -391,7 +446,8 @@ class Worker(threading.Thread):
                         else:
                             res = analyzer.analyze_frame(last_frame)
                             path = save_diagnostics(last_frame, res, analyzer.trace, self.diag_dir)
-                            self._post("info", f"진단 저장: {path.parent}")
+                            recent = self._save_recent(path.name[: -len("_ocr.txt")])
+                            self._post("info", f"진단 저장: {path.parent}" + (f" (최근 검사 프레임 {len(self._recent)}장 포함)" if recent else ""))
 
                 # ---- 캡처 + 인식 ----
                 if carry is not None:
@@ -426,6 +482,7 @@ class Worker(threading.Thread):
                     analyzer.hint_floor = tracker.state.floor
                     analyzer.hint_pack_ids = frozenset(tracker._packs_seen | ({tracker.state.pack_id} if tracker.state.pack_id else set()))
                     result = analyzer.analyze_frame(frame.image)
+                    self._remember_checked(frame.image, result, analyzer)
                     if result.hot or result.is_shop_or_rest or getattr(analyzer, "popup_seen", False):
                         self._hot_until = time.time() + HOT_SECONDS  # 상점·쉼터에 있는 동안도 촘촘히 본다 (기프트를 사고 바로 닫는 유저가 많다)
                     if result.blessings:

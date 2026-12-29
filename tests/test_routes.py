@@ -195,3 +195,31 @@ class EntryBonusTests(unittest.TestCase):
         self.assertEqual(BL.entry_bonus(lv), (3, 3))
         self.assertIsNone(BL.entry_bonus([]))
         self.assertEqual(BL.entry_bonus_text(lv), "입장 보너스 기프트: 키워드 3등급 3개, 무작위 1등급 3개")
+
+
+class AcquireHeaderAndRecentTests(unittest.TestCase):
+    def test_choice_screen_tags_are_not_a_popup(self):
+        from geodeonbar.analyzer import is_acquire_header
+        self.assertFalse(is_acquire_header("획득 E.G.O 기프트\\n획득 E.G.O 기프트\\n획득 E.G.O 기프트"))
+        self.assertFalse(is_acquire_header("획득E.G.O기프트 획득E.G.O기프트"))
+        self.assertTrue(is_acquire_header("E.G.O 기프트를 획득했습니다."))
+        self.assertTrue(is_acquire_header("훷특 E.G|0기프트\\n모조발전기\\nE.G.0기프트\\n간섭 보호장\\n티G.0 기프트를 획득했습니다."))
+        self.assertTrue(is_acquire_header("0 기프트\\n티G.0 기프트를 획득했습니다."))
+        self.assertFalse(is_acquire_header("2층 테마팩 선택"))
+
+    def test_recent_frames_are_saved_with_log(self):
+        import queue
+        from types import SimpleNamespace
+        from PIL import Image
+        from geodeonbar.worker import Worker
+        tmp = Path(tempfile.mkdtemp())
+        w = Worker(None, None, None, queue.Queue(), diag_dir=tmp)
+        an = SimpleNamespace(trace={"acquire_header": "E.G.O 기프트를 획득했습니다", "acquire_hold": "근거가 약함"}, popup_seen=True)
+        res = SimpleNamespace(summary="테스트", newly_acquired=set(), route_gifts=set())
+        for _ in range(3):
+            w._remember_checked(Image.new("RGB", (64, 36), (10, 20, 30)), res, an)
+        d = w._save_recent("diag_test")
+        self.assertEqual(len(list(d.glob("*.jpg"))), 3)
+        txt = (d / "recent.txt").read_text(encoding="utf-8")
+        self.assertIn("획득했습니다", txt)
+        self.assertIn("근거가 약함", txt)
