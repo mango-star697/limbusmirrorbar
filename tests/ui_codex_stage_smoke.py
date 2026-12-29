@@ -89,3 +89,6 @@ used = next(r for r in w.rows if r.get("kind") != "합성" and used_in(r["name"]
 t = pick(used["name"])
 assert "합성 재료로 쓰이는 곳" in t and used_in(used["name"], w.rows)[0]["name"] in t
 print("codex stages ok")
+# 5) 합성 기프트 상세에는 재료 효과를 따로 붙이지 않는다 (재료 기프트의 효과는 그 기프트 항목에서 본다)
+assert "재료 효과" not in pick("수작")
+print("no ingredient effects ok")

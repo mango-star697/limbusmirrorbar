@@ -1192,22 +1192,6 @@ class SynthWindow:
                 out.append(lim)
         return out
 
-    def _ingredient_effects(self, r: dict) -> None:
-        """조합 재료 중 특정 팩에서만 나오는 기프트의 효과 (효과 글이 있는 것만)."""
-        t = self.txt
-        by_name = {x["name"]: x for x in self.rows if x.get("kind") == "특수팩"}
-        shown = False
-        for name in r["recipe"]:
-            row = by_name.get(name)
-            if not row or not row["effect"]:
-                continue
-            if not shown:
-                t.insert("end", "재료 효과\n", "head")
-                shown = True
-            self._put_icon(name, round(26 * self.s))
-            t.insert("end", " " + name + "\n", "kwname")
-            self._effect(row["effect"], name)
-
     def _put_packs(self, r: dict) -> None:
         """조합식 바로 밑에 두 열 표: 왼쪽 '획득 팩'(표지 + 이름), 오른쪽 '이 팩에서 얻는 재료'(아이콘 + 이름).
         짝은 순서가 아니라 각 팩의 실제 기프트 목록에 이 재료가 있는지로 정한다. 같은 팩에서 재료 둘을 얻으면 팩 이름은 한 번만 쓴다.
@@ -1373,7 +1357,6 @@ class SynthWindow:
             t.insert("end", "조합식 없음 (직접 얻거나 강화 상점에서 합성)\n")
         t.insert("end", "효과\n", "head")
         self._effect(r["effect"] or "-", r["name"])
-        self._ingredient_effects(r)
         if r["kw"]:
             t.insert("end", "전용 키워드\n", "head")
             for name, desc in r["kw"]:
