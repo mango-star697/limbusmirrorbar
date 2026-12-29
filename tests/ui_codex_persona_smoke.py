@@ -59,9 +59,8 @@ assert w.lb.items and str(w.lb.items[0]).startswith("탄환 획득·소모")
 w.set_mode("gift"); pump(0.3)
 assert w.mode == "gift"
 # 출혈 기프트에서도 인격 보기: 검계 우두머리가 장착 조건과 함께 나온다
-w.q.set("수술용 메스"); w._q_refresh(); pump(0.2)
-w.kw.set("출혈"); w.q.set(""); w._q_refresh(); pump(0.3)
-assert w.shown and w.shown[0]["keyword"] == "출혈", w.shown[:1]
+w.kw.set("전체"); w.q.set("치성"); w._q_refresh(); pump(0.3)  # 효과에 '출혈 부여 공격 스킬 보유 인격 5인 이상'이 있는 기프트
+assert w.shown and w.shown[0]["name"] == "치성" and w.shown[0]["keyword"] == "출혈", w.shown[:1]
 w.lb.selection_set(0); w.show(); pump(0.1)
 assert "조건에 맞는 인격 보기" in w.txt.get("1.0", "end")
 name = w.shown[0]["name"]

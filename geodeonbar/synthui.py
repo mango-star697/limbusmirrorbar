@@ -19,7 +19,7 @@ from .synthdata import SYNTH
 from . import egoicons, keywordicons, persondata
 from .giftcatalog import used_in
 from .synthfind import ALL, KINDS, keywords, recipe_tokens, search
-from . import screenfit
+from . import effectstages, screenfit
 from .theme import FONT, apply_titlebar
 
 ALPHA_MIN = 0.90  # 창 전체 투명도는 글자까지 옅어지므로 90% 아래로는 내리지 않는다
@@ -507,6 +507,10 @@ class SynthWindow:
         for _k, _c in KW_COLOR.items():  # 제목 아래 키워드 줄만 (효과 본문의 같은 단어는 본문색 그대로)
             self.txt.tag_configure("kw_" + _k, foreground=_c)
         self.txt.tag_configure("link", foreground=SKY, underline=True, spacing3=6)
+        self._STAB_ON = dict(foreground=READ_PANEL, background=SKY, font=(FONT, self.fs, "bold"))  # 고른 단계 탭
+        self._STAB_OFF = dict(foreground=SOFT, background="#242c35", font=(FONT, self.fs))
+        self.txt.tag_configure("stab", spacing1=4, spacing3=6)
+        self._blk, self._stage_data, self._stage_idx, self._stage_gift = 0, {}, {}, None
         self.txt.tag_bind("persona_link", "<Button-1>", lambda _e: self._link_persona())
         self.txt.tag_bind("back", "<Button-1>", lambda _e: self.back_to_gift())
         for _tg in ("persona_link", "back"):
@@ -811,8 +815,10 @@ class SynthWindow:
 
     @staticmethod
     def _gift_persona_cond(r: dict) -> Optional[str]:
-        """기프트가 세는 인격 조건: 이름으로 정해진 것(데스페라도) 먼저, 아니면 기프트 키워드(출혈)."""
-        return persondata.condition_of_gift(r["name"]) or persondata.condition_for_gift_keyword(r.get("keyword") or "")
+        """기프트가 세는 인격 조건: 이름으로 정해진 것(데스페라도) 먼저, 아니면 효과 글에서 인격을 세는 문장(출혈 부여 공격 스킬을 보유한 인격 5인 이상).
+        기프트의 분류 키워드(호흡 등)는 보지 않는다. 인격 도감에서 목록을 보여 줄 수 있을 때만 돌려준다."""
+        cond = persondata.condition_of_gift(r["name"]) or persondata.condition_from_effect(r.get("effect") or "")
+        return cond if cond and persondata.members(cond) else None
 
     def _link_persona(self) -> None:
         sel = self.lb.curselection()
@@ -1125,7 +1131,7 @@ class SynthWindow:
         t = self.txt
         if r["effect"]:
             t.insert("end", "효과\n", "head")
-            self._body(r["effect"])
+            self._effect(r["effect"], r["name"])
             self._status_kw(r)
         by_name = {x["name"]: x for x in self.rows}
         other = by_name.get(r.get("curse_to") or r.get("curse_from") or "")
@@ -1135,7 +1141,7 @@ class SynthWindow:
         self._put_icon(other["name"], round(26 * self.s), other["keyword"])
         t.insert("end", f" {ROMAN.get(other['grade'], '')} {other['name']}\n".replace("  ", " "), "kwname")
         if r.get("curse_to") and other["effect"]:
-            self._body(other["effect"])
+            self._effect(other["effect"], other["name"])
             self._status_kw(other)
 
     def _status_kw(self, r: dict) -> None:
@@ -1200,7 +1206,7 @@ class SynthWindow:
                 shown = True
             self._put_icon(name, round(26 * self.s))
             t.insert("end", " " + name + "\n", "kwname")
-            self._body(row["effect"])
+            self._effect(row["effect"], name)
 
     def _put_packs(self, r: dict) -> None:
         """조합식 바로 밑에 두 열 표: 왼쪽 '획득 팩'(표지 + 이름), 오른쪽 '이 팩에서 얻는 재료'(아이콘 + 이름).
@@ -1256,6 +1262,52 @@ class SynthWindow:
         if ph is not None:
             self.txt.image_create("end", image=ph, align="center", padx=3)
 
+    def _effect(self, text: str, key: str = "") -> None:
+        """효과 본문. 강화 단계(기본 / 1강화 / 2강화)가 둘 이상이면 선택 탭을 달고 고른 단계의 본문만 보여 준다. 처음에는 기본."""
+        stages = effectstages.split_stages(text)
+        if not stages:
+            self._body(effectstages.plain_text(text))
+            return
+        t = self.txt
+        n = self._blk
+        self._blk += 1
+        self._stage_data[n] = (key, stages)
+        for i, (label, _body) in enumerate(stages):
+            tg = f"stab{n}_{i}"
+            t.insert("end", f" {label} ", ("stab", tg))
+            t.tag_bind(tg, "<Button-1>", lambda _e, n=n, i=i: self._stage_pick(n, i))
+            t.tag_bind(tg, "<Enter>", lambda _e: t.configure(cursor="hand2"))
+            t.tag_bind(tg, "<Leave>", lambda _e: t.configure(cursor="arrow"))
+            t.insert("end", "  ", "stab")
+        t.insert("end", "\n", "stab")
+        t.mark_set("sbi", "end-1c")
+        self._stage_fill(n, self._stage_idx.get((self._stage_gift, key), 0))
+
+    def _stage_fill(self, n: int, i: int) -> None:
+        key, stages = self._stage_data[n]
+        i = i if 0 <= i < len(stages) else 0
+        self._stage_idx[(self._stage_gift, key)] = i
+        t = self.txt
+        for j in range(len(stages)):
+            t.tag_configure(f"stab{n}_{j}", **(self._STAB_ON if j == i else self._STAB_OFF))
+        tag = f"sbody{n}"
+        for p in stages[i][1].split("\n"):  # 문단 처리는 _body 와 같다
+            if p.strip():
+                t.insert("sbi", p.strip() + "\n", ("eff", tag))
+
+    def _stage_pick(self, n: int, i: int) -> None:
+        """탭을 바꾸면 효과 본문만 바꾼다 (제목, 아래 섹션, 스크롤 위치는 그대로)."""
+        t = self.txt
+        if n not in self._stage_data:
+            return
+        t.configure(state="normal")
+        r = t.tag_ranges(f"sbody{n}")
+        if r:
+            t.mark_set("sbi", r[0])
+            t.delete(r[0], r[-1])
+        self._stage_fill(n, i)
+        t.configure(state="disabled")
+
     def _body(self, text: str, tag: str = "") -> None:
         """문단 사이는 좁게 (위키 글의 빈 줄을 작은 틈으로 바꾼다)."""
         for p in text.split("\n"):  # 글 원문은 그대로, 문단 사이 간격만 태그로 준다
@@ -1275,6 +1327,9 @@ class SynthWindow:
             t.configure(state="disabled")
             return
         r = self.shown[sel[0]]
+        if r["name"] != self._stage_gift:  # 다른 기프트로 넘어가면 단계 선택은 처음(기본)부터
+            self._stage_gift, self._stage_idx = r["name"], {}
+        self._blk, self._stage_data = 0, {}
         self._put_icon(r["name"], round(44 * self.s), r["keyword"])
         kind = r.get("kind", "합성")
         tier = "EX" if kind == "EX" else ROMAN.get(r["grade"], "")
@@ -1285,13 +1340,13 @@ class SynthWindow:
             t.insert("end", "조건에 맞는 인격 보기\n", ("link", "persona_link"))
         if kind == "히든":  # 조합식 없이 효과만
             t.insert("end", "효과\n", "head")
-            self._body(r["effect"] or "-")
+            self._effect(r["effect"] or "-", r["name"])
             t.configure(state="disabled")
             t.yview_moveto(0)
             return
         if kind in ("특수팩", "일반", "EX") and r["effect"] and not (r.get("curse_to") or r.get("curse_from")):  # 효과 글이 있는 팩 기프트
             t.insert("end", "효과\n", "head")
-            self._body(r["effect"])
+            self._effect(r["effect"], r["name"])
             self._status_kw(r)
         if kind != "합성" and (r.get("curse_to") or r.get("curse_from")):  # 저주 기프트: 효과 + 저주 해제 전/후
             self._curse_detail(r)
@@ -1319,7 +1374,7 @@ class SynthWindow:
         else:
             t.insert("end", "조합식 없음 (직접 얻거나 강화 상점에서 합성)\n")
         t.insert("end", "효과\n", "head")
-        self._body(r["effect"] or "-")
+        self._effect(r["effect"] or "-", r["name"])
         self._ingredient_effects(r)
         if r["kw"]:
             t.insert("end", "전용 키워드\n", "head")

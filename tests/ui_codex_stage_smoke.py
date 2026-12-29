@@ -1,0 +1,84 @@
+"""기프트 도감: 강화 단계 탭(기본/1강화/2강화)과 인격 보기 링크 표시 기준
+(xvfb-run -a -s "-screen 0 1366x900x24" python tests/ui_codex_stage_smoke.py)"""
+import pathlib, sys, tempfile, time
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from geodeonbar import ui
+from geodeonbar.repository import PackRepository
+from geodeonbar.settings import Settings
+
+
+class Dummy:
+    def __init__(self, *a, **k):
+        pass
+
+
+d = pathlib.Path(tempfile.mkdtemp())
+app = ui.App(PackRepository(ROOT / "LimbusOverlay"), Settings(path=d / "s.json"), lambda: Dummy(), lambda: Dummy(), d)
+app.open_synth(); app.root.update()
+w = app._synth_win
+
+
+def pump(sec=0.3):
+    end = time.time() + sec
+    while time.time() < end:
+        app.root.update(); time.sleep(0.01)
+
+
+def pick(name):
+    w.kw.set("전체"); w.q.set(name); w._q_refresh(); pump(0.3)
+    assert w.shown and w.shown[0]["name"] == name, (name, [x["name"] for x in w.shown[:3]])
+    w.lb.selection_clear(0, "end"); w.lb.selection_set(0); w.show(); pump(0.1)
+    return w.txt.get("1.0", "end")
+
+
+def click_tab(n, i):
+    """탭 글자를 실제로 눌러 본다 (태그에 걸린 Button-1 바인딩)."""
+    r = w.txt.tag_ranges(f"stab{n}_{i}")
+    assert r, (n, i)
+    x, y, _w, _h = w.txt.bbox(r[0])
+    w.txt.event_generate("<Motion>", x=x + 2, y=y + 2); pump(0.05)  # 태그 위에 마우스가 올라와야 눌림이 그 태그로 간다
+    w.txt.event_generate("<Button-1>", x=x + 2, y=y + 2)
+    pump(0.2)
+
+
+# 1) 버틀러식 포박술: * 표시는 안 보이고, 처음엔 기본, 탭을 바꾸면 효과 본문만 바뀐다
+t = pick("버틀러식 포박술")
+assert "* 기본 효과" not in t and "* +" not in t and "* ++" not in t, t
+assert " 기본 " in t and " 1강화 " in t and " 2강화 " in t
+assert "속박 1 부여" in t and "속박 2 부여" not in t and "피해량 +7.5%" in t
+head_before = t.split("효과\n")[0]
+click_tab(0, 1); t = w.txt.get("1.0", "end")
+assert "속박 2 부여" in t and "속박 1 부여" not in t and "피해량 +10%" in t and "+7.5%" not in t, t
+assert t.split("효과\n")[0] == head_before  # 제목·키워드·팩 한정 줄은 그대로
+assert str(w.txt.tag_cget("stab0_1", "background")) != str(w.txt.tag_cget("stab0_0", "background"))  # 고른 탭이 표시된다
+click_tab(0, 2); t = w.txt.get("1.0", "end")
+assert "속박 3 부여" in t and "속박 2 부여" not in t and "피해량 +12.5%" in t
+click_tab(0, 0); t = w.txt.get("1.0", "end")
+assert "속박 1 부여" in t and "속박 3 부여" not in t and "피해량 +7.5%" in t
+# 다른 기프트에 갔다 오면 다시 기본부터
+click_tab(0, 2)
+t = pick("치성")
+assert "기본 " not in t.split("효과\n")[1][:12]
+t = pick("버틀러식 포박술")
+assert "속박 1 부여" in t and "속박 3 부여" not in t
+
+# 2) 단계가 없는 기프트는 탭이 없다
+t = pick("거대한 선물 보따리")
+assert not w.txt.tag_ranges("stab") and "기본 " not in t
+
+# 3) 인격 보기 링크: 효과가 인격을 세는 기프트에만, 키워드 줄은 그대로, 빈 줄은 남기지 않는다
+t = pick("거대한 선물 보따리")
+assert "조건에 맞는 인격 보기" not in t and not w.txt.tag_ranges("persona_link")
+lines = t.splitlines()
+assert lines[1].strip() == "특수팩" or "호흡" in "\n".join(lines[:6]), lines[:6]
+assert "호흡" in "\n".join(lines[:6])  # 키워드 표시는 유지
+k = next(i for i, l in enumerate(lines) if l.strip() == "효과")
+assert lines[k - 1].strip() and lines[k - 2].strip(), lines[:k + 1]  # 효과 위로 빈 줄이 남지 않는다
+t = pick("치성")
+assert "조건에 맞는 인격 보기" in t and w.txt.tag_ranges("persona_link")
+for name in ("복주머니", "데스페라도"):
+    assert "조건에 맞는 인격 보기" in pick(name), name
+for name in ("혈염도", "거울 속의 꽃", "수술용 메스"):
+    assert "조건에 맞는 인격 보기" not in pick(name), name
+print("codex stages ok")

@@ -9,6 +9,7 @@
 번호는 identityids.TABLE (편성 코드의 번호표)과 같다. 이름 표기(E.G.O::, 가운뎃점, 카포 IIII)는 인격 이름의 일부라 바꾸지 않는다."""
 from __future__ import annotations
 
+import re
 from typing import Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 PersonaId = Tuple[int, int]  # (수감자 번호 1~12, 인격 번호)
@@ -326,6 +327,26 @@ def base_keywords(pid: PersonaId) -> List[str]:
 def condition_for_gift_keyword(keyword: str) -> Optional[str]:
     """기프트 키워드(출혈 등) -> 인격 조건 이름 (지원하는 키워드만)."""
     return keyword if keyword in KEYWORD_CONDITIONS else None
+
+
+_STATUS_KEYWORDS = ("화상", "출혈", "진동", "파열", "침잠", "호흡", "충전")  # 효과 글에 나오는 상태 키워드 (인격 도감 목록이 있는 건 KEYWORD_CONDITIONS)
+_COUNT_RE = re.compile(r"인격이\s*(\d+\s*(인|명)\s*이상|편성)")  # 편성에서 인격 수를 세는 문장 ('5인 이상이면', '편성된 수에 따라')
+
+
+def condition_from_effect(effect: str) -> Optional[str]:
+    """효과 글이 실제로 세는 인격 편성 조건 -> 인격 도감 조건 이름.
+    '출혈 위력 … 부여하는 공격 스킬을 보유한 인격이 5인 이상' 처럼 편성에서 인격 수를 세는 문장에서, 그 문장이 가리키는 키워드만 본다.
+    기프트의 분류 키워드는 보지 않는다. 다음은 인격 도감으로 보여 줄 수 없으니 None:
+    아군에게 부여하는 효과(호흡 2 부여), 인격이 자기 효과를 얻는 문장(화상 5를 얻고), 소속 조건,
+    인격 도감에 목록이 없는 키워드가 섞인 조건(파열, 호흡)이나 키워드가 둘 이상인 조건."""
+    for ln in (effect or "").split("\n"):
+        head, sep, tail = ln.partition("스킬을 보유한")
+        if not sep or not _COUNT_RE.match(tail.lstrip()):
+            continue
+        found = [k for k in _STATUS_KEYWORDS if k in head]
+        if len(found) == 1 and found[0] in KEYWORD_CONDITIONS:
+            return found[0]
+    return None
 
 
 # 이 기프트가 세는 인격 조건 (기프트 자신의 키워드와는 별개: 데스페라도의 키워드는 관통)
