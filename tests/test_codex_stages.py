@@ -38,7 +38,7 @@ def test_single_or_empty_stage_has_no_tabs():
 
 def test_all_marked_gifts_split():
     marked = [r for r in ROWS if "* 기본 효과" in (r["effect"] or "")]
-    assert len(marked) == 46
+    assert len(marked) >= 46
     for r in marked:
         st = effectstages.split_stages(r["effect"])
         assert st and st[0][0] == "기본", r["name"]

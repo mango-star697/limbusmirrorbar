@@ -1,6 +1,6 @@
 """기프트 도감에서 찾을 전체 기프트 목록 (합성 + 일반 + 특수팩 + EX).
 
-합성 기프트만 효과·조합식을 갖고 있고, 나머지는 이름 · 등급 · 키워드(· 속한 팩)만 있다.
+합성 기프트는 효과·조합식을, 기본 7키워드·일반·특수팩 기프트는 위키에서 옮긴 효과·강화 여부를 갖는다.
 등급은 팩 기프트가 가진 값, 없으면 위키 기준 값(egoicons.tier_of)을 쓴다."""
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from typing import Dict, Iterable, List
 from . import egoicons, keywordicons
 from .cursedgifts import BEFORE, CURSED, PACK_ONLY, RELEASED, STATUS
 from .hiddendata import HIDDEN
+from .basickwdata import info as basic_info
 from .generalgiftdata import info as general_info
 from .packgiftdata import info as pack_info
 from .synthdata import SYNTH
@@ -83,6 +84,14 @@ def build(general_names: Iterable[str] = (), pack_gifts: Iterable[tuple] = ()) -
                 row["effect"] = gi["effect"]
             if row["kind"] == "일반" and isinstance(gi["grade"], int):
                 row["grade"] = gi["grade"]
+    for row in allrows:  # 기본 7키워드 기프트: 강화 여부 · 효과 (이미 효과가 있는 합성 기프트의 글은 그대로 두고 강화 여부만 채운다)
+        bi = basic_info(row["name"])
+        if bi and row["kind"] in ("일반", "합성", "EX", "히든"):
+            row.setdefault("enh", bi["enh"])
+            if not row["effect"]:
+                row["effect"] = bi["effect"]
+            if row["kind"] == "일반" and isinstance(bi["grade"], int) and bi["grade"]:
+                row["grade"] = bi["grade"]
     for row in allrows:  # 저주 E.G.O 기프트: 저주 효과 + 해제 후 기프트 (일반 · 특수팩 어디에 있어도)
         n = row["name"]
         if n in CURSED:
@@ -104,7 +113,13 @@ def from_repo(repo) -> List[dict]:
     )
 
 
+# 조합식에 이름 하나가 아니라 묶음으로 적힌 재료: 합성 기프트 -> 그 묶음에 들어가는 기프트들 (달의 기억: 키워드 조각 7종 중 서로 다른 2종)
+POOL_INGREDIENTS: Dict[str, List[str]] = {
+    "달의 기억": [f"{k} 조각" for k in ("업화", "매혹", "타성", "욕망", "잠식", "교만", "마찰")],
+}
+
+
 def used_in(name: str, rows: List[dict]) -> List[dict]:
     """이 기프트를 재료로 쓰는 합성 기프트들."""
     k = _key(name)
-    return [r for r in rows if any(_key(x) == k for x in r["recipe"])]
+    return [r for r in rows if any(_key(x) == k for x in r["recipe"]) or any(_key(x) == k for x in POOL_INGREDIENTS.get(r["name"], ()))]
