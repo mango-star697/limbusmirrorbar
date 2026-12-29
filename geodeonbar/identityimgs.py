@@ -28,9 +28,13 @@ def load(slot: int, name: str) -> Optional[Image.Image]:
     fn = file_name(slot, name)
     if fn is None:
         return None
-    p = asset_path(f"identities/{fn}")
-    try:
-        with Image.open(p) as im:
-            return im.convert("RGB").copy()
-    except OSError:
-        return None
+    for name in (fn[:-4] + ".webp", fn):  # 새 webp 를 먼저, 없으면 예전 jpg
+        try:
+            with Image.open(asset_path(f"identities/{name}")) as im:
+                im = im.convert("RGBA")
+                bg = Image.new("RGBA", im.size, (25, 23, 19, 255))  # 투명한 곳은 카드 안쪽 색으로 깐다
+                bg.alpha_composite(im)
+                return bg.convert("RGB")
+        except OSError:
+            continue
+    return None
