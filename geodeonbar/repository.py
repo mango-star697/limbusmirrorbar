@@ -374,6 +374,38 @@ class PackRepository:
                 return best, "fuzzy"
         return None, ""
 
+    @staticmethod
+    def _one_jamo_off(a: str, b: str) -> bool:
+        """길이가 같고, 한 글자만 다르고, 그 글자도 초성·중성·종성 중 하나만 다른지 (닳→닮, 뷸→불, 톱→톰)."""
+        if len(a) != len(b):
+            return False
+        diff = [i for i in range(len(a)) if a[i] != b[i]]
+        if len(diff) != 1:
+            return False
+        x, y = ord(a[diff[0]]) - 0xAC00, ord(b[diff[0]]) - 0xAC00
+        if not (0 <= x < 11172 and 0 <= y < 11172):
+            return False
+        return [x // 588 != y // 588, x % 588 // 28 != y % 588 // 28, x % 28 != y % 28].count(True) == 1
+
+    def is_near_exact(self, gift: Gift, ocr_text: str) -> bool:
+        """이름과 똑같이 읽은 것이나 다름없는지. 획득 이름판은 이름 하나뿐이라, 다섯 글자 이상에서 한 글자의 자모 하나만 틀리고
+        다른 모든 기프트 이름과는 세 글자 이상 다르면 다른 기프트를 잘못 읽은 것일 수 없다. 숫자·영문이 다르면 인정하지 않는다."""
+        read = normalize(ocr_text.replace("\n", ""))
+        if len(read) < 5 or any(c.isascii() and c.isalnum() for c in read) != any(c.isascii() and c.isalnum() for c in normalize(gift.name)):
+            return False
+        pools = (self._gift_cands, self._general_cands, self._hidden_cands)
+        mine = next((cs for pool in pools for g, cs in pool if g.id == gift.id), [normalize(gift.name)])
+        if not any(self._one_jamo_off(c, read) for c in mine):
+            return False
+        own = normalize(gift.name)
+        for pool in pools:
+            for g, cs in pool:
+                if g.id == gift.id or normalize(g.name) == own:
+                    continue
+                if any(abs(len(c) - len(read)) < 3 and levenshtein(c, read) < 3 for c in cs):
+                    return False
+        return True
+
     def group_gifts(self, pack_name: str) -> List[Gift]:
         """그 팩에서 나오는 일반 기프트 (그룹 + 키워드 기프트). 아무것도 모르는 팩이면 일반 기프트 전부."""
         from .generalgifts import RANDOM

@@ -97,9 +97,15 @@ def test_entering_floor_11_alone_registers_nothing():
     assert not r.route_gifts and not r.newly_acquired
 
 
+def test_one_jamo_typo_confirms_with_one_frame():
+    a, _ = two_packs()
+    r = make("통제를 따르세오", a, 11).analyze_frame(FRAME)  # 'ㅛ'->'ㅗ' 자모 하나 차이: 한 장으로 확정
+    assert {REPO.get_gift(i).name for i in r.route_gifts} == {"통제를 따르세요"}
+
+
 def test_weak_name_still_needs_two_frames():
     a, _ = two_packs()
-    an = make("통제를 따르세오", a, 11)  # 비슷한 글자(fuzzy)
+    an = make("통제를 따라세오", a, 11)  # 두 글자가 달라 비슷한 글자(fuzzy)로만 읽힘
     first = an.analyze_frame(FRAME)
     assert not first.route_gifts
     assert {REPO.get_gift(i).name for i in an.analyze_frame(FRAME).route_gifts} == {"통제를 따르세요"}

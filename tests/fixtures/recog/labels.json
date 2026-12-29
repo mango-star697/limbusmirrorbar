@@ -1,0 +1,40 @@
+{
+ "cases": [
+  {
+   "file": "popup_사원증.webp",
+   "screen": "획득 팝업",
+   "acquire": "사원증",
+   "note": "진단 근거 그림(인식 영역 표시선이 그려져 있음)"
+  },
+  {
+   "file": "popup_휴대용_전지_소켓.webp",
+   "screen": "획득 팝업",
+   "acquire": "휴대용 전지 소켓",
+   "note": "진단 근거 그림(인식 영역 표시선이 그려져 있음)"
+  },
+  {
+   "file": "popup_순찰용_손전등.webp",
+   "screen": "획득 팝업",
+   "acquire": "순찰용 손전등",
+   "note": "진단 근거 그림(인식 영역 표시선이 그려져 있음)"
+  },
+  {
+   "file": "popup_프레스티지_카드.webp",
+   "screen": "획득 팝업",
+   "acquire": "프레스티지 카드",
+   "note": "진단 근거 그림(인식 영역 표시선이 그려져 있음)"
+  },
+  {
+   "file": "popup_깨진_안경.webp",
+   "screen": "획득 팝업",
+   "acquire": "깨진 안경",
+   "note": "진단 근거 그림(인식 영역 표시선이 그려져 있음)"
+  },
+  {
+   "file": "../fusion_acquire.jpg",
+   "screen": "획득 팝업",
+   "acquire": "뜨거운 육즙 다리살",
+   "note": "합성 화면의 팝업(원본 화면)"
+  }
+ ]
+}

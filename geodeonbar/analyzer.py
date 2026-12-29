@@ -13,6 +13,7 @@ from typing import List, Dict, Optional, Protocol, Set
 import numpy as np
 from PIL import Image, ImageOps
 
+from . import popupart
 from .layout import PACK_SELECT_SLOTS, pack_select_slots, pack_select_title, Rect, compute_ocr_rois
 from .repository import PackRepository
 
@@ -340,6 +341,18 @@ class ScreenAnalyzer:
         self._acq_pending = (gid, now)
         return False
 
+    def _popup_art(self, frame: Image.Image, rois, gift) -> Optional[float]:
+        """팝업 그림이 이 기프트 아이콘 파일과 같은 정도(0~1). 아이콘이 없으면 None."""
+        try:
+            icon = self.repo.load_gift_icon(gift)
+            if icon is None:
+                return None
+            sc = popupart.score(frame, popupart.art_rect(frame.width, frame.height), icon)
+        except Exception:  # noqa: BLE001
+            return None
+        self.trace["acquire_art"] = f"{gift.name} {sc:.2f}"
+        return sc
+
     def _acquire_popup(self, frame: Image.Image, rois, head: str):
         """획득 팝업에서 기프트를 확정한다. 확정하지 못하면(근거가 약하면) None = 보류.
         - 이름이 통째로 읽히면(exact) 실제 기프트로 기록한다. 이번 판의 팩이 아닌 팩 고유 기프트면 연속 두 번 읽혀야 한다.
@@ -390,6 +403,14 @@ class ScreenAnalyzer:
             if gift is None:
                 return None
         elif kind != "icon":  # 그림으로 이미 확정한 것(연속 두 번 확인 끝)은 다시 묻지 않는다
+            if kind != "exact":
+                # 닫히기 쉬운 팝업이라 두 번째 장을 기다리면 놓친다: 근거가 하나 더 있으면 이 한 장으로 확정한다
+                if self.repo.is_near_exact(gift, raw):
+                    kind, method = "exact", method + "·한 글자 차이 확정"
+                else:
+                    art = self._popup_art(frame, rois, gift)
+                    if art is not None and art >= popupart.ART_MIN:
+                        kind, method = "exact", method + "·그림 확정"
             weak = kind != "exact"
             if not self.repo.is_general(gift.id):
                 known = self.hint_pack_ids
