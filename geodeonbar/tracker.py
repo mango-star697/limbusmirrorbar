@@ -33,6 +33,7 @@ class RunTracker:
         self.non_map_frames = 0
         self.visible = False
         self._packs_seen: set = set()  # 이번 판에서 본 팩 (새 팩 = 다음 층이라고 짐작하는 데 쓴다)
+        self._left_map = False  # 맵을 벗어난 적이 있나 (전투·이벤트 등). 층 짐작은 맵을 벗어났다 돌아온 뒤에만 한다
         self._dirty = False  # 맵이 아닌 프레임(획득 팝업 등)에서 바뀐 상태가 아직 화면에 반영되지 않음
 
     def reset(self) -> Action:
@@ -40,6 +41,7 @@ class RunTracker:
         self._packs_seen = set()
         self.non_map_frames = 0
         self.visible = False
+        self._left_map = False
         self._dirty = False
         return Action("hide")
 
@@ -79,15 +81,19 @@ class RunTracker:
                 floor = result.floor if result.floor is not None else self.state.floor
                 # 층 글자는 깜빡여서 못 읽을 때가 있다. 팩이 처음 보는 팩으로 바뀌었는데 층을 못 읽었으면 다음 층으로 짐작한다
                 # (나중에 층이 읽히면 그 값으로 바로잡힌다)
-                if (result.floor is None and floor is not None and result.pack_id
+                # 같은 맵 화면 안에서 팩 이름이 번갈아 읽히는 것(후보 팩들·글자 흔들림)은 층이 올라간 게 아니다: 맵을 벗어난 뒤에만 짐작한다
+                if (result.floor is None and floor is not None and result.pack_id and self._left_map
                         and result.pack_id != self.state.pack_id and result.pack_id not in self._packs_seen):
                     floor = min(floor + 1, 15) if self.state.pack_id is not None else floor
+                self._left_map = False
                 if result.pack_id:
                     self._packs_seen.add(result.pack_id)
                 self.state = replace(self.state, floor=floor, pack_id=result.pack_id)
                 changed = True
         else:
             self.non_map_frames += 1
+            if self.non_map_frames >= self.HIDE_AFTER_NON_MAP_FRAMES:
+                self._left_map = True
 
         if not keep and changed:
             self._dirty = True

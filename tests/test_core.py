@@ -335,7 +335,12 @@ class FloorReadTest(unittest.TestCase):
         mk = lambda p, f=None: DetectionResult(floor=f, pack_id=p.pack_id, is_dungeon_map=True)
         t.step(mk(a, 5))
         self.assertEqual(t.state.floor, 5)
-        t.step(mk(b))  # 새 팩인데 층을 못 읽음 -> 6층으로 짐작
+        t.step(mk(b))  # 같은 맵 화면에서 팩 이름만 바뀐 것은 층이 올라간 게 아니다 (1층인데 3층으로 들어가던 문제)
+        self.assertEqual(t.state.floor, 5)
+        off = DetectionResult(floor=None, pack_id=None, is_dungeon_map=False)
+        t.step(off)
+        t.step(off)  # 전투·이벤트로 맵을 벗어났다 돌아오면
+        t.step(mk(c))  # 새 팩인데 층을 못 읽음 -> 6층으로 짐작
         self.assertEqual(t.state.floor, 6)
         t.step(mk(a))  # 이미 본 팩으로 잠깐 되돌아가도 늘리지 않는다
         self.assertEqual(t.state.floor, 6)
