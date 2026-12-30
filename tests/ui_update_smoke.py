@@ -30,9 +30,8 @@ def run(case):
     dialogs.clear(); applied.clear()
     app = ui.App(repo, Settings.load(data), lambda: O(), lambda: G(), tmp / "diag")
     patches = [
-        mock.patch.object(ui.messagebox, "askyesno", lambda t, m, **k: (dialogs.append(("ask", m)), case.get("yes", True))[1]),
-        mock.patch.object(ui.messagebox, "showinfo", lambda t, m, **k: dialogs.append(("info", m))),
-        mock.patch.object(ui.messagebox, "showerror", lambda t, m, **k: dialogs.append(("error", m))),
+        mock.patch.object(ui.dialogs, "ask", lambda p, t, m, **k: (dialogs.append(("ask", m)), case.get("yes", True))[1]),
+        mock.patch.object(ui.dialogs, "notice", lambda p, t, m, **k: dialogs.append(("info", m))),
         mock.patch.object(updater, "can_self_update", lambda: case.get("block")),
         mock.patch.object(updater, "check_latest", case["check"]),
         mock.patch.object(updater, "download_and_stage", case.get("stage", lambda i, p=None: (tmp, tmp))),

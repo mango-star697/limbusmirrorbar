@@ -9,7 +9,7 @@ import threading
 import time
 import tkinter as tk
 import tkinter.font as tkfont
-from tkinter import messagebox, ttk
+from tkinter import ttk
 from typing import Callable, Optional
 
 from PIL import ImageTk
@@ -30,7 +30,7 @@ from .tracker import Action
 from .theme import BG, EDGE, GOLD, LINE, MUTED, PANEL, PANEL2, TAN, TEXT, Check, Header, IconTextButton, LimButton, VScroll, apply_titlebar, card, section, setup_style
 from .widgets import NAME_W, OverlayMinimap, Segmented, SliderRow, TabBar, fit_wrap
 from .winutil import make_click_through
-from . import diagsend, imekeep, qthub, telemetry, telemetry_ui
+from . import dialogs, diagsend, imekeep, qthub, telemetry, telemetry_ui
 from .diagnose import clear_diagnostics, count_diagnostics
 from .worker import Msg, Worker
 
@@ -127,6 +127,7 @@ class App:
             settings.ui_scale = screenfit.default_scale(self.root, settings.ui_scale)  # 직접 고른 적이 없으면 화면이 작을 때 글자 배율을 낮춘다
         setup_style(self.root)
         apply_titlebar(self.root)
+        dialogs.configure(self.root, lambda: float(self.settings.ui_scale) * self.pixel_factor())  # 확인·알림 창도 본창과 같은 글자 크기·배율
         self.overlay = OverlayWindow(self.root, settings.alpha)
         self.reco_marks = OverlayWindow(self.root, 1.0)  # 팩 선택 화면의 추천 카드 테두리
         self._marks_key = None
@@ -416,7 +417,7 @@ class App:
         n = count_diagnostics(d)
         zips = diagsend.zip_files(d.parent)
         if n == 0 and not zips:
-            messagebox.showinfo("진단 파일 삭제", "삭제할 진단 파일이 없어요")
+            dialogs.notice(self.root, "진단 파일 삭제", "삭제할 진단 파일이 없어요")
             return
         parts = []
         if n:
@@ -428,9 +429,9 @@ class App:
         try:
             done = clear_diagnostics(d) + diagsend.clear_zips(d.parent)
         except Exception as e:  # noqa: BLE001
-            messagebox.showerror("진단 파일 삭제", f"지우지 못했어요: {e}")
+            dialogs.notice(self.root, "진단 파일 삭제", f"지우지 못했어요: {e}")
             return
-        messagebox.showinfo("진단 파일 삭제", f"파일 {done}개를 지웠어요.")
+        dialogs.notice(self.root, "진단 파일 삭제", f"파일 {done}개를 지웠어요.")
 
     def _confirm_delete(self, title: str, text: str) -> bool:
         """[취소] [삭제] 두 버튼의 확인창. 기본 선택은 취소(Enter·Esc 모두 취소)."""
@@ -439,37 +440,7 @@ class App:
     def _ask(self, title: str, text: str, ok_text: str, ok_accent: bool, default_ok: bool) -> bool:
         """[취소] [ok_text] 두 버튼의 안내창. Esc·창 닫기는 취소, Enter 는 default_ok 에 따른다.
         기본 선택 쪽 버튼이 금색 강조(accent)다. ok_accent 가 True 면 실행 버튼을 강조한다."""
-        win = tk.Toplevel(self.root)
-        win.title(title)
-        win.configure(bg=BG)
-        win.transient(self.root)
-        win.resizable(False, False)
-        try:
-            apply_titlebar(win)
-        except Exception:  # noqa: BLE001
-            pass
-        ans = {"ok": False}
-        tk.Label(win, text=text, bg=BG, fg=TEXT, justify="left", wraplength=380, padx=18, pady=16).pack()
-        row = tk.Frame(win, bg=BG)
-        row.pack(pady=(0, 14))
-
-        def done(v: bool) -> None:
-            ans["ok"] = v
-            win.destroy()
-
-        LimButton(row, "취소", lambda: done(False), accent=not (ok_accent or default_ok)).pack(side="left", padx=6)
-        LimButton(row, ok_text, lambda: done(True), accent=ok_accent).pack(side="left", padx=6)
-        win.protocol("WM_DELETE_WINDOW", lambda: done(False))
-        win.bind("<Escape>", lambda _e: done(False))
-        win.bind("<Return>", lambda _e: done(default_ok))
-        win.update_idletasks()
-        x = self.root.winfo_rootx() + (self.root.winfo_width() - win.winfo_width()) // 2
-        y = self.root.winfo_rooty() + (self.root.winfo_height() - win.winfo_height()) // 3
-        win.geometry(f"+{max(0, x)}+{max(0, y)}")
-        win.grab_set()
-        win.focus_force()
-        win.wait_window()
-        return ans["ok"]
+        return dialogs.ask(self.root, title, text, ok_text=ok_text, cancel_text="취소", default_ok=default_ok, ok_accent=ok_accent)
 
     def _diag_say(self, msg: str) -> None:
         """도구 탭 버튼 아래 안내 줄에 잠깐 알린다 (8초 뒤 원래 문구로)."""
@@ -506,7 +477,7 @@ class App:
         try:
             z = diagsend.make_zip(d, d.parent, __version__)
         except OSError as e:
-            messagebox.showerror("진단 파일 보내기", f"ZIP 파일을 만들지 못했어요: {e}")
+            dialogs.notice(self.root, "진단 파일 보내기", f"ZIP 파일을 만들지 못했어요: {e}")
             return
         if z is None:
             self._diag_say("보낼 진단 파일이 없어요.")
@@ -519,45 +490,31 @@ class App:
 
     def _mail_fallback(self, zip_path) -> None:
         """기본 메일 앱을 못 열 때: ZIP 은 그대로 두고, 주소 복사 · ZIP 위치 열기를 준다 (웹메일로 보낼 수 있게)."""
-        win = tk.Toplevel(self.root)
-        win.title("진단 파일 보내기")
-        win.configure(bg=BG)
-        win.transient(self.root)
-        win.resizable(False, False)
-        try:
-            apply_titlebar(win)
-        except Exception:  # noqa: BLE001
-            pass
-        tk.Label(
-            win, bg=BG, fg=TEXT, justify="left", wraplength=380, padx=18, pady=16,
-            text="기본 메일 앱을 열 수 없어요. ZIP 파일은 만들어 두었어요.\n"
-                 "웹메일 등에서 아래 주소로 ZIP 파일을 첨부해 보내 주세요.\n\n" + diagsend.CONTACT_EMAIL,
-        ).pack()
-        row = tk.Frame(win, bg=BG)
-        row.pack(pady=(0, 14))
+        if dialogs.raise_open("mailfallback"):
+            return
+        win = dialogs.new_window(self.root, "진단 파일 보내기")
+        dialogs.register("mailfallback", win)
 
         def copy() -> None:
             self.root.clipboard_clear()
             self.root.clipboard_append(diagsend.CONTACT_EMAIL)
             self._diag_say("메일 주소를 복사했어요.")
 
-        LimButton(row, "주소 복사", copy).pack(side="left", padx=6)
-        LimButton(row, "ZIP 위치 열기", lambda: diagsend.reveal_in_explorer(zip_path)).pack(side="left", padx=6)
-        LimButton(row, "닫기", win.destroy, accent=True).pack(side="left", padx=6)
+        lim = dialogs.limits(win)
+        dialogs.buttons(win, [("주소 복사", copy, False), ("ZIP 위치 열기", lambda: diagsend.reveal_in_explorer(zip_path), False), ("닫기", win.destroy, True)])
+        dialogs.add_body(win, [("기본 메일 앱을 열 수 없어요. ZIP 파일은 만들어 두었어요.\n"
+                                "웹메일 등에서 아래 주소로 ZIP 파일을 첨부해 보내 주세요.\n\n" + diagsend.CONTACT_EMAIL, "")], lim)
         win.bind("<Escape>", lambda _e: win.destroy())
-        win.update_idletasks()
-        x = self.root.winfo_rootx() + (self.root.winfo_width() - win.winfo_width()) // 2
-        y = self.root.winfo_rooty() + (self.root.winfo_height() - win.winfo_height()) // 3
-        win.geometry(f"+{max(0, x)}+{max(0, y)}")
+        dialogs.show(win, None)
         win.focus_force()
         self._diag_say("ZIP 파일을 만들었어요. 메일에 첨부해 주세요.")
 
     def _route_clear(self) -> None:
         # 저장하려다 잘못 눌러도 기록이 바로 사라지지 않게 한 번 묻는다
-        if not messagebox.askyesno(
-            "이번 판 기록 삭제",
+        if not dialogs.ask(
+            self.root, "이번 판 기록 삭제",
             "이번 판 기록을 삭제할까요?\n\n기록한 테마팩, 획득 기프트, 편성 및 탐사 시간이 함께 삭제됩니다.\n(되돌릴 수 없어요)",
-            icon="warning", default="no",
+            ok_text="예", cancel_text="아니요", default_ok=False,
         ):
             return
         self.routes.clear_current()
@@ -730,10 +687,10 @@ class App:
             self.info_var.set("성능 진단 참여를 중단했고, 보내지 않은 진단 데이터를 삭제했습니다")
 
     def _perf_preview(self) -> None:
-        telemetry_ui.TextDialog(self.root, "전송 예정 데이터", self.telemetry.preview_text(), width=54, height=22)
+        telemetry_ui.TextDialog(self.root, "전송 예정 데이터", self.telemetry.preview_text(), width=54, height=22, key="preview")
 
     def _perf_policy(self) -> None:
-        telemetry_ui.TextDialog(self.root, "개인정보·수집 항목 안내", telemetry.consent_text())
+        telemetry_ui.TextDialog(self.root, "개인정보·수집 항목 안내", telemetry.consent_text(), key="policy")
 
     def _resync_tabs(self) -> None:
         for sf in self._tab_scrolls.values():
@@ -1285,13 +1242,17 @@ class App:
 
     def _ask_update(self, info) -> None:
         notes = (info.notes or "").strip()
-        if len(notes) > 600:
-            notes = notes[:600] + "…"
-        ok = messagebox.askyesno(
-            "개선된 거던바",
+        if len(notes) > 3000:  # 길어도 본문만 스크롤되므로 넉넉히 보여 준다
+            notes = notes[:3000] + "…"
+        if dialogs.is_open("update"):  # 패치 내역 창은 하나만: 이미 떠 있으면 앞으로만 올린다
+            dialogs.raise_open("update")
+            return
+        ok = dialogs.ask(
+            self.root, "개선된 거던바",
             f"개선된 거던바 {info.tag} 이(가) 나왔어요! (지금 v{__version__})\n\n{notes}\n\n"
             "받아서 바꿀까요?\n"
             "(받은 파일은 SHA-256 해시를 확인하고 바꿔요. 설정·데이터는 그대로 유지돼요)",
+            ok_text="예", cancel_text="아니요", default_ok=True, ok_accent=True, key="update",
         )
         if ok:
             self._update_download(info)
@@ -1349,10 +1310,14 @@ class App:
         if upd.new_packs:
             names = ", ".join(upd.names) + (" 등" if upd.new_packs > len(upd.names) else "")
             extra = f"새 팩 {upd.new_packs}개: {names}\n"
-        ok = messagebox.askyesno(
-            "새 팩 정보",
+        if dialogs.is_open("packupdate"):
+            dialogs.raise_open("packupdate")
+            return
+        ok = dialogs.ask(
+            self.root, "새 팩 정보",
             f"새 팩 정보가 올라왔어요.\n{extra}\n지금 팩 데이터를 업데이트할까요?\n"
             "(팩·기프트 이름, 그림, 층 정보를 받아요. 내 덱 메모와 설정은 그대로 유지돼요)",
+            ok_text="예", cancel_text="아니요", default_ok=True, ok_accent=True, key="packupdate",
         )
         if ok:
             self._sync()
@@ -1616,12 +1581,12 @@ class App:
                 self._auto_applying = False  # 자동 받기는 조용히 실패하고, 도구 탭에서 직접 받을 수 있다
                 self.info_var.set(f"자동으로 받지 못했어요 ({msg.text.splitlines()[0]}). 도구 탭에서 직접 받아 보세요")
             else:
-                messagebox.showerror("개선된 거던바", msg.text)
+                dialogs.notice(self.root, "개선된 거던바", msg.text)
         elif msg.kind == "update_ready":
             info, (src, work) = msg.payload
             if not getattr(self, "_auto_applying", False):
-                messagebox.showinfo(
-                    "개선된 거던바",
+                dialogs.notice(
+                    self.root, "개선된 거던바",
                     f"개선된 거던바 {info.tag} 받기와 해시 확인을 마쳤어요.\n확인을 누르면 잠깐 꺼졌다가 새 거던바로 바뀌어 다시 켜져요.",
                 )
             self._auto_applying = False
@@ -1629,7 +1594,7 @@ class App:
                 updater.apply_and_restart(src, work)
             except Exception as e:  # noqa: BLE001
                 updater.discard(work)  # 받아 둔 zip/압축 해제본 정리
-                messagebox.showerror("개선된 거던바", str(e) if isinstance(e, updater.UpdateError) else f"바꾸기를 시작하지 못했어요: {e!r}")
+                dialogs.notice(self.root, "개선된 거던바", str(e) if isinstance(e, updater.UpdateError) else f"바꾸기를 시작하지 못했어요: {e!r}")
                 return
             self.close()
         elif msg.kind == "fatal":
@@ -1638,7 +1603,7 @@ class App:
             self.info_var.set(msg.text)
             if not self._fatal_shown:
                 self._fatal_shown = True
-                messagebox.showerror("거던바 PC", msg.text)
+                dialogs.notice(self.root, "거던바 PC", msg.text)
 
     def _on_observed(self, payload) -> None:
         """시작 선택 화면 / 별빛 기프트 관측 화면에서 읽은 기프트를 지금 고른 덱에 붙인다.

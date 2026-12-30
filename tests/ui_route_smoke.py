@@ -43,11 +43,11 @@ app._handle(Msg("status", f"x  |  1층 · {packs[3].pack_name} (보유 0개)", p
 app._handle(Msg("run_event", "end", payload=0.0))
 assert app.routes.current == {} and len(app.routes.history) == 2
 asked = []
-ui.messagebox.askyesno = lambda *a, **k: (asked.append(a), False)[1]  # 아니오 -> 기록은 그대로
+ui.dialogs.ask = lambda *a, **k: (asked.append(a[1:]), False)[1]  # 아니오 -> 기록은 그대로
 before = dict(app.routes.current), list(app.routes.history)
 app._route_clear(); app.root.update()
 assert asked and "삭제" in asked[0][0] and (dict(app.routes.current), list(app.routes.history)) == before
-ui.messagebox.askyesno = lambda *a, **k: True  # 예 -> 지워진다
+ui.dialogs.ask = lambda *a, **k: True  # 예 -> 지워진다
 app._route_clear(); app.root.update()
 assert app.route_msg.get() == "이번 판 기록을 지웠어요"
 # 직접 정지 -> 새 판 자동 시작
