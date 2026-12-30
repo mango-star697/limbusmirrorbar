@@ -283,3 +283,16 @@ class BugReportUrlTests(unittest.TestCase):
         self.assertIn("어떤 화면에서 발생했나요?", body)
         self.assertIn("어떤 문제가 있었나요?", body)
         self.assertTrue(body.rstrip().endswith("게임 화면이 포함된 진단 ZIP은 거던바 PC의 ‘도구 → 진단 파일 보내기…’로 보내 주세요."))
+
+
+class StartManualTest(unittest.TestCase):
+    def test_manual_start_gifts_are_not_overwritten_by_screen(self):
+        """시작 기프트를 직접 3개 넘게 고친 뒤, 화면의 3칸 인식이 다시 3개로 덮어쓰지 않는다."""
+        from geodeonbar.routes import START_KEY
+        r = fresh()
+        ids = [f"gift_0000{n:04d}" for n in range(1, 8)]
+        r.see_start_gifts(START_KEY, ids[:3])
+        r.set_start_group(ids)
+        self.assertEqual(len(r.start_group()), 7)
+        self.assertFalse(r.see_start_gifts(START_KEY, ids[:3]))
+        self.assertEqual(len(r.start_group()), 7)

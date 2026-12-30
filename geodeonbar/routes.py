@@ -261,6 +261,7 @@ class RouteLog:
         self.party_names, self.party_manual = [], []
         self.run_blessings = []
         self._start_seen = {}
+        self._start_manual = False  # 시작 기프트를 직접 고쳤으면 화면에서 읽은 값으로 덮어쓰지 않는다
 
     def clear_current(self) -> None:
         self._reset_current()
@@ -361,7 +362,7 @@ class RouteLog:
     def see_start_gifts(self, key: int, ids) -> bool:
         """시작 관측(0) / 시작 선택(-1) 화면에서 읽은 기프트. 화면에서 고른 게 바뀌면 그대로 따라가되,
         읽다 만 프레임 때문에 줄어드는 건 막는다 (같은 결과를 두 번 연속 읽었을 때만 줄인다)."""
-        if key not in (START_KEY, PICK_KEY):
+        if key not in (START_KEY, PICK_KEY) or getattr(self, "_start_manual", False):
             return False
         new = [g for g in sorted(set(ids)) if _GIFT_RE.fullmatch(str(g))][:10]
         if not new:
@@ -384,6 +385,7 @@ class RouteLog:
     def set_start_group(self, ids) -> None:
         """합쳐 보여 준 시작 선택 기프트를 직접 고쳤을 때 저장한다. 원래 관측이던 것은 관측에, 나머지는 선택에 둔다."""
         ids = [g for i, g in enumerate(ids) if _GIFT_RE.fullmatch(str(g)) and g not in list(ids)[:i]][:40]
+        self._start_manual = True  # 직접 고친 시작 기프트는 화면 인식(3칸)이 다시 3개로 덮어쓰지 않게 한다
         was_obs = set(self.gifts.get(START_KEY, []))
         self.set_floor_gifts(PICK_KEY, [g for g in ids if g not in was_obs])
         self.set_floor_gifts(START_KEY, [g for g in ids if g in was_obs])
