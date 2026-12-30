@@ -14,6 +14,16 @@ Rectangle {
     readonly property var d: bridge.d
     readonly property var det: bridge.d.detail
     readonly property bool wide: width >= 760
+    property bool showDetail: false      // 좁은 창에서만: 목록 먼저, 카드를 고르면 상세 (← 목록으로)
+    property real pendingY: -1           // 뒤로 가기로 되돌릴 목록 스크롤 (목록이 보일 때 적용)
+    readonly property int scrollSeq: bridge.d.scrollSeq
+    onScrollSeqChanged: { pendingY = bridge.d.scrollY; restoreTimer.restart() }
+    function applyScroll() {
+        if (pendingY < 0 || !lst.visible) return
+        var max = Math.max(0, grid.contentHeight - grid.height)
+        gslide.stop(); grid.contentY = Math.min(pendingY, max); pendingY = -1
+    }
+    Timer { id: restoreTimer; interval: 40; onTriggered: root.applyScroll() }
     function kwColor(c) { return c !== "" ? c : Tokens.text }
 
     Item {
@@ -49,8 +59,8 @@ Rectangle {
             }
             Text { text: Math.round(bridge.d.alpha * 100) + "%"; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 12; Layout.preferredWidth: 32; opacity: root.d.translucent ? 1 : 0.4 }
             Btn { objectName: "translucentBtn"; text: "반투명"; checked: root.d.translucent; onClicked: bridge.setTranslucent(!root.d.translucent) }
-            Btn { text: "기프트"; checked: root.d.mode === "gift"; onClicked: bridge.setMode("gift") }
-            Btn { text: "인격 조건"; checked: root.d.mode === "persona"; onClicked: bridge.setMode("persona") }
+            Btn { text: "기프트"; checked: root.d.mode === "gift"; onClicked: { root.showDetail = false; bridge.setMode("gift") } }
+            Btn { text: "인격 조건"; checked: root.d.mode === "persona"; onClicked: { root.showDetail = false; bridge.setMode("persona") } }
             Btn { text: "–"; onClicked: Window.window.showMinimized() }   // 창 틀이 없어 최소화·닫기를 직접 둔다
             Btn { text: "×"; onClicked: Window.window.close() }
         }
@@ -59,9 +69,11 @@ Rectangle {
             spacing: 14
             // ---------- 목록 ----------
             Item {
+                id: lst; objectName: "dexList"
                 Layout.preferredWidth: root.wide ? Math.min(430, parent.width * 0.46) : parent.width
                 Layout.fillHeight: true
-                visible: root.wide || !root.det.name
+                visible: root.wide || !root.showDetail
+                onVisibleChanged: if (visible) restoreTimer.restart()
                 Column {
                     id: lhead
                     width: parent.width; spacing: 8
@@ -79,7 +91,7 @@ Rectangle {
                     }
                 }
                 GridView {   // 보이는 카드만 만든다 (기프트가 수백 개여도 그림·객체가 화면 분량만 메모리에 있다)
-                    id: grid
+                    id: grid; objectName: "dexGrid"
                     anchors { top: lhead.bottom; topMargin: 8; left: parent.left; right: parent.right; bottom: parent.bottom }
                     clip: true; boundsBehavior: Flickable.StopAtBounds; cacheBuffer: 240
                     readonly property bool cards: root.d.mode === "gift"
@@ -89,6 +101,7 @@ Rectangle {
                     cellWidth: cw + 8; cellHeight: (cards ? cw + 36 : 40) + 8
                     model: bridge.items
                     Connections { target: bridge.items; function onModelReset() { grid.positionViewAtBeginning() } }
+                    onContentYChanged: if (lst.visible && root.pendingY < 0) bridge.noteScroll(contentY)   // 이동 기록에 목록 위치를 남긴다
                     NumberAnimation { id: gslide; target: grid; property: "contentY"; duration: 160; easing.type: Easing.OutCubic }
                     WheelHandler {
                         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
@@ -149,20 +162,26 @@ Rectangle {
                                 Text { text: cell.name; color: card.on ? Tokens.champagne : Tokens.text; font.family: Tokens.font; font.pixelSize: 13; Layout.fillWidth: true; elide: Text.ElideRight }
                                 Text { text: cell.kw; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 11 }
                             }
-                            MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: bridge.select(cell.index) }
+                            MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: { bridge.select(cell.index); root.showDetail = true } }
                         }
                     }
                 }
             }
             // ---------- 상세 ----------
             Card {
+                objectName: "dexDetail"
                 Layout.fillWidth: true; Layout.fillHeight: true; raised: true; padding: 14; alpha: root.panelA
-                visible: root.wide || root.det.name !== undefined || root.det.title !== undefined
+                visible: root.wide || root.showDetail
                 ScrollArea {
                     id: ds
                     anchors.fill: parent
                     Column {
                         width: ds.width - 12; spacing: 8
+                        Row {
+                            spacing: 8; visible: !root.wide || root.d.canBack
+                            Btn { objectName: "listBtn"; visible: !root.wide; text: "← 목록으로"; onClicked: root.showDetail = false }
+                            Btn { objectName: "backBtn"; visible: root.d.canBack; text: "← 뒤로" + (root.d.backLabel ? " (" + root.d.backLabel + ")" : ""); onClicked: bridge.goBack() }
+                        }
                         Text { visible: root.det.empty !== undefined; text: root.det.empty || ""; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 13 }
                         // 기프트 머리말
                         Row {
@@ -175,7 +194,7 @@ Rectangle {
                             }
                         }
                         Text { visible: (root.det.formation || "") !== ""; text: root.det.formation || ""; color: Tokens.gold; font.family: Tokens.font; font.pixelSize: 13 }
-                        Btn { visible: (root.det.personaCond || "") !== ""; text: "조건에 맞는 인격 보기"; onClicked: bridge.openPersona(root.det.personaCond) }
+                        Btn { visible: (root.det.personaCond || "") !== ""; text: "조건에 맞는 인격 보기"; onClicked: { root.showDetail = true; bridge.openPersona(root.det.personaCond) } }
                         Repeater {
                             model: root.det.sections || []
                             Loader {
@@ -187,7 +206,6 @@ Rectangle {
                             }
                         }
                         // 인격 조건 상세
-                        Btn { visible: (root.det.ret || "") !== "" && root.det.groups !== undefined; text: "← " + (root.det.ret || "") + " 기프트로 돌아가기"; onClicked: bridge.back() }
                         Text { visible: root.det.groups !== undefined; text: root.det.title || ""; color: Tokens.champagne; font.family: Tokens.font; font.pixelSize: 20; font.bold: true }
                         Text { visible: root.det.groups !== undefined; text: root.det.meta || ""; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 12 }
                         Repeater { model: root.det.notes || []; Text { required property string modelData; width: ds.width - 12; wrapMode: Text.Wrap; text: modelData; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 12 } }
@@ -250,7 +268,7 @@ Rectangle {
                         Text { anchors.verticalCenter: parent.verticalCenter; text: rtok.modelData.text; color: rtok.modelData.kind === "name" ? Tokens.champagne : Tokens.text; font.family: Tokens.font; font.pixelSize: 13
                             font.underline: rtok.modelData.kind === "name" && rma.containsMouse }
                     }
-                    MouseArea { id: rma; anchors.fill: parent; enabled: rtok.modelData.kind === "name"; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bridge.gotoGift(rtok.modelData.text) }
+                    MouseArea { id: rma; anchors.fill: parent; enabled: rtok.modelData.kind === "name"; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.showDetail = true; bridge.gotoGift(rtok.modelData.text) } }
                 }
             }
         }
@@ -280,7 +298,7 @@ Rectangle {
                                     spacing: 4
                                     Image { width: 28; height: 28; source: modelData.img; fillMode: Image.PreserveAspectFit; asynchronous: false; smooth: true }
                                     Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.name; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 12; font.underline: pgMa.containsMouse
-                                        MouseArea { id: pgMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bridge.gotoGift(modelData.name) } }
+                                        MouseArea { id: pgMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.showDetail = true; bridge.gotoGift(modelData.name) } } }
                                 }
                             }
                         }
@@ -316,7 +334,7 @@ Rectangle {
                     spacing: 4
                     Image { width: 34; height: 34; source: modelData.img; fillMode: Image.PreserveAspectFit; asynchronous: false; smooth: true }
                     Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.text; color: Tokens.champagne; font.family: Tokens.font; font.pixelSize: 13; font.underline: refMa.containsMouse
-                        MouseArea { id: refMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bridge.gotoGift(modelData.name) } }
+                        MouseArea { id: refMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.showDetail = true; bridge.gotoGift(modelData.name) } } }
                 }
             }
         }

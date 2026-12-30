@@ -120,6 +120,9 @@ class ItemModel(QAbstractListModel):
         self.endResetModel()
 
 
+HISTORY_MAX = 20  # 이동 기록 상한
+
+
 class DexBridge(QObject):
     changed = Signal()
     prefsChanged = Signal(str, "QVariant")  # 키, 값 (hub 가 본 프로그램에 알린다)
@@ -133,7 +136,10 @@ class DexBridge(QObject):
         self.shown: List[dict] = []
         self.pconds = list(persondata.CONDITIONS) + list(persondata.KEYWORD_CONDITIONS)
         self.pcond = ""
-        self.ret = ""
+        self.history: List[dict] = []  # 이동 기록 (뒤로 가기). 최대 HISTORY_MAX 단계
+        self.scroll_y = 0.0  # 목록의 현재 스크롤 (QML 이 알려 준다)
+        self.scroll_to = 0.0
+        self.scroll_seq = 0  # 올라가면 QML 이 scroll_to 로 목록을 되돌린다
         self.stage_idx: dict = {}
         self.combo_open: set = set()
         self.alpha = ALPHA_DEFAULT
@@ -155,7 +161,9 @@ class DexBridge(QObject):
         self._build()
 
     def _build(self) -> None:
-        d = {"alpha": self.alpha, "translucent": self.translucent, "mode": self.mode, "query": self.query, "kw": self.kw, "kws": [ALL] + keywords(self.rows), "ret": self.ret}
+        d = {"alpha": self.alpha, "translucent": self.translucent, "mode": self.mode, "query": self.query, "kw": self.kw, "kws": [ALL] + keywords(self.rows),
+             "canBack": bool(self.history), "backLabel": self.history[-1]["label"] if self.history else "",
+             "scrollSeq": self.scroll_seq, "scrollY": self.scroll_to}
         if self.mode == "gift":
             self.sel = min(self.sel, max(0, len(self.shown) - 1))
             self.model.set_rows([self._label(r) for r in self.shown])
@@ -296,7 +304,7 @@ class DexBridge(QObject):
                     cs.append(f"조건부 {c.keyword} ※ {c.when}")
                 people.append({"name": persondata.NAMES[pid], "kws": [{"text": k, "color": KW_COLOR.get(k, "")} for k in persondata.base_keywords(pid)], "conds": cs})
             gl.append({"sinner": sname, "people": people})
-        return {"title": cond, "meta": f"수감자 {len(groups)}명, 인격 {n}개", "notes": notes, "groups": gl, "ret": self.ret}
+        return {"title": cond, "meta": f"수감자 {len(groups)}명, 인격 {n}개", "notes": notes, "groups": gl}
 
     # ---- QML 로 내보내기 ----
     @Property("QVariantMap", notify=changed)
@@ -334,9 +342,27 @@ class DexBridge(QObject):
             self.stage_idx[(self.shown[self.sel]["name"], key)] = i
             self._emit()
 
+    # ---- 이동 기록 ----
+    def _snap(self) -> dict:
+        name = self.shown[self.sel]["name"] if self.mode == "gift" and self.shown and self.sel < len(self.shown) else ""
+        label = name if self.mode == "gift" else self.pcond
+        return {"mode": self.mode, "query": self.query, "kw": self.kw, "pcond": self.pcond,
+                "name": name, "sel": self.sel, "scroll": self.scroll_y, "label": label}
+
+    def _push(self) -> None:
+        self.history.append(self._snap())
+        del self.history[:-HISTORY_MAX]
+
+    @Slot(float)
+    def noteScroll(self, y):
+        self.scroll_y = max(0.0, float(y))
+
     @Slot(str)
     def gotoGift(self, name):
-        self.mode, self.query, self.kw, self.ret = "gift", name, ALL, ""
+        cur = self._snap()
+        if not (cur["mode"] == "gift" and cur["query"] == name and cur["kw"] == ALL and cur["name"] == name):
+            self._push()
+        self.mode, self.query, self.kw = "gift", name, ALL
         self._refresh()
         for i, r in enumerate(self.shown):
             if r["name"] == name:
@@ -348,7 +374,7 @@ class DexBridge(QObject):
         if mode == self.mode:
             return
         self.mode = mode
-        self.ret = ""
+        self.history.clear()
         if mode == "gift":
             self._refresh(keep=True)
         else:
@@ -360,17 +386,32 @@ class DexBridge(QObject):
     @Slot(str)
     def openPersona(self, cond):
         if self.mode == "gift" and self.shown:
-            self.ret = self.shown[self.sel]["name"]
+            self._push()
         self.mode = "persona"
         self.pcond = cond
         self.sel = self.pconds.index(cond) if cond in self.pconds else 0
         self._emit()
 
     @Slot()
-    def back(self):
-        if self.ret:
-            self.gotoGift(self.ret)
+    def goBack(self):
+        """한 단계 뒤로: 검색어·필터·선택·목록 스크롤까지 그때 모습으로."""
+        if not self.history:
+            return
+        s = self.history.pop()
+        self.mode, self.query, self.kw, self.pcond = s["mode"], s["query"], s["kw"], s["pcond"]
+        if self.mode == "gift":
+            self.shown = search(self.rows, self.query, self.kw)
+            self.sel = s["sel"]
+            for i, r in enumerate(self.shown):
+                if r["name"] == s["name"]:
+                    self.sel = i
+        else:
+            self.sel = self.pconds.index(self.pcond) if self.pcond in self.pconds else 0
+        self.scroll_y = self.scroll_to = s["scroll"]
+        self.scroll_seq += 1
+        self._emit()
 
+    back = goBack
     @Slot(float)
     def setAlpha(self, a):
         self.alpha = max(ALPHA_MIN, min(1.0, float(a)))
