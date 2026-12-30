@@ -65,7 +65,7 @@ Item {
                     Rectangle {
                         required property var modelData
                         width: 26; height: 24; radius: 7
-                        color: hm.containsMouse ? "#34352F" : "transparent"
+                        color: hm.containsMouse ? Tokens.rowHover : "transparent"
                         Behavior on color { ColorAnimation { duration: Tokens.anim } }
                         Text { anchors.centerIn: parent; text: modelData.t; font.pixelSize: modelData.act === 0 ? 12 : 15; color: modelData.act === 0 ? (modelData.on ? "#E5484D" : Tokens.sub) : (modelData.on ? Tokens.gold : Tokens.sub); font.family: Tokens.font }
                         MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true
@@ -150,7 +150,7 @@ Item {
                 Text { text: "투명도"; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
                 Item { id: sl; width: parent.parent.width - 110; height: 24
                     readonly property real v: (root.a - 0.35) / 0.65
-                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: "#30312B"; Rectangle { width: parent.width * sl.v; height: 6; radius: 3; color: Tokens.bronze } }
+                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: Tokens.track; Rectangle { width: parent.width * sl.v; height: 6; radius: 3; color: Tokens.bronze } }
                     Rectangle { x: (sl.width - 14) * sl.v; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 14; radius: 7; color: Tokens.champagne }
                     MouseArea { anchors.fill: parent; function setv(mx) { bridge.setAlpha(0.35 + 0.65 * Math.max(0, Math.min(1, mx / width))) }
                         onPressed: (m) => setv(m.x); onPositionChanged: (m) => { if (pressed) setv(m.x) } } }
@@ -162,7 +162,7 @@ Item {
         Item {
             visible: !root.d.collapsed
             anchors { right: parent.right; bottom: parent.bottom } width: 18; height: 18
-            Canvas { anchors.fill: parent; onPaint: { var c = getContext("2d"); c.clearRect(0, 0, 18, 18); c.strokeStyle = "#806644"; c.lineWidth = 1.5
+            Canvas { anchors.fill: parent; onPaint: { var c = getContext("2d"); c.clearRect(0, 0, 18, 18); c.strokeStyle = String(Tokens.bronze); c.lineWidth = 1.5
                 c.beginPath(); c.moveTo(14, 6); c.lineTo(6, 14); c.moveTo(14, 10); c.lineTo(10, 14); c.stroke() } }
             MouseArea { anchors.fill: parent; cursorShape: Qt.SizeFDiagCursor; onPressed: Window.window.startSystemResize(Qt.RightEdge | Qt.BottomEdge) }
         }

@@ -10,7 +10,7 @@ Rectangle {
     readonly property real a: bridge.d.alpha                       // 전체 배경
     readonly property real cardA: a + (1 - a) * 0.33              // 카드 (기본 70% -> 80%)
     readonly property real panelA: a + (1 - a) * 0.60             // 상세 패널 (기본 70% -> 88%)
-    color: Qt.rgba(0.098, 0.102, 0.098, a)                         // 차콜 블랙, 면 자체의 알파만 (글자·그림은 100%)
+    color: Qt.alpha(Tokens.bg, a)                                  // 흑갈색, 면 자체의 알파만 (글자·그림은 100%)
     readonly property var d: bridge.d
     readonly property var det: bridge.d.detail
     readonly property bool wide: width >= 760
@@ -40,7 +40,7 @@ Rectangle {
             Item {
                 id: sl; Layout.preferredWidth: 110; Layout.preferredHeight: 24
                 readonly property real v: (root.a - 0.25) / 0.75
-                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: "#30312B"
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: Tokens.track
                     Rectangle { width: parent.width * sl.v; height: parent.height; radius: 3; color: Tokens.bronze } }
                 Rectangle { x: (sl.width - width) * sl.v; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 14; radius: 7; color: Tokens.champagne; border.width: 1; border.color: Tokens.bronze }
                 MouseArea { anchors.fill: parent; function setv(mx) { bridge.setAlpha(0.25 + 0.75 * Math.max(0, Math.min(1, mx / width))) }
@@ -101,7 +101,7 @@ Rectangle {
                     ScrollBar.vertical: ScrollBar {
                         policy: grid.contentHeight > grid.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
                         implicitWidth: 8
-                        contentItem: Rectangle { implicitWidth: 6; radius: 3; color: parent.pressed || parent.hovered ? Tokens.bronze : "#3C3D38" }
+                        contentItem: Rectangle { implicitWidth: 6; radius: 3; color: parent.pressed || parent.hovered ? Tokens.bronze : Tokens.thumb }
                         background: Item {}
                     }
                     delegate: Item {
@@ -118,8 +118,8 @@ Rectangle {
                             width: grid.cw; height: grid.cards ? grid.cw + 36 : 40
                             radius: Tokens.cardRadius - 2
                             gradient: Gradient {
-                                GradientStop { position: 0; color: Qt.alpha(card.on ? "#44381F" : (ma.containsMouse ? "#363733" : "#2E2F2B"), root.cardA) }
-                                GradientStop { position: 1; color: Qt.alpha(card.on ? "#32291A" : (ma.containsMouse ? "#2A2B28" : "#232421"), root.cardA) }
+                                GradientStop { position: 0; color: Qt.alpha(card.on ? Tokens.cardOnTop : (ma.containsMouse ? Tokens.cardHoverTop : Tokens.cardTop), root.cardA) }
+                                GradientStop { position: 1; color: Qt.alpha(card.on ? Tokens.cardOnBot : (ma.containsMouse ? Tokens.cardHoverBot : Tokens.cardBot), root.cardA) }
                             }
                             border.width: on ? 1 : 0; border.color: Tokens.champagne
                             Rectangle {  // 상단 빛 반사
@@ -264,7 +264,7 @@ Rectangle {
                     required property var modelData
                     spacing: 10
                     Rectangle {  // 팩 표지
-                        width: 64; height: 64; radius: 8; color: "#1E1F1C"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.06); clip: true
+                        width: 64; height: 64; radius: 8; color: Tokens.inset; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.06); clip: true
                         Image { anchors.fill: parent; anchors.margins: 2; source: modelData.cover; fillMode: Image.PreserveAspectFit; asynchronous: false; smooth: true }
                     }
                     Column {
@@ -324,7 +324,7 @@ Rectangle {
     // ---- 크기 조절 손잡이 (오른쪽 아래) ----
     Item {
         anchors { right: parent.right; bottom: parent.bottom } width: 20; height: 20; z: 10
-        Canvas { anchors.fill: parent; onPaint: { var c = getContext("2d"); c.clearRect(0, 0, 20, 20); c.strokeStyle = "#806644"; c.lineWidth = 1.5
+        Canvas { anchors.fill: parent; onPaint: { var c = getContext("2d"); c.clearRect(0, 0, 20, 20); c.strokeStyle = Tokens.bronze; c.lineWidth = 1.5
             c.beginPath(); c.moveTo(16, 7); c.lineTo(7, 16); c.moveTo(16, 11); c.lineTo(11, 16); c.stroke() } }
         MouseArea {  // 크기 조절은 Windows 가 직접 처리하게 맡긴다 (직접 계산해 계속 바꾸면 반투명 창에 세로줄이 남는다)
             anchors.fill: parent; cursorShape: Qt.SizeFDiagCursor

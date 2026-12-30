@@ -5,7 +5,7 @@ Item {
     id: root
     property real value: 0   // 0~1
     implicitHeight: 8
-    Rectangle { anchors.fill: parent; radius: height / 2; color: "#30312B" }
+    Rectangle { anchors.fill: parent; radius: height / 2; color: Tokens.track }
     Rectangle {
         height: parent.height; radius: height / 2
         width: Math.max(height, parent.width * Math.max(0, Math.min(1, root.value)))

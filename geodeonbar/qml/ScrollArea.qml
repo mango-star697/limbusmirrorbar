@@ -23,7 +23,7 @@ Flickable {
     ScrollBar.vertical: ScrollBar {
         policy: root.contentHeight > root.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
         implicitWidth: 8
-        contentItem: Rectangle { implicitWidth: 6; radius: 3; color: parent.pressed || parent.hovered ? Tokens.bronze : "#3C3D38"; Behavior on color { ColorAnimation { duration: Tokens.anim } } }
+        contentItem: Rectangle { implicitWidth: 6; radius: 3; color: parent.pressed || parent.hovered ? Tokens.bronze : Tokens.thumb; Behavior on color { ColorAnimation { duration: Tokens.anim } } }
         background: Item {}
     }
 }

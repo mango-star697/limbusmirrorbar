@@ -206,12 +206,12 @@ Rectangle {
                     RowLayout {
                         width: parent.width; spacing: 12
                         Rectangle {
-                            width: 46; height: 46; radius: 23; color: "#2E291F"
+                            width: 46; height: 46; radius: 23; color: Tokens.raised
                             Canvas {
                                 anchors.centerIn: parent; width: 18; height: 24
-                                onPaint: { var c = getContext("2d"); c.clearRect(0,0,width,height); c.strokeStyle = "#D6A65E"; c.lineWidth = 1.6; c.lineJoin = "round"
+                                onPaint: { var c = getContext("2d"); c.clearRect(0,0,width,height); c.strokeStyle = String(Tokens.gold); c.lineWidth = 1.6; c.lineJoin = "round"
                                     c.beginPath(); c.moveTo(2,1); c.lineTo(16,1); c.lineTo(16,5); c.lineTo(9,12); c.lineTo(16,19); c.lineTo(16,23); c.lineTo(2,23); c.lineTo(2,19); c.lineTo(9,12); c.lineTo(2,5); c.closePath(); c.stroke()
-                                    c.fillStyle = "#D6A65E"; c.beginPath(); c.moveTo(5,20); c.lineTo(13,20); c.lineTo(9,16); c.closePath(); c.fill() }
+                                    c.fillStyle = String(Tokens.gold); c.beginPath(); c.moveTo(5,20); c.lineTo(13,20); c.lineTo(9,16); c.closePath(); c.fill() }
                             }
                         }
                         Column {

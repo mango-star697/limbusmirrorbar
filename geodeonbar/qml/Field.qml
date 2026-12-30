@@ -11,9 +11,9 @@ Rectangle {
     signal edited(string text)
     implicitWidth: 90; implicitHeight: 34
     radius: Tokens.btnRadius
-    color: Tokens.inset
+    color: Tokens.raised
     border.width: 1
-    border.color: input.activeFocus ? Tokens.bronze : (hov.hovered ? Tokens.line : "transparent")
+    border.color: input.activeFocus ? Tokens.gold : Tokens.fieldLine
     Behavior on border.color { ColorAnimation { duration: Tokens.anim } }
     HoverHandler { id: hov }
     TextInput {

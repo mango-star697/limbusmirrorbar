@@ -34,8 +34,8 @@ Item {
     Rectangle {
         id: face
         anchors.fill: parent
-        radius: Tokens.btnRadius; color: Tokens.inset; border.width: 1
-        border.color: pop.visible ? Tokens.bronze : (ma.containsMouse ? Tokens.line : "transparent")
+        radius: Tokens.btnRadius; color: Tokens.raised; border.width: 1
+        border.color: pop.visible ? Tokens.gold : Tokens.fieldLine
         Behavior on border.color { ColorAnimation { duration: Tokens.anim } }
         Text {
             anchors { left: parent.left; right: parent.right; leftMargin: 10; rightMargin: 28; verticalCenter: parent.verticalCenter }
@@ -44,7 +44,7 @@ Item {
         }
         Canvas {
             x: parent.width - width - 10; y: (parent.height - height) / 2; width: 10; height: 6
-            onPaint: { var c = getContext("2d"); c.clearRect(0, 0, width, height); c.fillStyle = "#D6A65E"; c.beginPath(); c.moveTo(0, 0); c.lineTo(10, 0); c.lineTo(5, 6); c.closePath(); c.fill() }
+            onPaint: { var c = getContext("2d"); c.clearRect(0, 0, width, height); c.fillStyle = Tokens.gold; c.beginPath(); c.moveTo(0, 0); c.lineTo(10, 0); c.lineTo(5, 6); c.closePath(); c.fill() }
         }
         MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: pop.opened ? pop.close() : pop.open() }
     }
@@ -96,7 +96,7 @@ Item {
                     required property var modelData
                     required property int index
                     width: list.width; height: 32; radius: 6
-                    color: root.hi === index ? "#4A3C25" : (m2.containsMouse ? "#34352F" : "transparent")
+                    color: root.hi === index ? Tokens.onTop : (m2.containsMouse ? Tokens.rowHover : "transparent")
                     Behavior on color { ColorAnimation { duration: Tokens.anim } }
                     Text {
                         anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
