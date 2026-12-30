@@ -296,3 +296,44 @@ class StartManualTest(unittest.TestCase):
         self.assertEqual(len(r.start_group()), 7)
         self.assertFalse(r.see_start_gifts(START_KEY, ids[:3]))
         self.assertEqual(len(r.start_group()), 7)
+
+
+class SearchableChoiceTest(unittest.TestCase):
+    def test_resolve_choice(self):
+        from geodeonbar.routeui import resolve_choice
+        vals = ["이 층의 팩", "일반 기프트", "낙화", "꿰뚫을 것", "베어낼 것"]
+        self.assertEqual(resolve_choice("낙화", vals), "낙화")
+        self.assertEqual(resolve_choice("꿰뚫", vals), "꿰뚫을 것")      # 앞부분만 쳐도
+        self.assertEqual(resolve_choice("어낼 ", vals), "베어낼 것")     # 중간 글자·띄어쓰기 무시
+        self.assertIsNone(resolve_choice("것", vals))                    # 둘 이상이면 정하지 않는다
+        self.assertIsNone(resolve_choice("", vals))
+
+    def test_make_searchable_filters_and_commits(self):
+        import tkinter as tk
+        from tkinter import ttk
+        from geodeonbar.routeui import make_searchable
+        try:
+            root = tk.Tk()
+        except tk.TclError:
+            self.skipTest("no display")
+        try:
+            var = tk.StringVar()
+            root.deiconify()
+            cb = ttk.Combobox(root, textvariable=var, values=["이 층의 팩", "낙화", "꿰뚫을 것"], state="readonly")
+            hits = []
+            make_searchable(cb, var, ["이 층의 팩", "낙화", "꿰뚫을 것"], on_change=lambda: hits.append(var.get()))
+            self.assertEqual(str(cb.cget("state")), "normal")
+            cb.pack()
+            root.update()
+            cb.focus_force()
+            root.update()
+            var.set("꿰뚫")
+            cb.event_generate("<KeyRelease>", keysym="a")
+            root.update()
+            self.assertEqual(list(cb.cget("values")), ["꿰뚫을 것"])    # 칠 때마다 목록이 걸러진다
+            cb.event_generate("<Return>")
+            root.update()
+            self.assertEqual(var.get(), "꿰뚫을 것")                    # 엔터로 목록의 값으로 맞춘다
+            self.assertEqual(len(cb.cget("values")), 3)
+        finally:
+            root.destroy()

@@ -39,6 +39,54 @@ def parse_seconds(text: str) -> Optional[float]:
     return float(sec)
 
 
+def _norm_q(s) -> str:
+    return "".join(str(s).split()).lower()
+
+
+def resolve_choice(text: str, values) -> Optional[str]:
+    """친 글자를 목록의 값으로 맞춘다: 똑같으면 그것, 아니면 글자를 포함하는 값이 딱 하나일 때 그것 (앞부분이 같은 게 하나뿐이어도 된다)."""
+    q = _norm_q(text)
+    if not q:
+        return None
+    vals = list(values)
+    for v in vals:
+        if _norm_q(v) == q:
+            return v
+    starts = [v for v in vals if _norm_q(v).startswith(q)]
+    if len(starts) == 1:
+        return starts[0]
+    cont = [v for v in vals if q in _norm_q(v)]
+    return cont[0] if len(cont) == 1 else None
+
+
+def make_searchable(cb, var, values, on_change=None) -> None:
+    """콤보박스에 글자를 쳐서 찾을 수 있게 한다 (고르기도 그대로). 칠 때마다 목록이 걸러지고, 엔터·다른 곳 누름·고르면 목록의 값으로 맞춘다."""
+    vals = list(values)
+    cb.configure(state="normal")
+
+    def refilter(e=None) -> None:
+        if e is not None and e.keysym in ("Up", "Down", "Left", "Right", "Return", "Tab", "Escape", "Shift_L", "Shift_R"):
+            return
+        q = _norm_q(var.get())
+        shown = [v for v in vals if q in _norm_q(v)] if q else vals
+        cb.configure(values=shown or vals)
+        if on_change is not None:
+            on_change()
+
+    def commit(_e=None) -> None:
+        m = resolve_choice(var.get(), vals)
+        if m is not None and m != var.get():
+            var.set(m)
+        cb.configure(values=vals)
+        if on_change is not None:
+            on_change()
+
+    cb.bind("<KeyRelease>", refilter, add="+")
+    cb.bind("<Return>", commit, add="+")
+    cb.bind("<FocusOut>", commit, add="+")
+    cb.bind("<<ComboboxSelected>>", lambda _e: cb.configure(values=vals), add="+")
+
+
 class RouteView:
     def __init__(self, parent: tk.Tk, controls: tk.Misc, repo, routes: RouteLog, scale: float,
                  on_close: Optional[Callable[[], None]] = None,
@@ -462,6 +510,7 @@ class RouteView:
                 names = sorted([*names, cur.name])  # 이미 기록된 팩은 목록에 남겨 둔다
             pack_var.set(cur.name if cur else "")
             cb = ttk.Combobox(box, textvariable=pack_var, values=["(없음)", *names])
+            make_searchable(cb, pack_var, ["(없음)", *names])  # 글자를 쳐서도 찾을 수 있다
             cb.grid(row=row, column=1, sticky="ew", padx=8, pady=(8, 0))
             row += 1
             # 시간은 스톱워치·층 이동 기록에서 읽은 값을 보여 주기만 한다 (저장해도 기존 시간값은 그대로)
@@ -521,7 +570,7 @@ class RouteView:
             for w in pick_grid.winfo_children():
                 w.destroy()
             q = "".join(search_var.get().split()).lower()
-            mode = src_var.get()
+            mode = resolve_choice(src_var.get(), src_values) or src_var.get()  # 친 글자도 목록의 값으로 맞춘다
             if mode == GEN:
                 pool = [g for g in self.repo.general if not g.name.endswith("+")]  # 강화(+, ++) 판은 이름으로 찾을 때만
             elif floor > 0 and mode == "이 층의 팩":  # 이 층에 고른 팩의 고유 기프트 + 그 팩에서 나오는 일반 기프트
@@ -573,9 +622,10 @@ class RouteView:
         row += 1
         tk.Label(box, text="보기", bg=BG, fg=MUTED).grid(row=row, column=0, sticky="w", padx=8, pady=(4, 0))
         src_values = (["이 층의 팩", GEN] if floor > 0 else [GEN, *src_names])
-        src_cb = ttk.Combobox(box, textvariable=src_var, values=src_values, state="readonly")
+        src_cb = ttk.Combobox(box, textvariable=src_var, values=src_values)
         src_cb.grid(row=row, column=1, sticky="ew", padx=8, pady=(4, 0))
         src_cb.bind("<<ComboboxSelected>>", lambda _e: (search_var.set(""), page.__setitem__("n", 0), show()))
+        make_searchable(src_cb, src_var, src_values, on_change=lambda: (page.__setitem__("n", 0), show()))  # 팩 이름을 쳐서도 고른다
         row += 1
         tk.Label(box, text="이름으로 찾기", bg=BG, fg=MUTED).grid(row=row, column=0, sticky="w", padx=8, pady=(4, 0))
         ent = tk.Entry(box, textvariable=search_var, bg=PANEL2, fg=TEXT, insertbackground=GOLD, relief="flat", highlightthickness=1,
@@ -594,6 +644,7 @@ class RouteView:
         def commit() -> None:
             if floor > 0:
                 name = pack_var.get().strip()
+                name = resolve_choice(name, ["(없음)", *names]) or name  # 글자만 치고 저장해도 목록의 팩으로 맞춘다
                 cur = r.current.get(floor)
                 if not name or name == "(없음)":
                     if cur is not None:
