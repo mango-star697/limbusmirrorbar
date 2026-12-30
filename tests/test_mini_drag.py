@@ -122,6 +122,25 @@ def test_glass_blur_lowers_opaque_background(monkeypatch):
     assert b.alpha == 0.5  # 이미 충분히 투명하면 건드리지 않는다
 
 
+def test_glass_blur_uses_accent_acrylic(monkeypatch):
+    from geodeonbar import dwmglass
+    calls, ok = [], [True]
+    monkeypatch.setattr(dwmglass, "supported", lambda: True)
+    monkeypatch.setattr(dwmglass.sys, "platform", "win32")
+    monkeypatch.setattr(dwmglass, "_accent", lambda *a: calls.append(a) or ok[0])
+    assert dwmglass.enable_hwnd(7) is True
+    dwmglass.disable_hwnd(7)
+    assert calls == [(7, 4, dwmglass._ACCENT_TINT), (7, 0)]
+    ok[0] = False
+    assert dwmglass.enable_hwnd(7) is False  # 실패하면 도감은 반투명 배경만 쓴다
+
+    def missing(*a):
+        raise AttributeError("SetWindowCompositionAttribute")
+    monkeypatch.setattr(dwmglass, "_accent", missing)
+    assert dwmglass.enable_hwnd(7) is False
+    dwmglass.disable_hwnd(7)
+
+
 def test_dex_close_and_resize_controls(tmp_path):
     from PySide6.QtCore import QPoint, QUrl, Qt
     from PySide6.QtGui import QGuiApplication

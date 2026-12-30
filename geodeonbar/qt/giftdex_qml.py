@@ -383,7 +383,7 @@ class DexBridge(QObject):
 
     @Slot(bool)
     def setAcrylic(self, on):
-        """Windows 시스템 아크릴 블러. 안 되면 꺼 둔 채로 두고 반투명 차콜 배경만 쓴다."""
+        """Windows 아크릴 블러. 안 되면 꺼 둔 채로 두고 반투명 차콜 배경만 쓴다."""
         from .. import dwmglass
         ok = False
         if self.view is not None:
