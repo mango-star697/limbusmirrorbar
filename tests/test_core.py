@@ -816,3 +816,32 @@ class FloorMisreadTest(unittest.TestCase):
             self.assertEqual(t.state.floor, 1)
         t.step(mk(3))  # 3 이 연속 세 번째
         self.assertEqual(t.state.floor, 3)
+
+
+class AcquireNameWinsTest(unittest.TestCase):
+    def test_exact_name_beats_conflicting_icon(self):
+        """진단: 이름은 '피뢰침'으로 정확히 읽혔는데 그림 비교가 네뷸라이저를 가리켜 네뷸라이저로 기록되던 문제."""
+        import numpy as np
+        repo = PackRepository(ROOT / "LimbusOverlay")
+        want = repo.match_gift_from_ocr_detail("피뢰침", general=True, floor=None)[0]
+        other = repo.match_gift_from_ocr_detail("네뷸라이저", general=True, floor=None)[0]
+        self.assertIsNotNone(want)
+        self.assertIsNotNone(other)
+
+        class Ocr:
+            def recognize(self, img):
+                return "피뢰침"
+
+        a = ScreenAnalyzer(repo, Ocr())
+
+        class Icons:
+            def rank(self, crop):
+                return [([other], 0.67), ([want], 0.58)]
+
+        a._icons = lambda: Icons()
+        frame = Image.fromarray(np.zeros((959, 1417, 3), dtype=np.uint8))
+        rois = compute_ocr_rois(frame.width, frame.height, 0, 0)
+        got = a._acquire_popup(frame, rois, "E.G.O 기프트를 획득했습니다")
+        self.assertIsNotNone(got)
+        self.assertEqual(got.route_gifts | got.newly_acquired, {want.id})
+        self.assertFalse(got.icons)  # 그림이 엉뚱하게 묶이지 않도록 저장하지 않는다

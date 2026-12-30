@@ -315,8 +315,14 @@ class ScreenAnalyzer:
         crop = frame.crop(tuple(rect))
         gray = ImageOps.autocontrast(crop.convert("L"), cutoff=2)
         big = gray.resize((gray.width * 3, gray.height * 3), Image.Resampling.LANCZOS)
+        rgb_a = np.asarray(crop.convert("RGB")).astype(np.int32)
+        # 이름 배지 글자는 흰색이고 배경은 노랑·보라·빨강처럼 색이 진하다. 세 색 중 가장 낮은 값(min)을 쓰면 흰 글자만 밝게 남는다
+        low = Image.fromarray(np.clip((rgb_a.min(axis=2) - 40) * 3, 0, 255).astype(np.uint8))
+        low_big = low.resize((low.width * 3, low.height * 3), Image.Resampling.LANCZOS)
         variants = [
             ("acquire_name_boost", "OCR 밝기 보정", enhance_for_ocr(crop)),
+            ("acquire_name_min", "OCR 흰 글자만", ImageOps.expand(low_big, border=20, fill=0)),
+            ("acquire_name_min_inv", "OCR 흰 글자만 반전", ImageOps.expand(ImageOps.invert(low_big), border=20, fill=255)),
             ("acquire_name_gray", "OCR 흑백 확대", ImageOps.expand(big, border=20, fill=int(np.asarray(big)[0, 0]))),
             ("acquire_name_inv", "OCR 흑백 반전", ImageOps.expand(ImageOps.invert(big), border=20, fill=255 - int(np.asarray(big)[0, 0]))),
         ]
@@ -359,6 +365,7 @@ class ScreenAnalyzer:
         - 비슷한 글자(fuzzy)나 그림만으로 찾은 건 연속 두 번 같게 나와야 한다.
         - 그림은 지금 진행 중인 팩의 기프트로만 좁히고, 팩이 바뀌는 중(진행 팩을 모를 때)에는 그림으로 확정하지 않는다."""
         gift, method, kind, raw = self._read_acquired_name(frame, rois.acquire_name)
+        icon_conflict = False
         # 그림 일치가 확실하면 그 그림을 1순위로 본다: 이름도 같은 기프트를 가리키면 그대로, 다르거나 못 읽었으면 그림 쪽으로 하되 연속 두 번 같게 나와야 확정
         try:
             from .panelicon import PanelIconMatcher as PM
@@ -378,7 +385,13 @@ class ScreenAnalyzer:
             ranked, strong = [], None
         if strong:
             self.trace["acquire_icon_strong"] = f"{strong[0].name} {ranked[0][1]:.2f}"
-            if gift is None or not any(g.id == gift.id for g in strong):
+            if (gift is not None and kind == "exact" and not any(g.id == gift.id for g in strong)
+                    and not PM.confident(ranked, PM.STRONG)):
+                # 이름이 통째로 정확히 읽혔는데 그림 비교(아주 확실하지는 않은 점수)가 다른 기프트를 가리킨다 (진단: 피뢰침을 네뷸라이저로 기록). 이름을 따르고,
+                # 그림이 엉뚱하게 묶이지 않도록 이 팝업 그림은 저장하지 않는다.
+                self.trace["acquire_icon_conflict"] = f"이름 {gift.name}(정확) / 그림 {strong[0].name}: 이름을 따름"
+                icon_conflict = True
+            elif gift is None or not any(g.id == gift.id for g in strong):
                 g0 = strong[0]
                 if not self.repo.is_general(g0.id) and not self._confirm_twice(g0.id):
                     self.trace["acquire_hold"] = f"그림이 확실한 {g0.name}: 이름({raw.strip()!r})과 다르거나 못 읽어서 한 번 더 같게 나와야 확정"
@@ -428,7 +441,7 @@ class ScreenAnalyzer:
         }
         if self.repo.is_general(gift.id):  # 일반 기프트: 기록에만 적고 그림도 한 번 저장
             icons = {}
-            if not gift.icon and not self.repo.has_user_icon(gift.id):  # 그림이 따로 있는 히든 기프트는 저장하지 않는다
+            if not gift.icon and not icon_conflict and not self.repo.has_user_icon(gift.id):  # 그림이 따로 있는 히든 기프트는 저장하지 않는다
                 icons[gift.id] = frame.crop(tuple(rois.acquire_icon))
             return DetectionResult(route_gifts={gift.id}, icons=icons, gift_source="acquire", hot=True,
                                    summary=f"획득 감지: {gift.name}", acquire_evidence=evidence)
