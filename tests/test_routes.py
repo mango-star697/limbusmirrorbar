@@ -317,7 +317,7 @@ class SearchableChoiceTest(unittest.TestCase):
         except tk.TclError:
             self.skipTest("no display")
         try:
-            var = tk.StringVar()
+            var = tk.StringVar(master=root)
             root.deiconify()
             cb = ttk.Combobox(root, textvariable=var, values=["이 층의 팩", "낙화", "꿰뚫을 것"], state="readonly")
             hits = []
@@ -328,12 +328,53 @@ class SearchableChoiceTest(unittest.TestCase):
             cb.focus_force()
             root.update()
             var.set("꿰뚫")
-            cb.event_generate("<KeyRelease>", keysym="a")
+            cb.event_generate("<<SearchRefilter>>")
             root.update()
             self.assertEqual(list(cb.cget("values")), ["꿰뚫을 것"])    # 칠 때마다 목록이 걸러진다
-            cb.event_generate("<Return>")
+            cb.event_generate("<<SearchCommit>>")
             root.update()
             self.assertEqual(var.get(), "꿰뚫을 것")                    # 엔터로 목록의 값으로 맞춘다
             self.assertEqual(len(cb.cget("values")), 3)
         finally:
             root.destroy()
+
+
+class ImeKeepTest(unittest.TestCase):
+    def test_restore_korean_after_focus_returns(self):
+        """다른 창에 갔다 오면 영문으로 돌아가던 문제: 한글로 떠났으면 돌아올 때 다시 한글로 맞춘다."""
+        from types import SimpleNamespace
+        from geodeonbar import imekeep
+        import ctypes
+        from ctypes import wintypes
+
+        state = {"open": True, "conv": 1, "sent": 0}
+
+        class Imm:
+            ImmGetContext = staticmethod(lambda h: 7)
+            ImmReleaseContext = staticmethod(lambda h, c: None)
+            ImmGetOpenStatus = staticmethod(lambda c: state["open"])
+
+            @staticmethod
+            def ImmGetConversionStatus(c, conv, sent):
+                conv._obj.value, sent._obj.value = state["conv"], state["sent"]
+                return 1
+
+            @staticmethod
+            def ImmSetOpenStatus(c, v):
+                state["open"] = bool(v)
+
+            @staticmethod
+            def ImmSetConversionStatus(c, conv, sent):
+                state["conv"], state["sent"] = conv, sent
+
+        api = (ctypes, wintypes, SimpleNamespace(GetFocus=lambda: 5), Imm)
+        imekeep._saved = None
+        imekeep.remember(api=api)            # 한글(켜짐)으로 떠남
+        state["open"], state["conv"] = False, 0   # 돌아오니 Windows 가 영문으로 되돌림
+        self.assertTrue(imekeep.restore(api=api))
+        self.assertTrue(state["open"])
+        self.assertEqual(state["conv"], 1)
+        state["open"] = False
+        imekeep.remember(api=api)            # 영문으로 두고 떠남 -> 기억 지움
+        self.assertFalse(imekeep.restore(api=api))
+        self.assertFalse(state["open"])

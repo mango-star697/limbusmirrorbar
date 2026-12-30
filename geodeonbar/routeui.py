@@ -10,6 +10,7 @@ from PIL import Image, ImageTk
 from tkinter import ttk
 from typing import Callable, Dict, List, Optional
 
+from . import imecomp
 from .deckui import IconCache
 from .routes import MAX_BLESSING, MAX_FLOOR, PICK_KEY, PackRef, RouteLog, START_KEY
 from .theme import BG, EDGE, GOLD, MUTED, PANEL, PANEL2, TAN, TEXT, LimButton, section
@@ -67,7 +68,7 @@ def make_searchable(cb, var, values, on_change=None) -> None:
     def refilter(e=None) -> None:
         if e is not None and e.keysym in ("Up", "Down", "Left", "Right", "Return", "Tab", "Escape", "Shift_L", "Shift_R"):
             return
-        q = _norm_q(var.get())
+        q = _norm_q(imecomp.merge(var.get(), len(var.get()), imecomp.composing()))  # 아직 조합 중인 마지막 글자도 포함
         shown = [v for v in vals if q in _norm_q(v)] if q else vals
         cb.configure(values=shown or vals)
         if on_change is not None:
@@ -82,7 +83,9 @@ def make_searchable(cb, var, values, on_change=None) -> None:
             on_change()
 
     cb.bind("<KeyRelease>", refilter, add="+")
+    cb.bind("<<SearchRefilter>>", lambda _e: refilter(), add="+")  # 시험용·수동 호출
     cb.bind("<Return>", commit, add="+")
+    cb.bind("<<SearchCommit>>", commit, add="+")
     cb.bind("<FocusOut>", commit, add="+")
     cb.bind("<<ComboboxSelected>>", lambda _e: cb.configure(values=vals), add="+")
 

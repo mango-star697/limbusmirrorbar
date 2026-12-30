@@ -30,7 +30,7 @@ from .tracker import Action
 from .theme import BG, EDGE, GOLD, LINE, MUTED, PANEL, PANEL2, TAN, TEXT, Check, Header, IconTextButton, LimButton, VScroll, apply_titlebar, card, section, setup_style
 from .widgets import NAME_W, OverlayMinimap, Segmented, SliderRow, TabBar, fit_wrap
 from .winutil import make_click_through
-from . import diagsend, qthub, telemetry, telemetry_ui
+from . import diagsend, imekeep, qthub, telemetry, telemetry_ui
 from .diagnose import clear_diagnostics, count_diagnostics
 from .worker import Msg, Worker
 
@@ -145,6 +145,7 @@ class App:
         self.routes = RouteLog(Path(settings.path).parent / "routes.json")
         self.routes.owner_lookup = repo.gift_packs
         repo.user_icon_dir = Path(settings.path).parent / "gifticons"  # 화면에서 잘라 둔 일반 기프트 그림
+        imekeep.install(self.root)  # 다른 창에 갔다 와도 한글 입력 상태 유지
         self.telemetry = telemetry.Telemetry(settings, app_dir() / "telemetry.json", self._telemetry_context)  # 기본 미동의: 동의 전에는 측정 스레드도 없다
         self._build_controls()  # 설정 탭이 self.telemetry 를 쓰므로 그 앞에 만든다
 
