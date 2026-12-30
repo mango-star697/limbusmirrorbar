@@ -7,7 +7,7 @@ import "."
 // 기프트 도감 (QML). 왼쪽 = 검색 + 이미지 카드 목록, 오른쪽 = 상세 (목록과 분리된 패널). 선택된 카드에만 골드 강조.
 Rectangle {
     id: root
-    readonly property real a: bridge.d.alpha                       // 전체 배경
+    readonly property real a: bridge.d.translucent ? bridge.d.alpha : 1.0   // 전체 배경 (반투명을 끄면 완전 불투명)
     readonly property real cardA: a + (1 - a) * 0.33              // 카드 (기본 70% -> 80%)
     readonly property real panelA: a + (1 - a) * 0.60             // 상세 패널 (기본 70% -> 88%)
     color: Qt.alpha(Tokens.bg, a)                                  // 흑갈색, 면 자체의 알파만 (글자·그림은 100%)
@@ -36,18 +36,19 @@ Rectangle {
             width: parent.width; height: 38; spacing: 8
             Text { text: "도감"; color: Tokens.champagne; font.family: Tokens.font; font.pixelSize: 24; font.bold: true }
             Item { Layout.fillWidth: true }
-            Text { text: "배경"; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 12 }
+            Text { text: "배경"; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 12; opacity: root.d.translucent ? 1 : 0.4 }
             Item {
-                id: sl; Layout.preferredWidth: 110; Layout.preferredHeight: 24
-                readonly property real v: (root.a - 0.25) / 0.75
+                id: sl; objectName: "alphaSlider"; Layout.preferredWidth: 110; Layout.preferredHeight: 24
+                enabled: root.d.translucent; opacity: enabled ? 1 : 0.4   // 반투명이 꺼지면 비활성(흐리게, 입력 안 받음)
+                readonly property real v: (bridge.d.alpha - 0.25) / 0.75   // 저장된 값 (꺼져 있어도 손잡이는 그 자리)
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: Tokens.track
                     Rectangle { width: parent.width * sl.v; height: parent.height; radius: 3; color: Tokens.bronze } }
                 Rectangle { x: (sl.width - width) * sl.v; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 14; radius: 7; color: Tokens.champagne; border.width: 1; border.color: Tokens.bronze }
                 MouseArea { anchors.fill: parent; function setv(mx) { bridge.setAlpha(0.25 + 0.75 * Math.max(0, Math.min(1, mx / width))) }
                     onPressed: (m) => setv(m.x); onPositionChanged: (m) => { if (pressed) setv(m.x) } }
             }
-            Text { text: Math.round(root.a * 100) + "%"; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 12; Layout.preferredWidth: 32 }
-            Btn { visible: root.d.acrylicAvail; text: "유리 블러"; checked: root.d.acrylic; onClicked: bridge.setAcrylic(!root.d.acrylic) }
+            Text { text: Math.round(bridge.d.alpha * 100) + "%"; color: Tokens.sub; font.family: Tokens.font; font.pixelSize: 12; Layout.preferredWidth: 32; opacity: root.d.translucent ? 1 : 0.4 }
+            Btn { objectName: "translucentBtn"; text: "반투명"; checked: root.d.translucent; onClicked: bridge.setTranslucent(!root.d.translucent) }
             Btn { text: "기프트"; checked: root.d.mode === "gift"; onClicked: bridge.setMode("gift") }
             Btn { text: "인격 조건"; checked: root.d.mode === "persona"; onClicked: bridge.setMode("persona") }
             Btn { text: "–"; onClicked: Window.window.showMinimized() }   // 창 틀이 없어 최소화·닫기를 직접 둔다

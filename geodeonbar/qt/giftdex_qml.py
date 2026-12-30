@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -119,9 +120,6 @@ class ItemModel(QAbstractListModel):
         self.endResetModel()
 
 
-BLUR_MAX_ALPHA = 0.7  # 유리 블러를 켤 때 배경 불투명도가 이보다 높으면 이 값으로 낮춘다
-
-
 class DexBridge(QObject):
     changed = Signal()
     prefsChanged = Signal(str, "QVariant")  # 키, 값 (hub 가 본 프로그램에 알린다)
@@ -139,7 +137,7 @@ class DexBridge(QObject):
         self.stage_idx: dict = {}
         self.combo_open: set = set()
         self.alpha = ALPHA_DEFAULT
-        self.acrylic = False
+        self.translucent = True  # 반투명(켬: 뒤가 비치고 배경 슬라이더로 조절) / 끔: 완전 불투명
         self.view = None
         self.model = ItemModel()
         self._d: dict = {}
@@ -158,8 +156,7 @@ class DexBridge(QObject):
         self._build()
 
     def _build(self) -> None:
-        from .. import dwmglass
-        d = {"alpha": self.alpha, "acrylic": self.acrylic, "acrylicAvail": dwmglass.supported(), "mode": self.mode, "query": self.query, "kw": self.kw, "kws": [ALL] + keywords(self.rows), "ret": self.ret}
+        d = {"alpha": self.alpha, "translucent": self.translucent, "mode": self.mode, "query": self.query, "kw": self.kw, "kws": [ALL] + keywords(self.rows), "ret": self.ret}
         if self.mode == "gift":
             self.sel = min(self.sel, max(0, len(self.shown) - 1))
             self.model.set_rows([self._label(r) for r in self.shown])
@@ -382,19 +379,12 @@ class DexBridge(QObject):
         self.prefsChanged.emit("alpha", self.alpha)
 
     @Slot(bool)
-    def setAcrylic(self, on):
-        """Windows 아크릴 블러. 안 되면 꺼 둔 채로 두고 반투명 차콜 배경만 쓴다."""
-        from .. import dwmglass
-        ok = False
-        if self.view is not None:
-            hwnd = int(self.view.winId())
-            ok = dwmglass.enable_hwnd(hwnd) if on else (dwmglass.disable_hwnd(hwnd) or False)
-        self.acrylic = bool(on and ok)
-        if self.acrylic and self.alpha > BLUR_MAX_ALPHA:  # 배경이 거의 불투명하면 블러가 보이지 않는다 -> 보이는 정도로 내린다
-            self.alpha = BLUR_MAX_ALPHA
-            self.prefsChanged.emit("alpha", self.alpha)
+    def setTranslucent(self, on):
+        """반투명 켬/끔. 끄면 배경이 완전 불투명이 된다. 저장된 배경 알파(self.alpha)는 그대로 둬서 다시 켜면 돌아온다.
+        Windows 유리(아크릴) 효과는 쓰지 않는다 - 창 투명도는 이 값과 면별 알파만으로 정해진다."""
+        self.translucent = bool(on)
         self._emit()
-        self.prefsChanged.emit("acrylic", self.acrylic)
+        self.prefsChanged.emit("translucent", self.translucent)
 
     @Slot(str, "QVariant")
     def setPref(self, key, val):
@@ -453,15 +443,29 @@ def icon_loader(repo):
     return icon_of
 
 
+def _clean_prefs(raw) -> dict:
+    """도감 설정 파일의 내용을 안전하게 읽는다. 형식이 틀렸거나 값이 이상하면 그 항목만 기본값으로 둔다 (옛 'acrylic' 키는 무시)."""
+    pr: dict = {}
+    if not isinstance(raw, dict):
+        return pr
+    a = raw.get("alpha")
+    if isinstance(a, (int, float)) and not isinstance(a, bool) and math.isfinite(a):
+        pr["alpha"] = max(ALPHA_MIN, min(1.0, float(a)))
+    if isinstance(raw.get("translucent"), bool):
+        pr["translucent"] = raw["translucent"]
+    return pr
+
+
 def attach_prefs(br: DexBridge, prefs_path: Optional[Path]) -> dict:
-    """배경 알파 · 아크릴 설정을 파일에 저장하고 불러온다 (설정 파일은 메인 앱만 쓰므로 도감 전용 작은 파일)."""
+    """배경 알파 · 반투명 설정을 파일에 저장하고 불러온다 (설정 파일은 메인 앱만 쓰므로 도감 전용 작은 파일)."""
     pr: dict = {}
     if prefs_path is not None:
         try:
-            pr = json.loads(Path(prefs_path).read_text(encoding="utf-8"))
-            br.alpha = max(ALPHA_MIN, min(1.0, float(pr.get("alpha", ALPHA_DEFAULT))))
-        except (OSError, ValueError, TypeError):
+            pr = _clean_prefs(json.loads(Path(prefs_path).read_text(encoding="utf-8")))
+        except (OSError, ValueError, RecursionError):  # 없거나 읽을 수 없거나 JSON 이 아님 (UnicodeDecodeError 는 ValueError 계열)
             pr = {}
+    br.alpha = pr.get("alpha", ALPHA_DEFAULT)
+    br.translucent = pr.get("translucent", True)
 
     def save_pref(key, val):
         pr[key] = val
@@ -471,7 +475,6 @@ def attach_prefs(br: DexBridge, prefs_path: Optional[Path]) -> dict:
             except OSError:
                 pass
     br.prefsChanged.connect(save_pref)
-    br.pref_acrylic = bool(pr.get("acrylic"))
     br._emit()
     return pr
 
@@ -511,8 +514,6 @@ def main(argv=None) -> int:
         w, h = (int(x) for x in argv[argv.index("--size") + 1].split("x"))
     view.resize(w, h)
     view.show()
-    if pr.get("acrylic"):
-        br.setAcrylic(True)
     if "--alpha" in argv:
         br.setAlpha(float(argv[argv.index("--alpha") + 1]))
     if "--shot" in argv:

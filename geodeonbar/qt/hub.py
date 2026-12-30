@@ -173,8 +173,6 @@ def main(argv: Optional[list] = None) -> int:
                 return
             views[tool], bridges[tool] = v, b
             v.show()
-            if tool == "dex" and getattr(b, "pref_acrylic", False):
-                b.setAcrylic(True)
             send({"evt": "opened", "tool": tool})
         elif cmd == "read_result":
             b = bridges.get("jeongga")

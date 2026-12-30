@@ -106,20 +106,108 @@ def test_dex_header_drag_moves_window(tmp_path):
     v.close()
 
 
-def test_glass_blur_lowers_opaque_background(monkeypatch):
-    from geodeonbar import dwmglass
+def _dex_bridge():
     from geodeonbar.qt import giftdex_qml as D
     from geodeonbar.repository import PackRepository
     from pathlib import Path
-    repo = PackRepository(Path(__file__).resolve().parent.parent / "LimbusOverlay")
-    b = D.make_bridge_from_repo(repo)
-    b.view = type("V", (), {"winId": lambda self: 1})()
-    monkeypatch.setattr(dwmglass, "enable_hwnd", lambda h: True)
-    b.setAlpha(1.0)
-    b.setAcrylic(True)
-    assert b.acrylic and b.alpha == D.BLUR_MAX_ALPHA  # 100% 불투명이면 블러가 안 보이니 낮춘다
-    b.setAlpha(0.5); b.setAcrylic(True)
-    assert b.alpha == 0.5  # 이미 충분히 투명하면 건드리지 않는다
+    return D, D.make_bridge_from_repo(PackRepository(Path(__file__).resolve().parent.parent / "LimbusOverlay"))
+
+
+def test_translucent_toggle_keeps_saved_alpha_and_emits_pref(monkeypatch):
+    from geodeonbar import dwmglass
+    D, b = _dex_bridge()
+    # 도감은 Windows 유리(아크릴)를 호출하지 않는다
+    monkeypatch.setattr(dwmglass, "enable_hwnd", lambda h: (_ for _ in ()).throw(AssertionError("아크릴 호출 금지")))
+    monkeypatch.setattr(dwmglass, "disable_hwnd", lambda h: (_ for _ in ()).throw(AssertionError("아크릴 호출 금지")))
+    seen = []
+    b.prefsChanged.connect(lambda k, v: seen.append((k, v)))
+    assert b.translucent is True and b._d["translucent"] is True  # 기본: 반투명 켬
+    b.setAlpha(0.5)
+    b.setTranslucent(False)
+    assert b.translucent is False and b._d["translucent"] is False
+    assert b.alpha == 0.5 and b._d["alpha"] == 0.5  # 저장된 값은 그대로 (슬라이더 숫자로 흐리게 보여 준다)
+    assert ("translucent", False) in seen
+    b.setTranslucent(True)
+    assert b.translucent is True and b.alpha == 0.5 and seen[-1] == ("translucent", True)
+    assert "acrylic" not in b._d and "acrylicAvail" not in b._d
+
+
+def test_translucent_off_makes_background_opaque_and_disables_slider():
+    pytest.importorskip("PySide6.QtQuick")
+    pytest.importorskip("PySide6.QtTest")
+    from PySide6.QtCore import QObject, QUrl
+    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtQuick import QQuickView
+    from PySide6.QtTest import QTest
+    from geodeonbar.qt.hub import QML_DIR
+    D, b = _dex_bridge()
+    QGuiApplication.instance() or QGuiApplication([])
+    v = QQuickView()
+    v.engine().addImportPath(str(QML_DIR.parent))
+    v.engine().addImageProvider("gift", D.GiftImages(lambda n: None))
+    v.rootContext().setContextProperty("bridge", b)
+    v.setResizeMode(QQuickView.SizeRootObjectToView)
+    v.setSource(QUrl.fromLocalFile(str(QML_DIR / "GiftDexMain.qml")))
+    assert v.status() == QQuickView.Ready, [e.toString() for e in v.errors()]
+    v.resize(1120, 700); v.show(); QTest.qWait(200)
+    root = v.rootObject()
+    slider, btn = root.findChild(QObject, "alphaSlider"), root.findChild(QObject, "translucentBtn")
+    b.setAlpha(0.5); QTest.qWait(50)
+    assert btn.property("text") == "반투명" and btn.property("checked") is True
+    assert root.property("a") == 0.5 and slider.property("enabled") is True and slider.property("opacity") == 1
+    b.setTranslucent(False); QTest.qWait(50)
+    assert btn.property("checked") is False
+    assert root.property("a") == 1.0  # 완전 불투명 (카드·패널도 이 값에서 계산된다)
+    assert root.property("cardA") == 1.0 and root.property("panelA") == 1.0
+    assert slider.property("enabled") is False and slider.property("opacity") < 1
+    assert b.alpha == 0.5  # 슬라이더 숫자는 저장된 값
+    b.setTranslucent(True); QTest.qWait(50)
+    assert root.property("a") == 0.5 and slider.property("enabled") is True
+    v.close()
+
+
+@pytest.mark.parametrize("content, alpha, translucent", [
+    (None, 0.70, True),                                        # 파일 없음
+    ('{"acrylic": true, "alpha": 0.6}', 0.6, True),            # 옛 설정(아크릴 켬)은 무시하고 반투명 켬
+    ('{"acrylic": false}', 0.70, True),
+    ('{"translucent": false, "alpha": 0.4}', 0.4, False),
+    ('{"translucent": true, "alpha": 5}', 1.0, True),          # 범위를 벗어난 알파는 맞춘다
+    ('{"alpha": 0.01}', 0.25, True),
+    ('[1, 2, 3]', 0.70, True),                                 # 최상위가 딕셔너리가 아님
+    ('"text"', 0.70, True),
+    ('null', 0.70, True),
+    ('not json{', 0.70, True),
+    ('', 0.70, True),
+    ('{"alpha": "x", "translucent": "yes"}', 0.70, True),      # 형식이 틀린 값
+    ('{"alpha": null, "translucent": null}', 0.70, True),
+    ('{"alpha": true, "translucent": 1}', 0.70, True),         # bool/숫자 혼동
+    ('{"alpha": NaN}', 0.70, True),
+    ('{"alpha": Infinity}', 0.70, True),
+    ('[' * 5000, 0.70, True),                                  # 너무 깊은 중첩
+])
+def test_dex_prefs_tolerate_old_or_broken_files(tmp_path, content, alpha, translucent):
+    D, b = _dex_bridge()
+    p = tmp_path / "dex_qml.json"
+    if content is not None:
+        p.write_text(content, encoding="utf-8")
+    D.attach_prefs(b, p)
+    assert b.alpha == alpha and b.translucent is translucent
+    assert b._d["alpha"] == alpha and b._d["translucent"] is translucent
+
+
+def test_dex_prefs_binary_garbage_and_legacy_key_dropped_on_save(tmp_path):
+    import json
+    D, b = _dex_bridge()
+    p = tmp_path / "dex_qml.json"
+    p.write_bytes(b"\xff\xfe\x00\x81garbage")  # UTF-8 로 읽을 수 없음
+    D.attach_prefs(b, p)
+    assert b.alpha == D.ALPHA_DEFAULT and b.translucent is True
+    D2, b2 = _dex_bridge()
+    p.write_text('{"acrylic": true, "alpha": 0.6}', encoding="utf-8")
+    D2.attach_prefs(b2, p)
+    b2.setTranslucent(False)
+    saved = json.loads(p.read_text(encoding="utf-8"))
+    assert saved == {"alpha": 0.6, "translucent": False}  # 옛 acrylic 키는 저장할 때 사라진다
 
 
 def test_glass_blur_uses_accent_acrylic(monkeypatch):
