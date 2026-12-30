@@ -138,7 +138,6 @@ class DexBridge(QObject):
         self.combo_open: set = set()
         self.alpha = ALPHA_DEFAULT
         self.translucent = True  # 반투명(켬: 뒤가 비치고 배경 슬라이더로 조절) / 끔: 완전 불투명
-        self.view = None
         self.model = ItemModel()
         self._d: dict = {}
         self._refresh()
@@ -497,8 +496,7 @@ def main(argv=None) -> int:
     view.engine().addImageProvider("pack", PackImages(cover_loader(repo)))
     view.engine().addImportPath(str(QML_DIR.parent))
     br = make_bridge_from_repo(repo)
-    br.view = view
-    pr = attach_prefs(br, Path(data_dir()).parent / "dex_qml.json")
+    attach_prefs(br, Path(data_dir()).parent / "dex_qml.json")
     if "--query" in argv:
         br.setQuery(argv[argv.index("--query") + 1])
     view.rootContext().setContextProperty("bridge", br)

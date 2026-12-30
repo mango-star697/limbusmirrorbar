@@ -126,7 +126,6 @@ def main(argv: Optional[list] = None) -> int:
             v.engine().addImageProvider("gift", D.GiftImages(D.icon_loader(repo)))
             v.engine().addImageProvider("pack", D.PackImages(D.cover_loader(repo)))
             b = D.make_bridge_from_repo(repo)
-            b.view = v
             pp = Path(msg.get("prefs", "")) if msg.get("prefs") else None
             D.attach_prefs(b, pp)
             size = (1120, 700)

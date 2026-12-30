@@ -1,5 +1,4 @@
-"""Windows 11 유리 효과 켜고 끄기. enable/disable 은 합성 기프트(Tk) 창의 '유리 효과'(시스템 백드롭),
-enable_hwnd/disable_hwnd 는 Qt 도감의 '유리 블러'(accent 아크릴)가 쓴다.
+"""Windows 11 시스템 백드롭(DWM 아크릴) 켜고 끄기. 합성 기프트(Tk) 창의 선택 옵션 '유리 효과' 전용.
 
 글자는 창 알파가 아니라 평소처럼 그려지므로 불투명 그대로다. 지원하지 않는 PC(Windows 10, 빌드 22621 미만)나 호출이 실패하면
 False 를 돌려주고 아무것도 바꾸지 않는다. 클릭 투과 · 화면 인식 · 설정과는 관계없다.
@@ -11,10 +10,6 @@ import sys
 _DARK, _CAPTION, _TEXT, _BACKDROP = 20, 35, 36, 38
 _COLOR_DEFAULT = 0xFFFFFFFF
 _BACKDROP_NONE, _BACKDROP_ACRYLIC = 1, 3
-# Qt 창(enable_hwnd) 전용
-_WCA_ACCENT_POLICY = 19
-_ACCENT_NONE, _ACCENT_ACRYLIC = 0, 4
-_ACCENT_TINT = 0x66101315  # AABBGGRR: 흑갈색 #151310 을 40% 로 덮는다
 
 
 def supported() -> bool:
@@ -90,43 +85,5 @@ def disable(window) -> None:
         c, dwm, hwnd = _handles(window)
         _set(c, dwm, hwnd, _BACKDROP, _BACKDROP_NONE)
         _frame(c, dwm, hwnd, 0)
-    except Exception:  # noqa: BLE001
-        pass
-
-
-def _accent(hwnd: int, state: int, color: int = 0) -> bool:
-    """SetWindowCompositionAttribute(WCA_ACCENT_POLICY). 문서화되지 않은 user32 함수라 없거나 바뀌면 예외 또는 False."""
-    import ctypes
-    from ctypes import wintypes
-
-    class ACCENT(ctypes.Structure):
-        _fields_ = [("state", ctypes.c_int), ("flags", ctypes.c_int), ("color", ctypes.c_uint), ("anim", ctypes.c_int)]
-
-    class DATA(ctypes.Structure):
-        _fields_ = [("attr", ctypes.c_int), ("data", ctypes.c_void_p), ("size", ctypes.c_size_t)]
-
-    accent = ACCENT(state, 2, color, 0)
-    data = DATA(_WCA_ACCENT_POLICY, ctypes.cast(ctypes.byref(accent), ctypes.c_void_p), ctypes.sizeof(accent))
-    call = ctypes.WinDLL("user32").SetWindowCompositionAttribute
-    call.argtypes, call.restype = [wintypes.HWND, ctypes.POINTER(DATA)], wintypes.BOOL
-    return bool(call(hwnd, ctypes.byref(data)))
-
-
-def enable_hwnd(hwnd: int) -> bool:
-    """Qt 창처럼 Tk 가 아닌 창(hwnd)에 뒤 창이 흐리게 비치는 아크릴을 켠다. 실패하면 False (그러면 호출한 쪽이 반투명 차콜 배경만 쓴다).
-    시스템 백드롭(DWMWA_SYSTEMBACKDROP_TYPE)은 투명 Qt 창에서 뒤 창 대신 회색 재질만 보여서 쓰지 않는다."""
-    if not supported() or not hwnd:
-        return False
-    try:
-        return _accent(hwnd, _ACCENT_ACRYLIC, _ACCENT_TINT)
-    except Exception:  # noqa: BLE001
-        return False
-
-
-def disable_hwnd(hwnd: int) -> None:
-    if sys.platform != "win32" or not hwnd:
-        return
-    try:
-        _accent(hwnd, _ACCENT_NONE)
     except Exception:  # noqa: BLE001
         pass
