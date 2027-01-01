@@ -282,9 +282,9 @@ class DeckStore:
         for g in gift_ids:
             if _GIFT_ID_RE.fullmatch(str(g)) and g not in ids:
                 ids.append(str(g))
-        ids = sorted(ids)[:MAX_OBSERVED]
+        ids = ids[:MAX_OBSERVED]  # 입력 순서(관측 → 시작 선택)를 유지
         pl = self.decks[idx]
-        if sorted(pl.observed) == ids:
+        if pl.observed == ids:  # 순서(관측 -> 시작 선택)도 저장한다
             return False
         pl.observed = ids
         self.save()

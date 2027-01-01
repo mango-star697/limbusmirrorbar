@@ -10,6 +10,8 @@ from typing import Optional
 import numpy as np
 from PIL import Image
 
+from .frame import to_px
+
 ART_SIZE = 48  # 아이콘을 줄이는 크기
 ART_JITTER = 2  # 상하좌우로 흔들어 보는 폭 (줄인 픽셀)
 ART_MIN = 0.80  # 이만큼 같아야 이름으로 고른 기프트가 맞다고 본다 (실측: 맞는 기프트 0.89~0.94, 다른 기프트 최고 0.63)
@@ -18,12 +20,16 @@ ART_MIN = 0.80  # 이만큼 같아야 이름으로 고른 기프트가 맞다고
 ART_CX, ART_CY, ART_SIDE = 0.176, 0.408, 0.15
 
 
+_REF = (1490.0, 846.0)  # 위 값을 잰 화면 크기 (실제 팝업 캡처)
+
+
 def art_rect(width: int, height: int):
-    h = float(height)
-    cx = width / 2.0 - h * 16.0 / 9.0 * ART_CX
-    cy = h * ART_CY
-    half = h * ART_SIDE / 2.0
-    return cx - half, cy - half, cx + half, cy + half
+    """정사각형 자리. 잰 화면에서의 자리를 틀 규칙(frame.py)으로 지금 크기에 옮긴다 (창 비율이 달라도 맞는다)."""
+    w0, h0 = _REF
+    cx = w0 / 2.0 - h0 * 16.0 / 9.0 * ART_CX
+    cy = h0 * ART_CY
+    half = h0 * ART_SIDE / 2.0
+    return tuple(float(v) for v in to_px((cx - half, cy - half, cx + half, cy + half), width, height, _REF, exact=True))
 
 
 def _box_down(img: Image.Image, left: float, top: float, side: float, n: int) -> np.ndarray:

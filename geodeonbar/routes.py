@@ -25,6 +25,7 @@ _GIFT_RE = re.compile(r"gift_[0-9a-f]{8}")
 _PARTY_RE = re.compile(r"party_[0-9]{10,}_[0-9]{2}\.png")
 MAX_BLESSING = 30
 START_KEY = 0  # gifts 의 0번 = 시작할 때 관측한 기프트
+MAX_START_PICK = 3  # 시작 선택 화면에서 고르는 기프트 수
 PICK_KEY = -1  # gifts 의 -1번 = 시작 선택 화면에서 고른 기프트
 
 
@@ -72,7 +73,7 @@ class RouteLog:
     @staticmethod
     def _parse_detail(raw) -> dict:
         """times / gifts / blessings / unknown / end 를 검증해서 읽는다 (파일이 이상해도 앱이 죽지 않게)."""
-        out = {"times": {}, "gifts": {}, "blessings": {}, "unknown": [], "end": 0.0, "party": [], "pnames": [], "pm": [], "bl": []}
+        out = {"times": {}, "gifts": {}, "blessings": {}, "unknown": [], "end": 0.0, "party": [], "pnames": [], "pm": [], "bl": [], "sm": False}
         if not isinstance(raw, dict):
             return out
         for k, v in (raw.get("times") or {}).items():
@@ -112,6 +113,7 @@ class RouteLog:
         out["pnames"] = [str(x)[:60] for x in (raw.get("pnames") or [])[:12]]
         out["pm"] = sorted({int(x) for x in (raw.get("pm") or [])[:12] if isinstance(x, int) and 0 <= x < 12})
         out["party"] = [str(x) for x in (raw.get("party") or [])[:12] if _PARTY_RE.fullmatch(str(x))]
+        out["sm"] = raw.get("sm") is True  # 시작 기프트를 직접 고쳤다 (다시 켜도 화면 값이 덮어쓰거나 붙지 않게)
         try:
             out["end"] = float(raw.get("end", 0) or 0)
         except (TypeError, ValueError):
@@ -129,6 +131,7 @@ class RouteLog:
             "pnames": list(self.party_names) if any(self.party_names) else [],
             "pm": list(self.party_manual) if any(self.party_names) else [],
             "bl": list(self.run_blessings),
+            "sm": bool(getattr(self, "_start_manual", False)),
         }
         return {k: v for k, v in d.items() if v}
 
@@ -138,6 +141,7 @@ class RouteLog:
         self.times, self.gifts, self.blessings, self.unknown, self.ended, self.party = {}, {}, {}, [], 0.0, []
         self.party_names, self.party_manual = [], []
         self.run_blessings = []
+        self._start_manual = False
         try:
             raw = json.loads(self.path.read_text(encoding="utf-8"))
             self.current = self._parse(raw.get("current"))
@@ -148,6 +152,7 @@ class RouteLog:
             self.unknown, self.ended, self.party = det["unknown"], det["end"], det["party"]
             self.party_names, self.party_manual = det["pnames"], det["pm"]
             self.run_blessings = det["bl"]
+            self._start_manual = bool(det["sm"])
             for h in raw.get("history", [])[-MAX_HISTORY:]:
                 packs = self._parse(h.get("packs"))
                 if packs:
@@ -160,6 +165,7 @@ class RouteLog:
             self.times, self.gifts, self.blessings, self.unknown, self.ended, self.party = {}, {}, {}, [], 0.0, []
             self.party_names, self.party_manual = [], []
             self.run_blessings = []
+            self._start_manual = False
 
     @staticmethod
     def _dump(route: Dict[int, PackRef]) -> list:
@@ -262,6 +268,14 @@ class RouteLog:
         self.run_blessings = []
         self._start_seen = {}
         self._start_manual = False  # 시작 기프트를 직접 고쳤으면 화면에서 읽은 값으로 덮어쓰지 않는다
+
+    def new_run(self) -> bool:
+        """'새 판 시작' 명령: 기록이 있으면 지난 판으로 넘기고, 없어도(1층 기록 전) 시작 선택·수동 편집 상태를 비운다."""
+        archived = self.archive()
+        if not archived:
+            self._reset_current()
+            self.save()
+        return archived
 
     def clear_current(self) -> None:
         self._reset_current()
@@ -377,10 +391,70 @@ class RouteLog:
         self.set_floor_gifts(key, new)
         return True
 
+    def confirm_start_pick(self, ids) -> int:
+        """시작 선택 화면에서 '선택'으로 확정된 기프트를 시작 선택(PICK_KEY)에 적는다 (최대 3개).
+        - 이미 다른 층·시작 관측에 적힌 기프트는 넣지 않는다 (중복 기록 방지).
+        - 같은 판에서 다시 확정돼도 이미 적힌 것은 그대로 두고 새로 읽힌 것만 덧붙인다 (덜 읽힌 프레임 때문에 줄지 않는다).
+        - 사용자가 시작 목록을 직접 고쳤으면(_start_manual) 건드리지 않는다."""
+        if getattr(self, "_start_manual", False):
+            return 0
+        self.last_moved = 0
+        cur = list(self.gifts.get(PICK_KEY, []))
+        # 확정 전에 일반 획득으로 1층(또는 층 미상)에 먼저 적힌 것은 시작 선택으로 옮긴다. 다른 층(2층~) 기록은 건드리지 않는다
+        first = self.gifts.get(1, [])
+        elsewhere = {g for f, gl in self.gifts.items() if f not in (PICK_KEY, 1) for g in gl}
+        add, moved = [], []
+        for g in ids:
+            g = str(g)
+            if not _GIFT_RE.fullmatch(g) or g in cur or g in elsewhere or g in add:
+                continue
+            add.append(g)
+            if g in first:
+                moved.append(g)
+        add = add[: max(0, MAX_START_PICK - len(cur))]
+        if not add:
+            return 0
+        moved = [g for g in moved if g in add]
+        if moved:
+            self.gifts[1] = [g for g in first if g not in moved]
+            if not self.gifts[1]:
+                self.gifts.pop(1)
+        self.last_moved = len(moved)
+        self.gifts[PICK_KEY] = cur + add
+        self.unknown = [g for g in self.unknown if g not in add]
+        self._touch()
+        return len(add)  # 새로 적은 개수
+
+    def remove_gifts(self, ids) -> bool:
+        """어느 층(시작 선택 제외)에 적혔든 이 기프트들을 기록에서 뺀다. 마지막 라운드만 남길 때 앞 라운드 기록을 되돌리는 데 쓴다."""
+        ids, changed = set(ids), False
+        for f in [f for f in self.gifts if f != PICK_KEY]:
+            kept = [g for g in self.gifts[f] if g not in ids]
+            if len(kept) != len(self.gifts[f]):
+                changed = True
+                if kept:
+                    self.gifts[f] = kept
+                else:
+                    self.gifts.pop(f)
+        n = len(self.unknown)
+        self.unknown = [g for g in self.unknown if g not in ids]
+        if changed or len(self.unknown) != n:
+            self._touch()
+            return True
+        return False
+
+    def reset_start_pick(self) -> bool:
+        """시작 선택 기프트 고르기가 처음부터 다시 시작됐을 때, 앞 줄에서 적은 시작 선택을 비운다 (직접 고친 목록은 건드리지 않는다)."""
+        if getattr(self, "_start_manual", False) or not self.gifts.get(PICK_KEY):
+            return False
+        self.gifts.pop(PICK_KEY, None)
+        self._touch()
+        return True
+
     def start_group(self) -> List[str]:
         """시작 선택 기프트: 시작 선택 화면에서 고른 것 + 별빛으로 관측한 것 (한 줄로 합쳐 보여 준다)."""
-        pick = list(self.gifts.get(PICK_KEY, []))
-        return pick + [g for g in self.gifts.get(START_KEY, []) if g not in pick]
+        obs = list(self.gifts.get(START_KEY, []))
+        return obs + [g for g in self.gifts.get(PICK_KEY, []) if g not in obs]  # 관측 -> 시작 선택 순서
 
     def set_start_group(self, ids) -> None:
         """합쳐 보여 준 시작 선택 기프트를 직접 고쳤을 때 저장한다. 원래 관측이던 것은 관측에, 나머지는 선택에 둔다."""

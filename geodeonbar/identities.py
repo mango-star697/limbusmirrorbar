@@ -6,6 +6,8 @@ from typing import List, Optional
 import numpy as np
 from PIL import Image
 
+from .frame import trim_bars
+
 PARTY_SLOTS = 12
 COLUMNS = 6
 # 2340x1080 실측 (모바일 ScreenLayoutCalculator 와 같은 값)
@@ -49,7 +51,7 @@ def card_rect(index: int, width: int, height: int, face: bool = False) -> Option
 
 def crop_party(img: Image.Image) -> List[Image.Image]:
     """편성 화면 한 장에서 얼굴 그림 12장을 잘라 낸다 (자를 수 없는 칸이 있으면 빈 리스트)."""
-    img = img.convert("RGB")
+    img, _ = trim_bars(img.convert("RGB"))  # 검은 여백이 있으면 게임 화면만 본다
     out: List[Image.Image] = []
     for i in range(PARTY_SLOTS):
         rc = card_rect(i, img.width, img.height, face=True)

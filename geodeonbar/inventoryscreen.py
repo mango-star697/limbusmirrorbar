@@ -13,6 +13,7 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from . import digitfont
+from .frame import fit
 
 # 기준 화면 높이 850 (클라이언트 영역) 에서 아이콘 118x74 를 절반으로 줄인 그림
 _TPL_B64 = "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"
@@ -69,7 +70,7 @@ def _ncc(img: np.ndarray, tpl: np.ndarray) -> Tuple[float, Tuple[int, int]]:
 def find_box_icon(img: Image.Image) -> Tuple[float, Optional[Tuple[int, int, float]]]:
     """(점수, (x, y, 배율)) — 위치는 img 좌표의 아이콘 왼쪽 위, 배율은 기준 크기 대비."""
     g = img.convert("L")
-    base = img.height / _REF_H
+    base = fit(img.width, img.height)[0] / _REF_H
     tpl0 = _template()
     best = (0.0, None)
     for s in _SCALES:

@@ -3,7 +3,6 @@
 import pathlib, sys, tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from tkinter import messagebox
 from geodeonbar import ui
 from geodeonbar.repository import PackRepository
 from geodeonbar.settings import Settings
@@ -18,7 +17,7 @@ d = pathlib.Path(tempfile.mkdtemp())
 app = ui.App(PackRepository(ROOT / "LimbusOverlay"), Settings(path=d / "settings.json"), lambda: Dummy(), lambda: Dummy(), d)
 app.root.update()
 infos = []
-messagebox.showinfo = lambda t, m, **k: infos.append(m)
+ui.dialogs.notice = lambda p, t, m, **k: infos.append(m)
 app.worker.diag_dir = d / "diagnostics"  # 실제 앱처럼 app_dir/diagnostics (ZIP 은 그 바깥 app_dir 에 생긴다)
 diag = app.worker.diag_dir
 # 1) 없으면 확인창 없이 안내
@@ -39,8 +38,10 @@ app._clear_cache()
 assert sum(1 for f in diag.rglob("*") if f.is_file()) == 0 and "4개" in infos[-1]
 # 4) 이번 판 기록 지우기는 진단 파일을 건드리지 않는다
 (diag / "acquire" / "acq_2.txt").write_text("x")
-messagebox.askyesno = lambda *a, **k: True
+_real_ask = ui.dialogs.ask
+ui.dialogs.ask = lambda *a, **k: True
 app._route_clear()
+ui.dialogs.ask = _real_ask
 assert (diag / "acquire" / "acq_2.txt").exists()
 # 5) 실제 확인창: 기본 취소 (Enter -> 취소), 삭제 버튼 -> True
 del app._confirm_delete

@@ -188,7 +188,7 @@ class StartGiftTest(unittest.TestCase):
             a, b, c, e = "gift_000023e7", "gift_00002421", "gift_00002431", "gift_00002432"
             r.see_start_gifts(PICK_KEY, [a])
             r.see_start_gifts(START_KEY, [b, c])
-            self.assertEqual(r.start_group(), [a, b, c])  # 선택 + 관측을 한 줄로
+            self.assertEqual(r.start_group(), [b, c, a])  # 관측 -> 시작 선택 순서로 한 줄
             r.set_start_group([c, a, e])  # b 를 지우고 e 를 더함
             self.assertEqual(r.gifts[START_KEY], [c])  # 원래 관측이던 것은 관측에 남는다
             self.assertEqual(sorted(r.gifts[PICK_KEY]), sorted([a, e]))

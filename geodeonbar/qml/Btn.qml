@@ -25,8 +25,8 @@ Item {
         border.width: 1
         border.color: root.checked ? Tokens.bronze : Qt.rgba(1, 1, 1, 0.04)
         gradient: Gradient {
-            GradientStop { position: 0; color: root.checked ? "#4A3C25" : (ma.containsMouse ? "#3A3B37" : Tokens.raised) }
-            GradientStop { position: 1; color: root.checked ? "#3A2F1D" : (ma.containsMouse ? "#2F302C" : "#292A27") }
+            GradientStop { position: 0; color: root.checked ? Tokens.onTop : (ma.containsMouse ? Tokens.raisedHoverTop : Tokens.raised) }
+            GradientStop { position: 1; color: root.checked ? Tokens.onBot : (ma.containsMouse ? Tokens.raisedHoverBot : Tokens.raisedBot) }
         }
         Behavior on border.color { ColorAnimation { duration: Tokens.anim } }
     }

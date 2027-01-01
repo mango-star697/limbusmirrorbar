@@ -378,3 +378,45 @@ class ImeKeepTest(unittest.TestCase):
         imekeep.remember(api=api)            # 영문으로 두고 떠남 -> 기억 지움
         self.assertFalse(imekeep.restore(api=api))
         self.assertFalse(state["open"])
+
+
+class StartPickConfirmTests(unittest.TestCase):
+    A, B, C, D_, E, F = (f"gift_0000000{i}" for i in range(1, 7))
+
+    def test_confirm_saves_pick_after_observe_in_one_row_of_six(self):
+        r = fresh()
+        self.assertTrue(r.see_start_gifts(0, [self.D_, self.E, self.F]))  # 관측 3개
+        self.assertTrue(r.confirm_start_pick([self.A, self.B, self.C]))   # 시작 선택 3개
+        self.assertEqual(r.start_group(), [self.D_, self.E, self.F, self.A, self.B, self.C])  # 관측 -> 시작 선택 순서, 6개
+        self.assertEqual(r.gifts[-1], [self.A, self.B, self.C])
+
+    def test_no_duplicates_and_partial_save(self):
+        r = fresh()
+        r.add_gifts(1, [self.A])                                   # 이미 1층에 적힌 기프트
+        r.see_start_gifts(0, [self.D_])
+        self.assertTrue(r.confirm_start_pick([self.A, self.D_, self.B]))  # D(관측)는 건너뛰고, 1층에 먼저 적힌 A는 시작 선택으로 옮긴다
+        self.assertEqual(r.gifts[-1], [self.A, self.B])
+        self.assertNotIn(1, r.gifts)
+        self.assertEqual(r.last_moved, 1)
+        self.assertFalse(r.confirm_start_pick([self.B]))            # 같은 것을 다시 확정해도 변화 없음
+        self.assertTrue(r.confirm_start_pick([self.C, self.E]))     # 덜 읽힌 뒤 더 읽히면 덧붙임 (최대 3개까지)
+        self.assertEqual(r.gifts[-1], [self.A, self.B, self.C])
+        self.assertFalse(r.confirm_start_pick([self.F]))            # 최대 3개
+        self.assertEqual(len(r.start_group()), 4)
+
+    def test_manual_edit_is_never_overwritten_and_new_run_resets(self):
+        r = fresh()
+        r.confirm_start_pick([self.A])
+        r.set_start_group([self.B, self.C])                          # 사용자가 직접 고침
+        self.assertFalse(r.confirm_start_pick([self.D_, self.E, self.F]))
+        self.assertEqual(r.start_group(), [self.B, self.C])
+        r.clear_current()                                            # 새 판
+        self.assertTrue(r.confirm_start_pick([self.D_]))
+        self.assertEqual(r.start_group(), [self.D_])
+
+    def test_acquire_after_confirm_does_not_duplicate(self):
+        r = fresh()
+        r.confirm_start_pick([self.A, self.B])
+        self.assertFalse(r.add_before_first_floor({self.A, self.B}))  # 획득 팝업 경로가 같은 기프트를 1층에 또 적지 않는다
+        self.assertTrue(r.add_before_first_floor({self.C}))           # 가호로 더 얻은 것은 1층
+        self.assertEqual(r.gifts[1], [self.C])

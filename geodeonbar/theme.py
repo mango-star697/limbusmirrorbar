@@ -366,6 +366,49 @@ class SlotButton(tk.Canvas):
             self.create_polygon(ax - 5, cy - 2, ax + 5, cy - 2, ax, cy + 4, fill=c, outline=c)
 
 
+def inside(w, container) -> bool:
+    """w 가 container 안(자기 자신 포함)에 있는가. 경로 문자열 접두사 비교는 .!vscroll 과 .!vscroll2 를 헷갈리므로 경계까지 본다."""
+    a, c = str(w), str(container)
+    return a == c or a.startswith(c + ".")
+
+
+def pointer_widget(e):
+    """휠 이벤트의 마우스 포인터 아래 위젯. (Windows Tk 는 이벤트를 초점 위젯에 보내므로 e.widget 은 포인터 아래가 아닐 수 있다.)"""
+    try:
+        w = e.widget.winfo_containing(e.x_root, e.y_root)
+    except (tk.TclError, AttributeError, KeyError):
+        w = None
+    return w if w is not None else getattr(e, "widget", None)
+
+
+_OWN_WHEEL = ("Listbox", "Text", "TCombobox", "Treeview", "ComboboxPopdown")
+
+
+def wheel_taken(w) -> bool:
+    """이 위젯이 휠을 스스로 쓰는가 (목록·글 상자·콤보 · 값을 휠로 바꾸는 칸(wheel_owner) · 안쪽에서 따로 스크롤되는 캔버스).
+    버튼·체크박스·글·슬라이더(캔버스로 그린 것 포함) 위에서는 False -> 바깥 스크롤 칸이 휠을 받는다."""
+    cur = w
+    while cur is not None:
+        try:
+            if getattr(cur, "wheel_owner", False) or cur.winfo_class() in _OWN_WHEEL or "popdown" in str(cur):
+                return True
+            cur = cur.master
+        except (tk.TclError, AttributeError):
+            return False
+    return False
+
+
+def unbind_all_one(widget, sequence: str, funcid: str) -> None:
+    """bind_all 로 건 핸들러 하나(funcid)만 뺀다. unbind_all(sequence) 은 앱 전체의 같은 이벤트 핸들러를 전부 지워서 다른 스크롤 칸의 휠이 죽는다."""
+    try:
+        cur = str(widget.tk.call("bind", "all", sequence))
+        keep = "\n".join(line for line in cur.split("\n") if funcid not in line)
+        widget.tk.call("bind", "all", sequence, keep)
+        widget.deletecommand(funcid)
+    except tk.TclError:
+        pass
+
+
 class VScroll(tk.Frame):
     """세로 스크롤이 되는 칸. 내용은 .inner 에 넣는다.
 
@@ -420,13 +463,12 @@ class VScroll(tk.Frame):
     def _wheel(self, e) -> None:
         if not self._scrollable:
             return
-        w = e.widget
-        if any(getattr(c, "_scrollable", False) and str(w).startswith(str(c)) for c in self.child_scrolls):
+        w = pointer_widget(e)  # Windows 는 휠을 마우스 아래가 아니라 키보드 초점이 있는 위젯에 보낸다 -> 포인터 아래 위젯으로 따로 찾는다
+        if w is None or not inside(w, self) or not self.winfo_ismapped():
             return
-        try:
-            if not str(w).startswith(str(self)) or w.winfo_class() in ("Listbox", "Text", "TCombobox", "Treeview", "Canvas") and w is not self.cv:
-                return
-        except (tk.TclError, AttributeError):
+        if any(getattr(c, "_scrollable", False) and inside(w, c) for c in self.child_scrolls):
+            return
+        if wheel_taken(w):
             return
         self.cv.yview_scroll(-1 if e.delta > 0 else 1, "units")
 

@@ -9,12 +9,17 @@ import math
 from dataclasses import dataclass
 from typing import List, Optional, NamedTuple
 
+from .frame import scale, to_px
+
 
 class Rect(NamedTuple):
     left: int
     top: int
     right: int
     bottom: int
+
+    def translated(self, x: int, y: int) -> Rect:
+        return Rect(self.left + x, self.top + y, self.right + x, self.bottom + y)
 
     @property
     def width(self) -> int:
@@ -42,6 +47,7 @@ class OcrRois:
     progress_pack: Rect  # 그 아래 '팩 이름 [HARD]' 줄
     choice_tags: Optional[Rect] = None  # E.G.O 기프트 선택 화면: 카드 위 '획득 E.G.O 기프트' 딱지 줄
     choice_skip: Optional[Rect] = None  # 그 화면의 '선택하지 않음' 버튼
+    choice_count: Optional[Rect] = None  # 그 옆 '선택 N/3' 버튼 (시작 기프트 고르기에서만 N/3 꼴 숫자가 붙는다)
 
     def named(self):
         """디버그용 (이름, Rect) 목록."""
@@ -54,6 +60,7 @@ class OcrRois:
             ("obs_header", self.obs_header),
             ("choice_tags", self.choice_tags),
             ("choice_skip", self.choice_skip),
+            ("choice_count", self.choice_count),
         ]
         out += [(f"obs_slot{i}", r) for i, r in enumerate(self.obs_slots)]
         out += [
@@ -76,7 +83,8 @@ def _clamp(v: int, lo: int, hi: int) -> int:
     return max(lo, min(hi, v))
 
 
-def compute_ocr_rois(width: int, height: int, safe_left: int = 0, safe_right: int = 0) -> OcrRois:
+def _design_rois(width: int, height: int, safe_left: float = 0, safe_right: float = 0) -> OcrRois:
+    """기준 화면 크기에서의 영역 (옛 계산식 그대로). 실제 그림에는 compute_ocr_rois 가 틀에 맞춰 옮긴다."""
     w = float(width)
     h = float(height)
     cx = w / 2.0
@@ -105,6 +113,7 @@ def compute_ocr_rois(width: int, height: int, safe_left: int = 0, safe_right: in
     # 2.5) E.G.O 기프트 선택 화면 (카드 3장): 카드 위 '획득 E.G.O 기프트' 딱지 줄, 오른쪽 아래 '선택하지 않음' 버튼
     choice_tags = rect(cx - ref_w * 0.215, h * 0.222, cx + ref_w * 0.215, h * 0.255)
     choice_skip = rect(cx + ref_w * 0.16, h * 0.745, cx + ref_w * 0.30, h * 0.84)
+    choice_count = rect(cx + ref_w * 0.31, h * 0.745, cx + ref_w * 0.44, h * 0.84)
 
     # 3) 시작 기프트 관측 화면 우측 패널 (우측 기준)
     right_anchor = w - safe_right
@@ -153,6 +162,33 @@ def compute_ocr_rois(width: int, height: int, safe_left: int = 0, safe_right: in
         progress_pack=progress_pack,
         choice_tags=choice_tags,
         choice_skip=choice_skip,
+        choice_count=choice_count,
+    )
+
+
+# 영역 값은 PC 화면(1438x848, 16:9에 가까운 창)에서 잰 것이다. 먼저 그 크기에서 값을 구한 뒤, 게임이 틀 안에서 그리는 규칙(frame.py)으로
+# 지금 그림 크기에 옮긴다 -> 창 비율이 16:9, 16:10, 1.484:1, 21:9 … 어느 쪽이어도, 프레임마다 새로 계산하므로 실행 중 크기가 바뀌어도 맞다.
+CAL = (1438, 848)  # 이보다 넓은 창(16:9, 21:9 …)에서는 옛 계산식과 똑같은 영역이 나온다
+
+
+def _map_rect(r: Rect, width: int, height: int, ax: str = "C", ay: str = "C") -> Rect:
+    # ax: 'S' 왼쪽 끝 / 'C' 가운데 / 'E' 오른쪽 끝 기준, ay: 'S' 위 / 'C' 가운데 / 'E' 아래 기준
+    return _free_rect(width, height, *to_px((r.left, r.top, r.right, r.bottom), width, height, (float(CAL[0]), float(CAL[1])), ax, ay))
+
+
+def compute_ocr_rois(width: int, height: int, safe_left: int = 0, safe_right: int = 0) -> OcrRois:
+    """프레임 크기마다 새로 계산한다. safe_left/right 는 지금 그림의 픽셀 값이다."""
+    k = scale(width, height, CAL)
+    d = _design_rois(CAL[0], CAL[1], safe_left / k, safe_right / k)
+    fx = lambda r, ax="C", ay="C": None if r is None else _map_rect(r, width, height, ax, ay)  # noqa: E731
+    return OcrRois(
+        map_floor_pack=fx(d.map_floor_pack, "S", "S"), floor_label=fx(d.floor_label, "S", "S"),  # 왼쪽 위에 붙은 글
+         acquire_header=fx(d.acquire_header),
+        acquire_name=fx(d.acquire_name), acquire_icon=fx(d.acquire_icon), obs_header=fx(d.obs_header, "E"),
+        obs_slots=[fx(r, "E") for r in d.obs_slots], gift_list_header=fx(d.gift_list_header), gift_list_body=fx(d.gift_list_body),
+        theme_gift_slots=[fx(r) for r in d.theme_gift_slots], owned_tab_box=fx(d.owned_tab_box),
+        progress_head=fx(d.progress_head, "E"), progress_pack=fx(d.progress_pack, "E"), choice_tags=fx(d.choice_tags), choice_skip=fx(d.choice_skip),
+        choice_count=fx(d.choice_count),
     )
 
 
@@ -162,21 +198,23 @@ _SLOT_STEP = 0.2855  # 카드 가운데끼리의 간격 (화면 높이 기준)
 
 
 def pack_select_title(width: int, height: int) -> Rect:
-    h, cx = float(height), width / 2.0
-    return _free_rect(width, height, cx - 0.22 * h, 0.135 * h, cx + 0.22 * h, 0.215 * h)
+    w0, h0 = CAL
+    h, cx = float(h0), w0 / 2.0
+    return _map_rect(_free_rect(w0, h0, cx - 0.22 * h, 0.135 * h, cx + 0.22 * h, 0.215 * h), width, height)
 
 
 def pack_select_slots(width: int, height: int, count: int = PACK_SELECT_SLOTS):
     """카드 자리: [(카드 전체 Rect, 카드 아래 팩 이름 Rect), ...] (왼쪽부터). count 는 5장 또는 3장(가운데 세 장, 조금 오른쪽)."""
-    h, cx = float(height), width / 2.0
+    w0, h0 = CAL
+    h, cx = float(h0), w0 / 2.0
     out = []
     ks = range(-1, 2) if count == 3 else range(-(PACK_SELECT_SLOTS // 2), PACK_SELECT_SLOTS // 2 + 1)
     shift = 0.0165 * h if count == 3 else 0.0
     for k in ks:
         c = cx + k * _SLOT_STEP * h + shift
-        card = _free_rect(width, height, c - 0.125 * h, 0.265 * h, c + 0.125 * h, 0.72 * h)
-        name = _free_rect(width, height, c - 0.135 * h, 0.595 * h, c + 0.135 * h, 0.668 * h)
-        out.append((card, name))
+        card = _free_rect(w0, h0, c - 0.125 * h, 0.265 * h, c + 0.125 * h, 0.72 * h)
+        name = _free_rect(w0, h0, c - 0.135 * h, 0.595 * h, c + 0.135 * h, 0.668 * h)
+        out.append((_map_rect(card, width, height), _map_rect(name, width, height)))
     return out
 
 

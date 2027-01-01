@@ -11,6 +11,7 @@ from typing import Dict
 from PIL import Image, ImageDraw
 
 from .analyzer import DetectionResult
+from .frame import trim_bars
 from .layout import compute_ocr_rois
 
 _COLORS = {
@@ -27,7 +28,9 @@ _COLORS = {
 def draw_rois(frame: Image.Image) -> Image.Image:
     img = frame.convert("RGB").copy()
     d = ImageDraw.Draw(img)
-    for name, rc in compute_ocr_rois(img.width, img.height).named():
+    inner, (ox, oy) = trim_bars(img)  # 분석기와 같이 검은 여백을 뺀 화면 기준으로 영역을 구해 원본에 그린다
+    for name, rc in compute_ocr_rois(inner.width, inner.height).named():
+        rc = rc.translated(ox, oy)
         color = _COLORS.get(name)
         if color is None:
             color = (255, 0, 120) if name.startswith("obs_slot") else (200, 200, 255)

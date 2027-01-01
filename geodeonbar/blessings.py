@@ -10,6 +10,8 @@ from typing import List, Optional
 import numpy as np
 from PIL import Image
 
+from .frame import scale, to_px
+
 NAMES = ["시작의 별", "쌓여가는 별무리", "성간여행", "쏟아지는 유성우", "쌍성계 상점",
          "위성계 상점", "성운의 총애", "별빛의 인도", "우연한 혜성", "완전한 가능성"]
 SUFFIX = ["", "+", "++"]
@@ -17,8 +19,8 @@ COLUMNS = 5
 
 # 1469x834 스크린샷(창 틀 포함)에서 잰 값을 게임 화면(창 안쪽, 31px 아래·1px 오른쪽 부터) 기준으로 옮긴 것
 _REF_H = 802.0
-_REF_CX = 733.5
-_REF_W = _REF_H * 16.0 / 9.0
+_REF_W0 = 1467.0  # 위 값을 잰 화면 폭
+_REF_CX = _REF_W0 / 2.0
 _CARD_CX0, _CARD_STEP = 262.0 - 1.0, 228.0
 _ROW_Y = ((396.0 - 31.0, 436.0 - 31.0), (672.0 - 31.0, 710.0 - 31.0))
 _PLUS = (-70.0, -20.0)   # 카드 가운데 기준 '+' 버튼 칸
@@ -27,17 +29,13 @@ _TITLE = (150.0 - 1.0, 55.0 - 31.0, 400.0 - 1.0, 110.0 - 31.0)
 ORANGE_MIN = 25  # 칸 안의 주황 점이 이보다 많으면 '눌려 있다'
 
 
-def _to_px(x_ref: float, y_ref: float, width: int, height: int):
-    h = float(height)
-    ref_w = h * 16.0 / 9.0
-    return (width / 2.0 + (x_ref - _REF_CX) / _REF_W * ref_w, y_ref / _REF_H * h)
+def _box(x1: float, y1: float, x2: float, y2: float, width: int, height: int, ax: str = "C", ay: str = "C") -> tuple:
+    """1467x802 화면에서 잰 상자를 지금 그림 크기에 옮긴다. 틀 계산은 frame.py (창 비율이 달라도 맞는다)."""
+    return to_px((x1, y1, x2, y2), width, height, (_REF_W0, _REF_H), ax, ay)
 
 
 def title_rect(width: int, height: int) -> tuple:
-    x1, y1 = _to_px(_TITLE[0], _TITLE[1], width, height)
-    x2, y2 = _to_px(_TITLE[2], _TITLE[3], width, height)
-    return (max(0, round(x1)), max(0, round(y1)), min(width, round(x2)), min(height, round(y2)))
-
+    return _box(*_TITLE, width, height, "S", "S")  # 제목은 왼쪽 위에 붙어 있다 (창이 세로로 길어져도 위쪽)
 
 def is_title(text: str) -> bool:
     t = "".join((text or "").split())
@@ -66,12 +64,10 @@ def read_levels(img: Image.Image) -> List[int]:
         y1, y2 = _ROW_Y[row]
         counts = []
         for lo, hi in (_PLUS, _PLUS2):
-            xa, ya = _to_px(cx + lo, y1, w, h)
-            xb, yb = _to_px(cx + hi, y2, w, h)
-            counts.append(_count_orange(arr, (round(xa), round(ya), round(xb), round(yb))))
+            counts.append(_count_orange(arr, _box(cx + lo, y1, cx + hi, y2, w, h)))
         plus, plus2 = counts
-        scale = (h / _REF_H) ** 2  # 화면이 작으면 점도 그만큼 적게 나온다
-        need = max(6, ORANGE_MIN * scale)
+        sc = scale(w, h, (_REF_W0, _REF_H)) ** 2  # 화면이 작으면 점도 그만큼 적게 나온다
+        need = max(6, ORANGE_MIN * sc)
         out.append(2 if plus2 >= need and plus2 >= plus else 1 if plus >= need else 0)
     return out
 

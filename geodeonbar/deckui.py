@@ -705,11 +705,11 @@ class DeckWindow:
     def _delete(self) -> None:
         if self.idx is None:
             return
-        from tkinter import messagebox
+        from . import dialogs
 
         name = self.deck.name
         self._close_picker()
-        if messagebox.askyesno("덱 삭제", f"'{name}' 덱을 지울까요?\n(되돌릴 수 없어요)", parent=self.win):
+        if dialogs.ask(self.win, "덱 삭제", f"'{name}' 덱을 지울까요?\n(되돌릴 수 없어요)", ok_text="예", cancel_text="아니요", default_ok=False):
             self.store.delete(self.idx)
             self.refresh()
             self.say(f"'{name}' 덱을 지웠어요.")
@@ -922,7 +922,9 @@ class DeckWindow:
             return
         old = getattr(self, "_skill_win", None)
         if old is not None and old.win.winfo_exists():
-            old.win.lift()
+            from . import dialogs
+
+            dialogs.bring_front(old.win)
             return
         idx = self.idx
         persona = (self.store.formation_names(idx) + [""] * SKILL_SINNERS)[:SKILL_SINNERS]

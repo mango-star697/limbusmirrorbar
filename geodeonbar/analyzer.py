@@ -13,8 +13,9 @@ from typing import List, Dict, Optional, Protocol, Set
 import numpy as np
 from PIL import Image, ImageOps
 
-from . import popupart
+from . import popupart, popupplaque
 from .layout import PACK_SELECT_SLOTS, pack_select_slots, pack_select_title, Rect, compute_ocr_rois
+from .frame import trim_bars
 from .repository import PackRepository
 
 # '층' 은 흐릿하게 깜빡일 때 증/충/흥 으로 읽히는 일이 잦아서 비슷한 글자도 받아 준다
@@ -37,6 +38,9 @@ class DetectionResult:
     blessings: Optional[list] = None  # 시작 가호 화면이면 가호 10개의 단계 (0 없음 / 1 + / 2 ++)
     hot: bool = False  # 금방 바뀌는 화면(시작 기프트 관측·획득 팝업): 한동안 더 자주 본다
     gift_source: str = ""  # 기프트의 출처: "acquire"(획득 팝업) / "owned"(보유 목록 한꺼번에) / "observe"(기프트 관측) / "startpick"(시작 선택)
+    panel_order: list = field(default_factory=list)  # 시작 선택·관측 화면에서 읽은 기프트를 칸 순서대로 (route_gifts/observed 는 집합이라 순서가 없다)
+    start_choice: Optional[int] = None  # 시작 기프트 고르기 카드 화면이면 '선택 N/3' 의 N (0~3, 숫자를 못 믿으면 -1). 아니면 None
+    panel_missed: int = 0  # 그 화면 3칸 중 못 읽은 칸 수
     route_gifts: Set[str] = field(default_factory=set)  # 기록에만 적는 기프트 (일반 기프트, 시작 선택). 오버레이 추적에는 안 넣는다
     icons: dict = field(default_factory=dict)  # 일반 기프트 id -> 화면에서 잘라 낸 그림 (처음 볼 때 한 번 저장)
     # 테마팩 선택 화면이면 (층, [(카드 Rect, 읽은 팩 id 또는 None), ...])
@@ -121,6 +125,20 @@ def _floor_from(text: str) -> Optional[int]:
     return floor if 1 <= floor <= 15 else None
 
 
+_CHOICE_COUNT_RE = re.compile(r"([0-3])\s*/\s*3")
+
+
+def choice_counter(text: str) -> Optional[int]:
+    """'선택 N/3' 버튼 글자에서 N. '/3' 꼴 숫자와 '선' 글자가 같이 있을 때만 (다른 버튼 글자를 시작 선택으로 오해하지 않게)."""
+    t = text or ""
+    m = _CHOICE_COUNT_RE.search(t)
+    if m and "선" in t:
+        return int(m.group(1))
+    if "선" in t and re.search(r"[0-3]", t) and not re.search(r"[4-9]", t):  # '선택|3' 처럼 '/' 가 안 읽힌 경우: 카드 화면인 건 맞지만 숫자는 못 믿는다 (-1)
+        return -1
+    return None
+
+
 def _looks_like_choice_tags(text: str) -> bool:
     """카드 위 '획득 E.G.O 기프트' 딱지 줄인지. 글자가 일부 깨져도 되도록 느슨하게 본다
     (딱지가 둘 이상 읽히거나, 하나라도 '획득 E' 꼴이거나 '프트'가 같이 읽히면 맞다.
@@ -134,15 +152,21 @@ def _looks_like_choice_tags(text: str) -> bool:
     return n >= 1 and "프트" in t
 
 
-def is_acquire_header(head: str) -> bool:
+_ACQ_MISREAD = re.compile(r"기프트를\s*획[특둑뜩]\s*했습니다")
+# 작은 창 재시도(확대·대비)는 프레임 높이가 아니라 읽을 머리글 칸의 높이로 가른다. 같은 높이 1000이라도 1.48:1과 1.83:1은 글자 크기가 달라서,
+# 프레임 높이로 가르면 창 크기를 조금만 바꿔도(999 -> 1000) 재시도가 갑자기 켜지고 꺼진다. 아래 값은 높이 1000인 16:9 창에서의 칸 높이다.
+_SMALL_HEAD_PX = 45        # 관측·시작 선택 머리글 칸 (1467x802 기준 36px)
+_SMALL_ACQ_HEAD_PX = 170   # 획득 팝업 머리글 칸
+
+
+def is_acquire_header(head: str, frame: Optional[Image.Image] = None) -> bool:
     """획득 팝업 머리글('E.G.O 기프트를 획득했습니다')인지. 팝업 직전 기프트 선택 화면의 카드 딱지('획득 E.G.O 기프트')만
     읽힌 것은 아니다: 딱지 꼴인데 '를'·'했' 같은 문장 끝 글자가 하나도 없으면 팝업이 아니다."""
     t = head or ""
-    if "획득" not in t or "기프트" not in t:
-        return False
-    if _looks_like_choice_tags(t) and "를" not in t:
-        return False
-    return True
+    if "획득" in t and "기프트" in t and ("를" in t or not _looks_like_choice_tags(t)):
+        return True
+    # 오독으로 보이는 문장은 실제 팝업 머리판 모양까지 일치해야 통과한다.
+    return frame is not None and bool(_ACQ_MISREAD.search(t)) and popupplaque.has_popup(frame)
 
 
 class ScreenAnalyzer:
@@ -161,7 +185,14 @@ class ScreenAnalyzer:
 
     def _recognize(self, frame: Image.Image, rect: Rect, name: str, boost: bool = False) -> str:
         crop = frame.crop(tuple(rect))
-        target = enhance_for_ocr(crop) if boost else crop
+        return self._ocr_text(enhance_for_ocr(crop) if boost else crop, name)
+
+    def _recognize_enlarged(self, frame: Image.Image, rect: Rect, name: str) -> str:
+        crop = frame.crop(tuple(rect))
+        enlarged = crop.resize((crop.width * 2, crop.height * 2), Image.Resampling.LANCZOS)
+        return self._ocr_text(enlarged, name)
+
+    def _ocr_text(self, target: Image.Image, name: str) -> str:
         try:
             text = self.ocr.recognize(target) or ""
         except Exception as e:  # OCR 한 번 실패해도 루프는 계속
@@ -174,6 +205,7 @@ class ScreenAnalyzer:
         """편성 화면의 인격 카드 12장 이름을 읽어 목록(수감자 순서)에서 맞춘다. 못 맞춘 칸은 ''."""
         from . import identities as ID, identitynames as IN
 
+        frame, _ = trim_bars(frame)
         out = []
         for i in range(ID.PARTY_SLOTS):
             rc = ID.name_rect(i, frame.width, frame.height)
@@ -203,9 +235,16 @@ class ScreenAnalyzer:
         hd_o, names_o, icons_o, title_o = GS.OBS.rects(w, h)
         hd_s, names_s, icons_s, _t = GS.START.rects(w, h)
 
-        def has_head(rect, key) -> bool:
-            t = self._recognize(frame, rect, key)
+        def head_ok(t: str) -> bool:
             return "선택한" in t and "기프트" in t
+
+        def has_head(rect, key) -> bool:
+            if head_ok(self._recognize(frame, rect, key)):
+                return True
+            if rect.height >= _SMALL_HEAD_PX:
+                return False
+            return (head_ok(self._recognize_enlarged(frame, rect, key + "_enlarged"))
+                    or head_ok(self._recognize(frame, rect, key + "_boost", boost=True)))
 
         head_obs = has_head(hd_o, "gp_obs_header")
         head_start = has_head(hd_s, "gp_start_header")
@@ -236,9 +275,11 @@ class ScreenAnalyzer:
         label = "기프트 관측" if source == "observe" else "시작 선택"
         if source == "startpick":  # 시작 선택은 오버레이 추적이 아니라 기록에만 적는다
             return DetectionResult(route_gifts=set(found), observed=set(found), icons=icon_imgs, gift_source=source, hot=True,
+                                   panel_order=list(found), panel_missed=max(0, len(names) - len(found)),
                                    summary=f"{label} 기프트 {len(found)}개")
         return DetectionResult(newly_acquired=pack_ids, route_gifts=general_ids, observed=set(found), icons=icon_imgs,
-                               gift_source=source, hot=True, summary=f"{label} 기프트 {len(found)}개")
+                               gift_source=source, hot=True, panel_order=list(found), panel_missed=max(0, len(names) - len(found)),
+                               summary=f"{label} 기프트 {len(found)}개")
 
     def _read_panel_gift(self, frame: Image.Image, rect: Rect, key: str, icon_rect: Optional[Rect] = None):
         """칸 하나의 기프트. 그림 일치를 먼저 보고(확실하면 그대로), 애매하면 이름 글자와 맞춰 본다.
@@ -590,7 +631,12 @@ class ScreenAnalyzer:
         self._lock = None
 
     def analyze_frame(self, frame: Image.Image, safe_left: int = 0, safe_right: int = 0) -> DetectionResult:
+        frame, (ox, oy) = trim_bars(frame)  # 캡처에 검은 여백이 있으면 걷어 낸 게임 화면만 본다 (frame.py)
         result = self._analyze(frame, safe_left, safe_right)
+        # 워커는 원본 프레임을 저장하므로 근거 영역을 원본 좌표로 돌려놓는다.
+        for ev in (result.acquire_evidence, self.unconfirmed):
+            if ev and (ox or oy):
+                ev["rects"] = {name: tuple(Rect(*box).translated(ox, oy)) for name, box in ev["rects"].items()}
         if not result.is_dungeon_map and not result.newly_acquired:
             self._lock = None  # 맵을 벗어났다 -> 다음 맵에서는 팩 이름을 새로 읽는다
         return result
@@ -625,7 +671,12 @@ class ScreenAnalyzer:
 
         # 1) 기프트 획득 팝업
         head = self._recognize(frame, rois.acquire_header, "acquire_header")
-        if is_acquire_header(head):
+        if (rois.acquire_header.height < _SMALL_ACQ_HEAD_PX and "획" in head and "기프트" in head
+                and not is_acquire_header(head)):
+            enlarged_head = self._recognize_enlarged(frame, rois.acquire_header, "acquire_header_enlarged")
+            if is_acquire_header(enlarged_head) or not _ACQ_MISREAD.search(head):
+                head = enlarged_head
+        if is_acquire_header(head, frame):
             self.popup_seen = True
             got = self._acquire_popup(frame, rois, head)
             if got is not None:
@@ -652,8 +703,23 @@ class ScreenAnalyzer:
             return panel
 
         # 1.9) E.G.O 기프트 선택 화면 (카드 3장): 고르고 바로 획득 팝업이 뜬다 -> 이 화면에 있는 동안 촘촘히 본다
+        if rois.choice_count is not None:  # 시작 기프트 고르기: 카드 3장 + '선택 N/3' 버튼 (카드 딱지 글자가 안 읽혀도 숫자 버튼으로 알아본다)
+            n = choice_counter(self._recognize(frame, rois.choice_count, "choice_count"))
+            if n is not None and getattr(self, "hint_floor", None) is None:  # 층에 들어간 뒤의 선택 화면은 시작 선택이 아니다
+                from . import choicecards as CC
+
+                order, missed = CC.read_cards(self, frame, n)
+                return DetectionResult(hot=True, start_choice=n, gift_source="startchoice", panel_order=order, panel_missed=missed,
+                                       summary=f"E.G.O 기프트 선택 화면 (시작 {n if n >= 0 else '?'}/3, {len(order)}개 읽음, 못 읽음 {missed})")
         tags = self._recognize(frame, rois.choice_tags, "choice_tags") if rois.choice_tags is not None else ""
-        if _looks_like_choice_tags(tags):
+        from . import choicecards as CC
+
+        if _looks_like_choice_tags(tags) or CC.tags_ok(self, frame) >= 2:  # 딱지: 한 줄로 안 읽히면 카드 칸마다 따로 읽어 본다
+            if getattr(self, "hint_floor", None) is None:
+                # 아직 어느 층에도 들어가기 전: 숫자 버튼이 가려졌거나 안 읽혀도 시작 기프트 고르기 화면으로 본다 (숫자는 모른다: -1)
+                order, missed = CC.read_cards(self, frame, -1)
+                return DetectionResult(hot=True, start_choice=-1, gift_source="startchoice", panel_order=order, panel_missed=missed,
+                                       summary=f"E.G.O 기프트 선택 화면 (시작, 숫자 못 읽음, {len(order)}개 읽음)")
             return DetectionResult(hot=True, summary="E.G.O 기프트 선택 화면")
 
         # 2) 시작 기프트 관측 화면 (예전 위치 기준. 위에서 못 찾았을 때만)

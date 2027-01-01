@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 from dataclasses import dataclass
 from typing import List, Optional
 
@@ -24,6 +25,7 @@ class Frame:
     height: int
     from_window: bool = True
     source: str = ""  # 어디서 잡았는지 (상태 표시용)
+    captured_at: float = 0.0  # 화면을 잡은 시각 (time.monotonic). 처리 순서가 바뀌어도 앞뒤를 가리는 데 쓴다
 
 
 def enable_dpi_awareness() -> None:
@@ -231,11 +233,12 @@ class GameGrabber:
             left, top, width, height = mon["left"], mon["top"], mon["width"], mon["height"]
 
         shot = sct.grab({"left": left, "top": top, "width": width, "height": height})
+        captured_at = time.monotonic()
         img = Image.frombytes("RGB", shot.size, shot.bgra, "raw", "BGRX")
         if img.width > MAX_WIDTH:
             s = MAX_WIDTH / img.width
             img = img.resize((MAX_WIDTH, max(1, round(img.height * s))), Image.Resampling.BILINEAR)
-        return Frame(img, left, top, width, height, from_window, source)
+        return Frame(img, left, top, width, height, from_window, source, captured_at)
 
 
 def mask_overlay(frame: "Frame", rect) -> None:
@@ -264,7 +267,7 @@ class ImageGrabber:
         self.image = Image.open(path).convert("RGB")
 
     def grab(self) -> Optional[Frame]:
-        return Frame(self.image, 0, 0, self.image.width, self.image.height, from_window=False)
+        return Frame(self.image, 0, 0, self.image.width, self.image.height, from_window=False, captured_at=time.monotonic())
 
     def close(self) -> None:
         pass

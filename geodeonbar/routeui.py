@@ -13,7 +13,7 @@ from typing import Callable, Dict, List, Optional
 from . import imecomp
 from .deckui import IconCache
 from .routes import MAX_BLESSING, MAX_FLOOR, PICK_KEY, PackRef, RouteLog, START_KEY
-from .theme import BG, EDGE, GOLD, MUTED, PANEL, PANEL2, TAN, TEXT, LimButton, section
+from .theme import BG, EDGE, GOLD, MUTED, PANEL, PANEL2, TAN, TEXT, LimButton, pointer_widget, section, unbind_all_one
 from .widgets import fit_wrap
 
 
@@ -144,7 +144,7 @@ class RouteView:
         self._win = self.canvas.create_window((0, 0), window=self.inner, anchor="nw")
         self.inner.bind("<Configure>", self._sync_scroll)
         self.canvas.bind("<Configure>", lambda e: (self.canvas.itemconfigure(self._win, width=e.width), self._sync_scroll()))
-        parent.bind_all("<MouseWheel>", self._wheel, add="+")
+        self._wheel_id = parent.bind_all("<MouseWheel>", self._wheel, add="+")
 
         foot = ttk.Frame(view, padding=(12, 8, 12, 12))
         foot.grid(row=3, column=0, sticky="ew")
@@ -180,7 +180,7 @@ class RouteView:
     def _wheel(self, e) -> None:
         if not self.alive():
             return
-        wd = e.widget
+        wd = pointer_widget(e)  # 휠은 초점 위젯으로 오므로 포인터 아래 위젯으로 판단한다
         try:
             wc = wd.winfo_class() if hasattr(wd, "winfo_class") else ""
             if wc in ("Listbox", "TCombobox", "ComboboxPopdown") or "popdown" in str(wd):
@@ -196,7 +196,7 @@ class RouteView:
 
     def close(self) -> None:
         try:
-            self.parent.unbind_all("<MouseWheel>")
+            unbind_all_one(self.parent, "<MouseWheel>", self._wheel_id)  # 내 핸들러만 (전부 지우면 다른 탭의 휠이 죽는다)
         except tk.TclError:
             pass
         self.view.destroy()
@@ -265,7 +265,7 @@ class RouteView:
         self._bless_row(d.get("bl") or [])
         self._party_row(d.get("party") or [], d.get("pnames") or [], d.get("pm") or [])
         # 시작 선택 / 기프트 관측 (층이 아니라 시작 전에 고르는 기프트)
-        start_gifts = list(gifts.get(PICK_KEY, [])) + [g for g in gifts.get(START_KEY, []) if g not in gifts.get(PICK_KEY, [])]
+        start_gifts = list(gifts.get(START_KEY, [])) + [g for g in gifts.get(PICK_KEY, []) if g not in gifts.get(START_KEY, [])]  # 관측 -> 시작 선택 순서
         if start_gifts or (editable and self.editing == PICK_KEY):  # 시작 선택 화면 + 별빛 기프트 관측 화면에서 고른 것을 한 줄로
             self._row(PICK_KEY, "시작", None, None, None, start_gifts, False, editable)
         for f in range(1, last + 1):

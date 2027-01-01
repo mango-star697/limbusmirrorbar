@@ -12,6 +12,7 @@ from typing import Callable, List, Optional, Tuple
 import numpy as np
 from PIL import Image
 
+from .frame import fit, trim_bars
 from .layout import Rect
 from .stopwatch_assets import asset_path
 
@@ -20,18 +21,20 @@ HALF = 2  # 속도를 위해 절반 크기로 줄여서 비교
 
 
 def start_roi(width: int, height: int) -> Rect:
-    """오른쪽 아래 '별빛 보너스 / 확인' 상자 영역 (게임 화면 오른쪽 끝, 높이 기준 비율)."""
-    h = float(height)
+    """오른쪽 아래 '별빛 보너스 / 확인' 상자 영역 (게임 화면 오른쪽 끝, 높이 기준 비율).
+    세로는 가운데 정렬이다: 1717x1322(1.3:1) 실제 영상에서 이 상자는 아래쪽 끝이 아니라 16:9 틀을 가운데에 둔 위치(높이의 66~76%)에 있었다.
+    (아래쪽 끝 기준으로 잡으면 창이 좁을 때 영역이 상자보다 한참 아래로 어긋나 감지가 안 됐다.)"""
+    h, oy, _e = fit(width, height)
     left = max(0, int(round(width - h * 0.32)))
     right = max(left + 1, int(round(width - h * 0.03)))
-    top = int(round(h * 0.69))
-    bottom = max(top + 1, int(round(h * 0.87)))
+    top = int(round(oy + h * 0.69))
+    bottom = max(top + 1, int(round(oy + h * 0.87)))
     return Rect(left, top, min(right, width), min(bottom, height))
 
 
 def end_roi(width: int, height: int) -> Rect:
     """'탐사 완료' 결과 화면 왼쪽 위 제목 영역 (화면 가운데 기준, 높이 비율)."""
-    h = float(height)
+    h, _c, _e = fit(width, height)  # 왼쪽 위에 붙어 있다 (위쪽 기준)
     cx = width / 2.0
     left = max(0, int(round(cx - h * 0.84)))
     right = max(left + 1, int(round(cx - h * 0.36)))
@@ -42,11 +45,12 @@ def end_roi(width: int, height: int) -> Rect:
 
 def victory_roi(width: int, height: int) -> Rect:
     """'전투 승리' 결과 화면 왼쪽의 막대그래프 아이콘 영역 (가로는 화면 너비, 세로는 화면 높이 비율)."""
-    w, h = float(width), float(height)
+    w = float(width)
+    h, oy, _e = fit(width, height)
     left = int(round(w * 0.02))
     right = max(left + 1, int(round(w * 0.16)))
-    top = int(round(h * 0.32))
-    bottom = max(top + 1, int(round(h * 0.50)))
+    top = int(round(oy + h * 0.32))
+    bottom = max(top + 1, int(round(oy + h * 0.50)))
     return Rect(left, top, min(right, width), min(bottom, height))
 
 
@@ -91,6 +95,7 @@ class ScreenDetector:
     def score(self, img: Image.Image) -> float:
         if self.template is None:
             return 0.0
+        img, _ = trim_bars(img)  # 검은 여백이 있으면 게임 화면만 본다
         w, h = img.size
         r = self.roi_fn(w, h)
         crop = img.crop((r.left, r.top, r.right, r.bottom)).convert("L")
@@ -98,7 +103,7 @@ class ScreenDetector:
         area = np.asarray(crop, np.float32)
         best = -1.0
         for s in self.scales:
-            k = (h / self.ref_h) * s / self.half
+            k = (fit(w, h)[0] / self.ref_h) * s / self.half
             tw = max(4, round(self.template.width * k))
             th = max(4, round(self.template.height * k))
             t = np.asarray(self.template.resize((tw, th), Image.BILINEAR), np.float32)

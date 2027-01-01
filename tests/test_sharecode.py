@@ -300,7 +300,8 @@ class ObservedGiftTest(unittest.TestCase):
             s = DeckStore(path)
             s.add("관측 덱")
             self.assertTrue(s.set_observed(0, ["gift_01cae915", "gift_dd44388f", "gift_01cae915"]))
-            self.assertFalse(s.set_observed(0, ["gift_dd44388f", "gift_01cae915"]))  # 같은 내용이면 바뀐 게 아니다
+            self.assertTrue(s.set_observed(0, ["gift_dd44388f", "gift_01cae915"]))  # 순서만 달라도 저장한다 (관측 -> 시작 선택)
+            self.assertFalse(s.set_observed(0, ["gift_dd44388f", "gift_01cae915"]))  # 똑같으면 바뀐 게 아니다
             self.assertFalse(s.set_observed(0, ["not_a_gift"]) and False)
             s.set_observed(0, [f"gift_0000000{i}" for i in range(1, 8)])
             self.assertEqual(len(s.decks[0].observed), 6)  # 최대 6개 (시작 선택 3 + 관측 3)

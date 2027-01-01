@@ -1,6 +1,7 @@
 """tkinter UI: 작은 컨트롤 창 + 게임 위에 뜨는 클릭 투과 오버레이 창."""
 from __future__ import annotations
 
+import logging
 import queue
 import re
 import sys
@@ -9,7 +10,7 @@ import threading
 import time
 import tkinter as tk
 import tkinter.font as tkfont
-from tkinter import messagebox, ttk
+from tkinter import ttk
 from typing import Callable, Optional
 
 from PIL import ImageTk
@@ -30,9 +31,11 @@ from .tracker import Action
 from .theme import BG, EDGE, GOLD, LINE, MUTED, PANEL, PANEL2, TAN, TEXT, Check, Header, IconTextButton, LimButton, VScroll, apply_titlebar, card, section, setup_style
 from .widgets import NAME_W, OverlayMinimap, Segmented, SliderRow, TabBar, fit_wrap
 from .winutil import make_click_through
-from . import diagsend, imekeep, qthub, telemetry, telemetry_ui
+from . import dialogs, diagsend, imekeep, qthub, telemetry, telemetry_ui
 from .diagnose import clear_diagnostics, count_diagnostics
 from .worker import Msg, Worker
+
+log = logging.getLogger("geodeonbar")
 
 IS_WIN = sys.platform == "win32"
 KEY_HEX = "#%02x%02x%02x" % KEY
@@ -127,6 +130,7 @@ class App:
             settings.ui_scale = screenfit.default_scale(self.root, settings.ui_scale)  # 직접 고른 적이 없으면 화면이 작을 때 글자 배율을 낮춘다
         setup_style(self.root)
         apply_titlebar(self.root)
+        dialogs.configure(self.root, lambda: float(self.settings.ui_scale) * self.pixel_factor())  # 확인·알림 창도 본창과 같은 글자 크기·배율
         self.overlay = OverlayWindow(self.root, settings.alpha)
         self.reco_marks = OverlayWindow(self.root, 1.0)  # 팩 선택 화면의 추천 카드 테두리
         self._marks_key = None
@@ -204,6 +208,8 @@ class App:
         self.status_var.trace_add("write", lambda *_a: self.root.after_idle(self._reserve_status_height))
         self.sub_var.trace_add("write", lambda *_a: self.root.after_idle(self._reserve_status_height))
         self.info_var.trace_add("write", lambda *_a: self.root.after_idle(self._reserve_status_height))
+        self._pick_host = tk.Frame(st.inner, bg=PANEL)  # 시작 선택 확인 카드 자리 (평소엔 비어 있다)
+        self._pick_host.pack(fill="x")
         tk.Frame(st.inner, bg=LINE, height=1).pack(fill="x", pady=(8, 6))
         self.stopwatch = StopwatchPanel(
             st.inner, RunLog(Path(self.settings.path).parent / "stopwatch.json"),
@@ -394,7 +400,7 @@ class App:
             self.route_msg.set("1층 기록이 없어서 덱으로 만들 수 없어요\n(판 도중에 켜면 그 전 층은 기록되지 않아요)")
             return
         gd = self.routes.detail(which)["gifts"]
-        pl.observed = (list(gd.get(PICK_KEY, [])) + [g for g in gd.get(START_KEY, []) if g not in gd.get(PICK_KEY, [])])[:6]  # 시작 선택·관측 기프트도 같이
+        pl.observed = (list(gd.get(START_KEY, [])) + [g for g in gd.get(PICK_KEY, []) if g not in gd.get(START_KEY, [])])[:6]  # 시작 선택·관측 기프트도 같이
         try:
             from . import formationcode as FC
             fm = FC.from_names(list(self.routes.detail(which).get("party_names", [])))
@@ -416,7 +422,7 @@ class App:
         n = count_diagnostics(d)
         zips = diagsend.zip_files(d.parent)
         if n == 0 and not zips:
-            messagebox.showinfo("진단 파일 삭제", "삭제할 진단 파일이 없어요")
+            dialogs.notice(self.root, "진단 파일 삭제", "삭제할 진단 파일이 없어요")
             return
         parts = []
         if n:
@@ -428,9 +434,9 @@ class App:
         try:
             done = clear_diagnostics(d) + diagsend.clear_zips(d.parent)
         except Exception as e:  # noqa: BLE001
-            messagebox.showerror("진단 파일 삭제", f"지우지 못했어요: {e}")
+            dialogs.notice(self.root, "진단 파일 삭제", f"지우지 못했어요: {e}")
             return
-        messagebox.showinfo("진단 파일 삭제", f"파일 {done}개를 지웠어요.")
+        dialogs.notice(self.root, "진단 파일 삭제", f"파일 {done}개를 지웠어요.")
 
     def _confirm_delete(self, title: str, text: str) -> bool:
         """[취소] [삭제] 두 버튼의 확인창. 기본 선택은 취소(Enter·Esc 모두 취소)."""
@@ -439,37 +445,7 @@ class App:
     def _ask(self, title: str, text: str, ok_text: str, ok_accent: bool, default_ok: bool) -> bool:
         """[취소] [ok_text] 두 버튼의 안내창. Esc·창 닫기는 취소, Enter 는 default_ok 에 따른다.
         기본 선택 쪽 버튼이 금색 강조(accent)다. ok_accent 가 True 면 실행 버튼을 강조한다."""
-        win = tk.Toplevel(self.root)
-        win.title(title)
-        win.configure(bg=BG)
-        win.transient(self.root)
-        win.resizable(False, False)
-        try:
-            apply_titlebar(win)
-        except Exception:  # noqa: BLE001
-            pass
-        ans = {"ok": False}
-        tk.Label(win, text=text, bg=BG, fg=TEXT, justify="left", wraplength=380, padx=18, pady=16).pack()
-        row = tk.Frame(win, bg=BG)
-        row.pack(pady=(0, 14))
-
-        def done(v: bool) -> None:
-            ans["ok"] = v
-            win.destroy()
-
-        LimButton(row, "취소", lambda: done(False), accent=not (ok_accent or default_ok)).pack(side="left", padx=6)
-        LimButton(row, ok_text, lambda: done(True), accent=ok_accent).pack(side="left", padx=6)
-        win.protocol("WM_DELETE_WINDOW", lambda: done(False))
-        win.bind("<Escape>", lambda _e: done(False))
-        win.bind("<Return>", lambda _e: done(default_ok))
-        win.update_idletasks()
-        x = self.root.winfo_rootx() + (self.root.winfo_width() - win.winfo_width()) // 2
-        y = self.root.winfo_rooty() + (self.root.winfo_height() - win.winfo_height()) // 3
-        win.geometry(f"+{max(0, x)}+{max(0, y)}")
-        win.grab_set()
-        win.focus_force()
-        win.wait_window()
-        return ans["ok"]
+        return dialogs.ask(self.root, title, text, ok_text=ok_text, cancel_text="취소", default_ok=default_ok, ok_accent=ok_accent)
 
     def _diag_say(self, msg: str) -> None:
         """도구 탭 버튼 아래 안내 줄에 잠깐 알린다 (8초 뒤 원래 문구로)."""
@@ -506,7 +482,7 @@ class App:
         try:
             z = diagsend.make_zip(d, d.parent, __version__)
         except OSError as e:
-            messagebox.showerror("진단 파일 보내기", f"ZIP 파일을 만들지 못했어요: {e}")
+            dialogs.notice(self.root, "진단 파일 보내기", f"ZIP 파일을 만들지 못했어요: {e}")
             return
         if z is None:
             self._diag_say("보낼 진단 파일이 없어요.")
@@ -519,45 +495,31 @@ class App:
 
     def _mail_fallback(self, zip_path) -> None:
         """기본 메일 앱을 못 열 때: ZIP 은 그대로 두고, 주소 복사 · ZIP 위치 열기를 준다 (웹메일로 보낼 수 있게)."""
-        win = tk.Toplevel(self.root)
-        win.title("진단 파일 보내기")
-        win.configure(bg=BG)
-        win.transient(self.root)
-        win.resizable(False, False)
-        try:
-            apply_titlebar(win)
-        except Exception:  # noqa: BLE001
-            pass
-        tk.Label(
-            win, bg=BG, fg=TEXT, justify="left", wraplength=380, padx=18, pady=16,
-            text="기본 메일 앱을 열 수 없어요. ZIP 파일은 만들어 두었어요.\n"
-                 "웹메일 등에서 아래 주소로 ZIP 파일을 첨부해 보내 주세요.\n\n" + diagsend.CONTACT_EMAIL,
-        ).pack()
-        row = tk.Frame(win, bg=BG)
-        row.pack(pady=(0, 14))
+        if dialogs.raise_open("mailfallback"):
+            return
+        win = dialogs.new_window(self.root, "진단 파일 보내기")
+        dialogs.register("mailfallback", win)
 
         def copy() -> None:
             self.root.clipboard_clear()
             self.root.clipboard_append(diagsend.CONTACT_EMAIL)
             self._diag_say("메일 주소를 복사했어요.")
 
-        LimButton(row, "주소 복사", copy).pack(side="left", padx=6)
-        LimButton(row, "ZIP 위치 열기", lambda: diagsend.reveal_in_explorer(zip_path)).pack(side="left", padx=6)
-        LimButton(row, "닫기", win.destroy, accent=True).pack(side="left", padx=6)
+        lim = dialogs.limits(win)
+        dialogs.buttons(win, [("주소 복사", copy, False), ("ZIP 위치 열기", lambda: diagsend.reveal_in_explorer(zip_path), False), ("닫기", win.destroy, True)])
+        dialogs.add_body(win, [("기본 메일 앱을 열 수 없어요. ZIP 파일은 만들어 두었어요.\n"
+                                "웹메일 등에서 아래 주소로 ZIP 파일을 첨부해 보내 주세요.\n\n" + diagsend.CONTACT_EMAIL, "")], lim)
         win.bind("<Escape>", lambda _e: win.destroy())
-        win.update_idletasks()
-        x = self.root.winfo_rootx() + (self.root.winfo_width() - win.winfo_width()) // 2
-        y = self.root.winfo_rooty() + (self.root.winfo_height() - win.winfo_height()) // 3
-        win.geometry(f"+{max(0, x)}+{max(0, y)}")
+        dialogs.show(win, None)
         win.focus_force()
         self._diag_say("ZIP 파일을 만들었어요. 메일에 첨부해 주세요.")
 
     def _route_clear(self) -> None:
         # 저장하려다 잘못 눌러도 기록이 바로 사라지지 않게 한 번 묻는다
-        if not messagebox.askyesno(
-            "이번 판 기록 삭제",
+        if not dialogs.ask(
+            self.root, "이번 판 기록 삭제",
             "이번 판 기록을 삭제할까요?\n\n기록한 테마팩, 획득 기프트, 편성 및 탐사 시간이 함께 삭제됩니다.\n(되돌릴 수 없어요)",
-            icon="warning", default="no",
+            ok_text="예", cancel_text="아니요", default_ok=False,
         ):
             return
         self.routes.clear_current()
@@ -566,7 +528,12 @@ class App:
 
     def _new_run(self) -> None:
         """새 판 시작: 지금까지의 기록은 지난 판으로 넘기고 인식 상태를 초기화한다."""
-        self.routes.archive()
+        self.routes.new_run()
+        self._pick_ask = None
+        self._pick_round = None
+        self._bonus_saved, self._bonus_round = [], None
+        self._hide_pick_card()  # 새 판이면 지난 판의 확인 카드는 치운다
+        self._obs_last = {}  # 덱 메모에 붙일 시작 기프트 기억도 새 판부터
         self._refresh_routes(keep=False)
         self._run_difficulty = None
         self.worker.command("reset")
@@ -730,10 +697,10 @@ class App:
             self.info_var.set("성능 진단 참여를 중단했고, 보내지 않은 진단 데이터를 삭제했습니다")
 
     def _perf_preview(self) -> None:
-        telemetry_ui.TextDialog(self.root, "전송 예정 데이터", self.telemetry.preview_text(), width=54, height=22)
+        telemetry_ui.TextDialog(self.root, "전송 예정 데이터", self.telemetry.preview_text(), width=54, height=22, key="detail")
 
     def _perf_policy(self) -> None:
-        telemetry_ui.TextDialog(self.root, "개인정보·수집 항목 안내", telemetry.consent_text())
+        telemetry_ui.TextDialog(self.root, "개인정보·수집 항목 안내", telemetry.consent_text(), key="detail")
 
     def _resync_tabs(self) -> None:
         for sf in self._tab_scrolls.values():
@@ -857,6 +824,7 @@ class App:
             self._txt_box.configure(height=1)
             self._reserve_status_height()
         self._autosize()  # 내용에 맞게 창 크기 다시 계산 (화면보다 크면 줄인다)
+        dialogs.relayout_all()  # 떠 있는 글 창(자세히 보기)도 새 배율로
 
     def _reserve_status_height(self) -> None:
         """상태 글(위)과 안내 글(아래) 높이의 합이 지금까지 가장 컸던 값만큼 칸을 확보한다. 줄어들지는 않는다."""
@@ -955,7 +923,7 @@ class App:
         from .levelupui import LevelUpWindow
         win = getattr(self, "_levelup_win", None)
         if win is not None and win.alive():
-            win.win.lift()
+            dialogs.bring_front(win.win)  # 최소화돼 있으면 복원
             return
         def _save_levelup(d: dict) -> None:
             self.settings.levelup = d
@@ -970,7 +938,7 @@ class App:
         from .jeonggaui import JeonggaWindow
         win = getattr(self, "_jeongga_win", None)
         if win is not None and win.alive():
-            win.win.lift()
+            dialogs.bring_front(win.win)
             return
         self._jeongga_win = JeonggaWindow(
             self.root, Path(self.settings.path).parent / "jeongga.json", float(self.settings.ui_scale),
@@ -1070,7 +1038,7 @@ class App:
         from .synthui import SynthWindow
         win = getattr(self, "_synth_win", None)
         if win is not None and win.alive():
-            win.win.lift()
+            dialogs.bring_front(win.win)
             win.entry.focus_set()
             return
         def prefs(alpha: float, topmost: bool) -> None:
@@ -1285,13 +1253,17 @@ class App:
 
     def _ask_update(self, info) -> None:
         notes = (info.notes or "").strip()
-        if len(notes) > 600:
-            notes = notes[:600] + "…"
-        ok = messagebox.askyesno(
-            "개선된 거던바",
+        if len(notes) > 3000:  # 길어도 본문만 스크롤되므로 넉넉히 보여 준다
+            notes = notes[:3000] + "…"
+        if dialogs.is_open("update"):  # 패치 내역 창은 하나만: 이미 떠 있으면 앞으로만 올린다
+            dialogs.raise_open("update")
+            return
+        ok = dialogs.ask(
+            self.root, "개선된 거던바",
             f"개선된 거던바 {info.tag} 이(가) 나왔어요! (지금 v{__version__})\n\n{notes}\n\n"
             "받아서 바꿀까요?\n"
             "(받은 파일은 SHA-256 해시를 확인하고 바꿔요. 설정·데이터는 그대로 유지돼요)",
+            ok_text="예", cancel_text="아니요", default_ok=True, ok_accent=True, key="update",
         )
         if ok:
             self._update_download(info)
@@ -1349,10 +1321,14 @@ class App:
         if upd.new_packs:
             names = ", ".join(upd.names) + (" 등" if upd.new_packs > len(upd.names) else "")
             extra = f"새 팩 {upd.new_packs}개: {names}\n"
-        ok = messagebox.askyesno(
-            "새 팩 정보",
+        if dialogs.is_open("packupdate"):
+            dialogs.raise_open("packupdate")
+            return
+        ok = dialogs.ask(
+            self.root, "새 팩 정보",
             f"새 팩 정보가 올라왔어요.\n{extra}\n지금 팩 데이터를 업데이트할까요?\n"
             "(팩·기프트 이름, 그림, 층 정보를 받아요. 내 덱 메모와 설정은 그대로 유지돼요)",
+            ok_text="예", cancel_text="아니요", default_ok=True, ok_accent=True, key="packupdate",
         )
         if ok:
             self._sync()
@@ -1505,6 +1481,8 @@ class App:
             self.overlay.hide()
 
     def _handle(self, msg: Msg) -> None:
+        if msg.kind.startswith("startpick_"):  # 녹화 영상과 대조할 수 있게 캡처·판정 시각(msg.text)과 함께 남긴다
+            log.info("시작선택 처리 %s %s | %s", msg.kind, msg.payload, msg.text)
         if msg.kind == "overlay":
             act = msg.action
             if msg.geometry:
@@ -1525,6 +1503,21 @@ class App:
                     self._refresh_routes()
         elif msg.kind == "observed":
             self._on_observed(msg.payload)
+        elif msg.kind == "startpick_confirm":
+            ids, missed = msg.payload[0], msg.payload[1]
+            self._apply_start_pick(ids, missed)
+        elif msg.kind == "startpick_gift":
+            self._on_start_choice_gift(msg.payload)
+        elif msg.kind == "startpick_reset":
+            self._reset_start_pick_round(msg.payload)
+        elif msg.kind == "bonus_gift":
+            self._on_bonus_gift(msg.payload)
+        elif msg.kind == "bonus_reset":
+            self._reset_bonus_round(msg.payload)
+        elif msg.kind == "startpick_hold":
+            self._hold_late_gifts(msg.payload)
+        elif msg.kind == "startpick_ask":
+            self._ask_start_pick(*msg.payload)
         elif msg.kind == "shop":
             self._on_shop(msg.payload, msg.geometry)
         elif msg.kind == "party":
@@ -1535,7 +1528,14 @@ class App:
                 if win is not None and win.alive():
                     win.refresh()
         elif msg.kind == "blessings":
-            self.routes.set_run_blessings(msg.payload, new_run=True)
+            if msg.text == "update":  # 같은 가호 화면에서 값이 바뀌었다 (판은 그대로): 현재 판의 가호만 고친다
+                self.routes.set_run_blessings(msg.payload, new_run=False)
+            else:
+                self._pick_ask = None
+                self._hide_pick_card()
+                self._obs_last = {}  # 새 판: 지난 판에서 읽은 시작 기프트는 덱 메모에서 다시 붙이지 않는다
+                self._bonus_saved, self._bonus_round = [], None
+                self.routes.set_run_blessings(msg.payload, new_run=(msg.text != "late"))
             win = getattr(self, "_route_win", None)
             if win is not None and win.alive():
                 win.refresh()
@@ -1616,12 +1616,12 @@ class App:
                 self._auto_applying = False  # 자동 받기는 조용히 실패하고, 도구 탭에서 직접 받을 수 있다
                 self.info_var.set(f"자동으로 받지 못했어요 ({msg.text.splitlines()[0]}). 도구 탭에서 직접 받아 보세요")
             else:
-                messagebox.showerror("개선된 거던바", msg.text)
+                dialogs.notice(self.root, "개선된 거던바", msg.text)
         elif msg.kind == "update_ready":
             info, (src, work) = msg.payload
             if not getattr(self, "_auto_applying", False):
-                messagebox.showinfo(
-                    "개선된 거던바",
+                dialogs.notice(
+                    self.root, "개선된 거던바",
                     f"개선된 거던바 {info.tag} 받기와 해시 확인을 마쳤어요.\n확인을 누르면 잠깐 꺼졌다가 새 거던바로 바뀌어 다시 켜져요.",
                 )
             self._auto_applying = False
@@ -1629,7 +1629,7 @@ class App:
                 updater.apply_and_restart(src, work)
             except Exception as e:  # noqa: BLE001
                 updater.discard(work)  # 받아 둔 zip/압축 해제본 정리
-                messagebox.showerror("개선된 거던바", str(e) if isinstance(e, updater.UpdateError) else f"바꾸기를 시작하지 못했어요: {e!r}")
+                dialogs.notice(self.root, "개선된 거던바", str(e) if isinstance(e, updater.UpdateError) else f"바꾸기를 시작하지 못했어요: {e!r}")
                 return
             self.close()
         elif msg.kind == "fatal":
@@ -1638,27 +1638,209 @@ class App:
             self.info_var.set(msg.text)
             if not self._fatal_shown:
                 self._fatal_shown = True
-                messagebox.showerror("거던바 PC", msg.text)
+                dialogs.notice(self.root, "거던바 PC", msg.text)
 
-    def _on_observed(self, payload) -> None:
+    def _apply_start_pick(self, ids, missed: int, prefix: str = "") -> None:
+        """확정(자동 또는 사용자가 확인한) 시작 선택 기프트를 기록·덱 메모에 적고 안내한다 (두 안내가 다 보이게 합친다)."""
+        added = self.routes.confirm_start_pick(ids)
+        note = prefix + self._start_pick_note(len(ids), added, missed, getattr(self.routes, "last_moved", 0))
+        deck_note = self._on_observed(("startpick", list(ids)), announce=False) if ids else None  # 덱 메모에도 같은 규칙
+        self._ack_pending = True  # 저장을 마쳤다: 큐를 다 비운 뒤 워커에 알려 임시 파일을 지우게 한다
+        self.info_var.set(note + (f" · {deck_note}" if deck_note else ""))
+        if added:
+            self._refresh_routes()
+            win = getattr(self, "_route_win", None)
+            if win is not None and win.alive():
+                win.refresh()
+
+    def _on_start_choice_gift(self, payload) -> None:
+        """'선택 N/3' 카드 화면 뒤에 뜬 획득 팝업의 기프트 = 시작 선택. 하나씩 기록하고 덱 메모에도 붙인다.
+        고르기가 0/3 에서 다시 시작됐으면(round 가 바뀜) 앞 줄에서 적은 시작 선택은 비우고 새로 적는다."""
+        gid, rnd = payload if isinstance(payload, tuple) else (payload, 0)
+        if getattr(self, "_pick_round", None) not in (None, rnd):
+            self.routes.reset_start_pick()
+        self._pick_round = rnd
+        was_there = gid in self.routes.gifts.get(PICK_KEY, [])  # 확정 때 이미 적었다면 안내를 덮어쓰지 않는다
+        added = self.routes.confirm_start_pick([gid])
+        self._ack_pending = True
+        picks = list(self.routes.gifts.get(PICK_KEY, []))
+        deck_note = self._on_observed(("startpick", picks), announce=False) if picks else None
+        gift = self.repo.get_gift(gid)
+        name = getattr(gift, "name", "") or gid
+        n = len(picks)
+        if was_there and not added:
+            return
+        text = (f"시작 선택 {n}/3 기록: {name}" if added else f"시작 선택 기프트 '{name}'은 3개를 넘거나 직접 고친 목록이라 새로 기록하지 않았어요")
+        if added and getattr(self.routes, "last_moved", 0):
+            text += " (1층에 먼저 적혀 있어서 시작 선택으로 옮겼어요)"
+        self.info_var.set(text + (f" · {deck_note}" if deck_note else ""))
+        if added:
+            self._refresh_routes()
+            win = getattr(self, "_route_win", None)
+            if win is not None and win.alive():
+                win.refresh()
+
+    def _reset_start_pick_round(self, rnd) -> None:
+        """고르기가 0/3 에서 새로 시작됐다: 앞 라운드에서 적은 시작 선택·덱 메모를 바로 버린다 (직접 고친 목록은 건드리지 않는다)."""
+        self._pick_round = rnd
+        self._pick_ask = None
+        self._hide_pick_card()
+        if self.routes.reset_start_pick():
+            self._refresh_routes()
+        last = getattr(self, "_obs_last", None) or {}
+        if self.decks.decks and any(k[1] == "startpick" for k in last):
+            self._on_observed(("startpick", []), announce=False)  # 덱 메모에서도 앞 라운드 항목을 뺀다
+
+    def _on_bonus_gift(self, payload) -> None:
+        """가호 보너스 보상 선택(큰 카드 3장) 뒤 팝업의 기프트: 시작 선택이 아니라 1층 앞 획득으로 적는다. 앞 라운드를 되돌릴 수 있게 적은 id 를 기억한다."""
+        gid, rnd = payload if isinstance(payload, tuple) else (payload, 0)
+        saved = getattr(self, "_bonus_saved", None)
+        if saved is None:
+            saved = self._bonus_saved = []
+        if getattr(self, "_bonus_round", None) not in (None, rnd) and saved:
+            self.routes.remove_gifts(saved)
+            saved.clear()
+        self._bonus_round = rnd
+        known = gid in {g for gl in self.routes.gifts.values() for g in gl}
+        if not known and self._release_held([gid]):
+            saved.append(gid)
+
+    def _reset_bonus_round(self, rnd) -> None:
+        """보너스 선택이 0/3 에서 새로 시작됐다: 앞 라운드에서 적은 기프트를 되돌린다 (받지 않은 것이다)."""
+        saved = getattr(self, "_bonus_saved", None) or []
+        if saved and self.routes.remove_gifts(saved):
+            self._refresh_routes()
+        if saved:
+            saved.clear()
+        self._bonus_round = rnd
+
+    def _hold_late_gifts(self, ids) -> None:
+        """기준 30초를 넘겨 받은 기프트: 확인 카드가 있으면 거기에 모으고(일반 저장은 보류), 카드가 이미 끝났으면 일반 경로로 적는다."""
+        ask = getattr(self, "_pick_ask", None)
+        if ask is not None:
+            ask["held"] = list(dict.fromkeys(list(ask.get("held", [])) + list(ids)))
+        else:
+            self._release_held(ids)
+
+    def _release_held(self, ids) -> bool:
+        """보류해 둔 기프트를 일반 경로로 적는다: 1층 앞 기록이 안 되면(카드가 열린 사이 1층 팩 기록이 생겼다 등) 일반 층 기록으로 넘긴다."""
+        ids = set(ids)
+        ok = self.routes.add_before_first_floor(ids)
+        if not ok:
+            cur = self.routes.current
+            ok = self.routes.add_gifts(max(cur) if cur else None, ids)
+        if ok:
+            self._refresh_routes()
+        return ok
+
+    def _ask_start_pick(self, ids, missed: int, why: str) -> None:
+        """자동으로 저장하지 않은 시작 선택 기프트: 조용히 버리지 않고 거던바 안 확인 카드로 맡긴다 (별도 창·포커스 이동 없음)."""
+        if ids and set(ids) <= set(self.routes.gifts.get(PICK_KEY, [])):
+            self._ack_pending = True  # 이미 시작 선택에 적힌 목록이다: 같은 목록으로 다시 묻지 않는다 (선택 화면을 다시 거쳐 가는 경우)
+            return
+        self._pick_ask = {"ids": list(ids), "missed": int(missed), "why": why, "held": []}
+        if not ids:
+            self._hide_pick_card()
+            self.info_var.set(f"시작 선택 기프트를 읽지 못해서 저장하지 않았어요 ({why})")
+            return
+        self.info_var.set(f"시작 선택 기프트 {len(ids)}개를 읽었지만 저장 전에 확인이 필요해요 ({why})")
+        self._show_pick_card()
+
+    def _pick_ask_confirm(self, selected) -> None:
+        ask = getattr(self, "_pick_ask", None)
+        if not ask:
+            return
+        self._ack_pending = True  # 사용자가 확인했다 (저장 또는 모두 뺌): 임시 파일을 지워도 된다
+        keep = [g for g in ask["ids"] if g in set(selected)]  # 체크를 푼 기프트는 뺀다
+        keep += [g for g in ask.get("held", []) if g not in keep and g not in ask["ids"]]  # 늦게 받아 보류해 둔 기프트는 목록에 없어도 함께
+        self._pick_ask = None
+        self._hide_pick_card()
+        if not keep:
+            self.info_var.set("시작 선택 기프트를 모두 빼서 기록하지 않았어요")
+            return
+        dropped = len(ask["ids"]) - len(keep)
+        self._apply_start_pick(keep, ask["missed"], prefix=(f"(빼 둔 {dropped}개 제외) " if dropped else ""))
+
+    def _pick_ask_dismiss(self) -> None:
+        ask = getattr(self, "_pick_ask", None)
+        self._ack_pending = True  # 무시도 확인이다
+        if ask:
+            if ask.get("held"):
+                self._release_held(ask["held"])  # 무시해도 실제로 받은 기프트는 일반 경로(1층)로 적는다
+            self._pick_ask = None
+            self.info_var.set("시작 선택 기프트 기록을 건너뛰었어요 (무시)")
+        self._hide_pick_card()
+
+    def _show_pick_card(self) -> None:
+        from .pickcard import PickCard
+        self._hide_pick_card()
+        ask = self._pick_ask
+        items = []
+        for g in ask["ids"]:
+            gift = self.repo.get_gift(g)
+            items.append((g, getattr(gift, "name", "") or g))
+        note = f"{ask['why']}. 빼려면 체크를 풀고 '기록'을 누르세요."
+        self._pick_card = PickCard(self._pick_host, items, note, self._pick_ask_confirm, self._pick_ask_dismiss)
+        self._pick_card.pack(fill="x", pady=(6, 0))
+        self.root.after_idle(self._reserve_status_height)
+
+    def _hide_pick_card(self) -> None:
+        card = getattr(self, "_pick_card", None)
+        if card is not None:
+            try:
+                card.destroy()
+            except tk.TclError:
+                pass
+            self._pick_card = None
+
+    @staticmethod
+    def _start_pick_note(read: int, added: int, missed: int, moved: int = 0) -> str:
+        """시작 선택 확정 안내: 읽은 수와 새로 기록한 수를 따로 말한다 (0개도 알린다)."""
+        if read == 0:
+            return "시작 선택 기프트를 읽지 못했어요 (3칸 모두 못 읽음)"
+        s = f"시작 선택 기프트 {read}개를 읽었고 새로 기록한 건 {added}개예요"
+        if moved:
+            s += f" · 1층에 먼저 적혀 있던 {moved}개는 시작 선택으로 옮겼어요"
+        if added == 0:
+            s += " (이미 시작 선택에 적혀 있거나 다른 층에 적혀 있거나 직접 고친 목록이에요)"
+        if missed:
+            s += f" · 못 읽은 칸 {missed}개"
+        return s
+
+    def _on_observed(self, payload, announce: bool = True) -> Optional[str]:
         """시작 선택 화면 / 별빛 기프트 관측 화면에서 읽은 기프트를 지금 고른 덱에 붙인다.
         두 화면이 서로 덮어쓰지 않도록, 같은 화면에서 전에 읽은 것만 바꿔 넣는다."""
         source, gift_ids = payload if isinstance(payload, tuple) else ("observe", payload)
         if not self.decks.decks:
-            return
+            return None
         idx = self.decks.selected
         last = getattr(self, "_obs_last", None)
         if last is None:
             last = self._obs_last = {}
-        prev = last.get((idx, source), set())
-        keep = [g for g in self.decks.decks[idx].observed if g not in prev]
-        merged = keep + [g for g in sorted(gift_ids) if g not in keep]
-        last[(idx, source)] = set(gift_ids)
+        # 출처별로 읽은 순서를 따로 기억해, 덱에는 관측 → 시작 선택 순서로 붙인다.
+        olds = set(last.get((idx, "observe"), [])) | set(last.get((idx, "startpick"), []))
+        last[(idx, source)] = list(dict.fromkeys(gift_ids)) if isinstance(gift_ids, (list, tuple)) else sorted(gift_ids)
+        new = []
+        for src in ("observe", "startpick"):  # 관측 -> 시작 선택
+            new += [g for g in last.get((idx, src), []) if g not in new]
+        keep = [g for g in self.decks.decks[idx].observed if g not in olds and g not in new]
+        merged = keep[: max(0, 6 - len(new))] + new
         if self.decks.set_observed(idx, merged):
             n = len(self.decks.decks[idx].observed)
-            self.info_var.set(f"시작 기프트 {n}개를 '{self.decks.decks[idx].name}' 덱에 저장했어요")
+            note = f"시작 기프트 {n}개를 '{self.decks.decks[idx].name}' 덱에 저장했어요"
+            if announce:
+                self.info_var.set(note)
             if self._deck_win is not None and self._deck_win.alive():
                 self._deck_win.refresh()
+            return note
+        return None
+
+    def _flush_pending_ack(self) -> None:
+        if getattr(self, "_ack_pending", False):
+            self._ack_pending = False
+            w = getattr(self, "worker", None)
+            if w is not None:
+                w.command("startpick_ack")
 
     def _poll(self) -> None:
         try:
@@ -1666,6 +1848,7 @@ class App:
                 self._handle(self.out_q.get_nowait())
         except queue.Empty:
             pass
+        self._flush_pending_ack()
         h = getattr(self, "_qthub", None)
         if h is not None:
             h.drain(self._hub_event)

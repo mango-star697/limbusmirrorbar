@@ -10,6 +10,8 @@ import base64
 import numpy as np
 from PIL import Image
 
+from .frame import scale, to_px
+
 _TW, _TH = 98, 10
 _B64 = "UkBAQEA/Pz9AQEBAQEBAQEJCREFCQ0FAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBBQEJAQEBAQEBAQEBAP0A/QEBAQEBAQD9AQUJDQ0FDQ0BAQEBAQEBAQEBAQEBAQEBEOzo7Ozs7Ozs6Ojo6Ozs7Ojs9Ozw9Ozk6OjlGVFRHW15GXFxcXE5CWFdXWE1HdnZ2dmM6OkR2aURvSGd0dHR0QVp4SmRsSTo9hlM6OlhNOz1vTlhZWExuOjo6Ojk5OTk5OUQ8PDw7PDw8PD+Xmo07PEaLqo88PUedrH48PHrByHqPiWPEta3LdVaSkpKSaVSloqGykTw8scjJl8RTqJJ0c3NLxsqdsrlYZ6bGrHhJpHI9P7tfwcCyY7Q3Ozs7Ozs7Ozw7SkBAPz8/Pz8/Q8ZYSTs/poFKQz4/i3Mvrlk/OyynZZGLPa1dQcs3Zci3uLeAWreYmJh0Pz+jcIiExFSguri4t06rdpPGx1qPcTNcilGkcT8/u2DBQytouVA/Pz8/Pz8/Pj9FPDw8Ozs7OztAxbWVO0a/LpacUzuiVzySazs7Tsc/j4lixrWwzHlivmtsbFV6qKioqKQ7O1moqoPJXJmTk5OUY6GobK+3Xra7vby8dqNvOzy6XsFOO2jHaTs7Ozs7Ozs7O0I4Nzc3Nzc3OD3GPC42O7peUrdXOJJuN6dUN0GkjjGOiUJKSkpKO0x1dXV1U0mNjIyXeTI3lJyHdKFLf4mJiolAM40+cGUxfntXWZk/oX5ga8BcwWhkiLMsODc3Nzc3ODc3QTIzMzMzMzMyOMG6rktAVLe6xFJWR6mmiSkydporM4yIir+/v7+xd7Kzs7OqTLWLi5V0MzNbkJCRyUxxfX2EyzmCx67DrFKdrIeJykaZs56Nwlq9vbSysy5bMjIzMzMyMzI6JicmJiYmJiYlIB4eRS8mIi8hKkgmIyIeJiYpHSYmWVMwMTExMS8sMDAwMC82enp6elkmJSUiIiN5MSUkJC96KGQuXkldQWR7fHt7MCAbHiJxOyMaGjxrIlQjJiYmJyUlJTQdHR0cHBwcHBwcHBsbGxsbGxwcHBwcHBwcHBwcHBwbGxwcHBwcHBwcHBwcHBwcHBwcHR0dHR0dHR0dHR0dHR0dHRwcHB0cHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcJSgnJycnJycnJycnJycnJycnJycnKCcnJycnJycnJycnJycnJycnJycnJycnJycnJycnJycnJycnJycnJycnJycnJycnJycnJycnJycnKCcnJycnJycnJycnJycnJycnJyc="
 _tmpl = None
@@ -31,10 +33,15 @@ def _template() -> np.ndarray:
     return _tmpl
 
 
+_REF = (1438.0, 848.0)  # 기준 그림을 잘라 낸 화면 크기
+
+
 def plaque_box(width: int, height: int):
-    """머리판 자리 (왼, 위, 오른, 아래). 인식 영역과 같은 방식: 화면 가운데 기준, 높이 비율의 16:9 폭."""
-    cx, ref_w = width / 2.0, height * 16.0 / 9.0
-    return (round(cx - ref_w * 0.165), round(height * 0.2358), round(cx + ref_w * 0.160), round(height * 0.2948))
+    """머리판 자리 (왼, 위, 오른, 아래). 잰 화면(1438x848)에서의 자리를 틀 규칙(frame.py)으로 옮긴다."""
+    w0, h0 = _REF
+    cx, ref_w = w0 / 2.0, h0 * 16.0 / 9.0
+    box = (cx - ref_w * 0.165, h0 * 0.2358, cx + ref_w * 0.160, h0 * 0.2948)
+    return to_px(box, width, height, _REF)
 
 
 _VARIANTS = [(dw, dx, dy) for dw in (0.94, 1.0, 1.06) for dx in (-0.012, 0.0, 0.012) for dy in (-0.004, 0.0, 0.004)]
@@ -48,13 +55,14 @@ def plaque_score(img: Image.Image) -> float:
     if r - l < 8 or b - t < 4:
         return 0.0
     g = img.convert("L")
-    ref_w = h * 16.0 / 9.0
+    k = scale(w, h, _REF)  # 잰 화면 대비 지금 크기 (흔들어 보는 폭도 같은 비율)
+    ref_w, fh = _REF[1] * 16.0 / 9.0 * k, _REF[1] * k
     best = -1.0
     tm = _template()
     for dw, dx, dy in _VARIANTS:
         cxm = (l + r) / 2.0 + dx * ref_w
         half = (r - l) / 2.0 * dw
-        ty = t + dy * h
+        ty = t + dy * fh
         box = (round(cxm - half), round(ty), round(cxm + half), round(ty + (b - t)))
         if box[0] < 0 or box[2] > w or box[1] < 0 or box[3] > h:
             continue
