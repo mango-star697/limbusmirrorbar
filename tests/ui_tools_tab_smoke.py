@@ -29,16 +29,12 @@ for w in t.winfo_children():
     if gi:
         txt = w.cget("text") if "text" in w.keys() else ""
         pos[txt] = (int(gi["row"]), int(gi["column"]))
-exp = {"데이터 다시 불러오기": (0, 0), "데이터 업데이트": (0, 1), "진단": (1, 0), "버그 제보 ↗": (1, 1),
-       "현재 화면 진단 저장": (2, 0), "개선된 거던바 받기": (2, 1), "진단 파일 보내기…": (3, 0), "진단 파일 삭제…": (3, 1)}
+exp = {"데이터 다시 불러오기": (0, 0), "데이터 업데이트": (0, 1), "진단": (1, 0),
+       "현재 화면 진단 저장": (2, 0), "개선된 거던바 받기": (2, 1), "진단 ZIP 만들기…": (3, 0), "진단 파일 삭제…": (3, 1)}
 for k, v in exp.items():
     assert pos.get(k) == v, (k, pos.get(k))
 assert app.diag_note.get() == "진단 파일에는 게임 화면 캡처가 포함됩니다."
-# 버그 제보
-opened = []
-diagsend.open_url = lambda u: opened.append(u) or True
-app.bug_link.event_generate("<Button-1>")
-assert opened and opened[0] == diagsend.issue_url(ui.__version__)
+assert not hasattr(app, "bug_link")
 # 글자 크기 2.0 에서도 안내 줄·삭제 버튼이 겹치지 않는다
 app.settings.ui_scale = 2.0
 app._apply_ui_scale(); app._on_tab("tools"); app.root.update()
@@ -58,5 +54,5 @@ app.worker.diag_dir = d / "diagnostics"
 shown = []
 app._confirm_delete = lambda ti, m: shown.append(m) or False
 app._clear_cache()
-assert "진단 화면과 기프트 획득 인식 자료 1개" in shown[-1] and "전송용 진단 ZIP 1개" in shown[-1], shown
+assert "진단 화면과 기프트 획득 인식 자료 1개" in shown[-1] and "만들어 둔 진단 ZIP 1개" in shown[-1], shown
 print("tools tab ok")

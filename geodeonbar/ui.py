@@ -428,7 +428,7 @@ class App:
         if n:
             parts.append(f"저장된 진단 화면과 기프트 획득 인식 자료 {n}개")
         if zips:
-            parts.append(f"전송용 진단 ZIP {len(zips)}개")
+            parts.append(f"만들어 둔 진단 ZIP {len(zips)}개")
         if not self._confirm_delete("진단 파일 삭제", "\n".join(parts) + "를 삭제할까요?" if zips else parts[0] + "를 삭제할까요?"):
             return
         try:
@@ -458,61 +458,29 @@ class App:
                 pass
         self._diag_note_job = self.root.after(8000, lambda: self.diag_note.set(self.DIAG_NOTE))
 
-    def _bug_report(self) -> None:
-        """기본 브라우저로 GitHub 새 이슈 작성 화면을 연다 (현재 버전·안내가 미리 채워진다. 등록은 사용자가 직접 한다)."""
-        if diagsend.open_url(diagsend.issue_url(__version__)):
-            self._diag_say("버그 제보 화면을 열었어요. 내용을 적고 직접 등록해 주세요.")
-        else:
-            self._diag_say("브라우저를 열지 못했어요. github.com/mango-star697/limbusmirrorbar/issues 에서 제보해 주세요.")
-
-    def _send_diag(self) -> None:
-        """진단 파일을 ZIP 하나로 묶고, 탐색기(ZIP 선택)와 메일 작성 창(받는 사람·제목·본문)을 연다. 첨부는 사용자가 한다."""
+    def _zip_diag(self) -> None:
+        """진단 파일을 ZIP 하나로 묶고 탐색기에서 그 파일을 보여 준다. 메일·웹 페이지는 열지 않는다."""
         d = self.worker.diag_dir
         n = count_diagnostics(d)
         if n == 0:
-            self._diag_say("보낼 진단 파일이 없어요.")
+            self._diag_say("묶을 진단 파일이 없어요.")
             return
         if not self._ask(
-            "진단 파일 보내기",
-            f"저장된 진단 파일 {n}개를 ZIP 파일 하나로 묶습니다.\n"
-            "메일 작성 창이 열리면 탐색기에서 선택된 ZIP 파일을 끌어다 첨부한 뒤 보내 주세요.",
-            "압축하고 메일 열기", ok_accent=True, default_ok=True,
+            "진단 ZIP 만들기",
+            f"저장된 진단 파일 {n}개를 ZIP 파일 하나로 묶습니다.\n만든 뒤 탐색기에서 ZIP 파일 위치를 보여 드려요.",
+            "압축하기", ok_accent=True, default_ok=True,
         ):
             return
         try:
             z = diagsend.make_zip(d, d.parent, __version__)
         except OSError as e:
-            dialogs.notice(self.root, "진단 파일 보내기", f"ZIP 파일을 만들지 못했어요: {e}")
+            dialogs.notice(self.root, "진단 ZIP 만들기", f"ZIP 파일을 만들지 못했어요: {e}")
             return
         if z is None:
-            self._diag_say("보낼 진단 파일이 없어요.")
+            self._diag_say("묶을 진단 파일이 없어요.")
             return
         diagsend.reveal_in_explorer(z)
-        if diagsend.open_mail(diagsend.mail_url(__version__)):
-            self._diag_say("ZIP 파일을 만들었어요. 메일에 첨부해 주세요.")
-        else:
-            self._mail_fallback(z)
-
-    def _mail_fallback(self, zip_path) -> None:
-        """기본 메일 앱을 못 열 때: ZIP 은 그대로 두고, 주소 복사 · ZIP 위치 열기를 준다 (웹메일로 보낼 수 있게)."""
-        if dialogs.raise_open("mailfallback"):
-            return
-        win = dialogs.new_window(self.root, "진단 파일 보내기")
-        dialogs.register("mailfallback", win)
-
-        def copy() -> None:
-            self.root.clipboard_clear()
-            self.root.clipboard_append(diagsend.CONTACT_EMAIL)
-            self._diag_say("메일 주소를 복사했어요.")
-
-        lim = dialogs.limits(win)
-        dialogs.buttons(win, [("주소 복사", copy, False), ("ZIP 위치 열기", lambda: diagsend.reveal_in_explorer(zip_path), False), ("닫기", win.destroy, True)])
-        dialogs.add_body(win, [("기본 메일 앱을 열 수 없어요. ZIP 파일은 만들어 두었어요.\n"
-                                "웹메일 등에서 아래 주소로 ZIP 파일을 첨부해 보내 주세요.\n\n" + diagsend.CONTACT_EMAIL, "")], lim)
-        win.bind("<Escape>", lambda _e: win.destroy())
-        dialogs.show(win, None)
-        win.focus_force()
-        self._diag_say("ZIP 파일을 만들었어요. 메일에 첨부해 주세요.")
+        self._diag_say("ZIP 파일을 만들었어요. 탐색기에서 확인해 주세요.")
 
     def _route_clear(self) -> None:
         # 저장하려다 잘못 눌러도 기록이 바로 사라지지 않게 한 번 묻는다
@@ -546,20 +514,15 @@ class App:
             (0, 1, "데이터 업데이트", self._sync, False),
             (2, 0, "현재 화면 진단 저장", lambda: self.worker.command("diagnose"), False),
             (2, 1, "개선된 거던바 받기", self._update_check, True),
-            (3, 0, "진단 파일 보내기…", self._send_diag, False),
+            (3, 0, "진단 ZIP 만들기…", self._zip_diag, False),
             (3, 1, "진단 파일 삭제…", self._clear_cache, False),
         ]
         for r, c, text, cmd, accent in btns:
             b = LimButton(t, text, cmd, accent=accent)
             b.grid(row=r, column=c, sticky="ew", padx=3, pady=3)
             self._buttons.append(b)
-        # 진단 줄: 왼쪽 '진단' 제목, 오른쪽 클릭하는 '버그 제보 ↗' (GitHub 새 이슈 작성 화면)
+        # 진단 줄: 왼쪽 '진단' 제목
         tk.Label(t, text="진단", bg=BG, fg=TAN, anchor="w").grid(row=1, column=0, sticky="w", padx=5, pady=(8, 0))
-        self.bug_link = tk.Label(t, text="버그 제보 ↗", bg=BG, fg=GOLD, anchor="e", cursor="hand2")
-        self.bug_link.grid(row=1, column=1, sticky="e", padx=5, pady=(8, 0))
-        self.bug_link.bind("<Button-1>", lambda _e: self._bug_report())
-        self.bug_link.bind("<Enter>", lambda _e: self.bug_link.configure(fg=TEXT))
-        self.bug_link.bind("<Leave>", lambda _e: self.bug_link.configure(fg=GOLD))
         self.diag_note = tk.StringVar(value=self.DIAG_NOTE)
         note = tk.Label(t, width=1, textvariable=self.diag_note, bg=BG, fg=MUTED, anchor="w", justify="left")
         note.grid(row=4, column=0, columnspan=2, sticky="ew", padx=5, pady=(0, 2))

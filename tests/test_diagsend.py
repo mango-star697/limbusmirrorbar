@@ -1,5 +1,4 @@
 import zipfile
-from urllib.parse import unquote
 
 from geodeonbar import diagsend
 
@@ -18,9 +17,6 @@ def test_make_zip_and_old_zip_removed(tmp_path):
     assert sum(1 for f in diag.rglob("*") if f.is_file()) == 2  # 원본은 그대로
 
 
-def test_mail_url():
-    u = diagsend.mail_url("0.2.15")
-    assert u.startswith("mailto:manggu1885@gmail.com?subject=")
-    t = unquote(u)
-    assert "v0.2.15" in t and "층:" in t and "발생 상황:" in t and "ZIP" in t
-    assert " " not in u and "\n" not in u
+def test_no_mail_or_issue_page_openers():
+    for gone in ("CONTACT_EMAIL", "ISSUE_URL", "issue_url", "mail_url", "open_mail", "open_url"):
+        assert not hasattr(diagsend, gone), gone

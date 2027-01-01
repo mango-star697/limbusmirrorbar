@@ -272,17 +272,10 @@ class PopupSnifferTests(unittest.TestCase):
 
 
 class BugReportUrlTests(unittest.TestCase):
-    def test_issue_url_has_version_and_notice(self):
-        from urllib.parse import unquote, urlparse, parse_qs
+    def test_no_issue_or_mail_opener(self):
         from geodeonbar import diagsend
-        u = diagsend.issue_url("0.2.17")
-        self.assertTrue(u.startswith("https://github.com/mango-star697/limbusmirrorbar/issues/new?"))
-        q = parse_qs(urlparse(u).query)
-        body = q["body"][0]
-        self.assertIn("v0.2.17", body)
-        self.assertIn("어떤 화면에서 발생했나요?", body)
-        self.assertIn("어떤 문제가 있었나요?", body)
-        self.assertTrue(body.rstrip().endswith("게임 화면이 포함된 진단 ZIP은 거던바 PC의 ‘도구 → 진단 파일 보내기…’로 보내 주세요."))
+        self.assertFalse(hasattr(diagsend, "issue_url"))
+        self.assertFalse(hasattr(diagsend, "open_mail"))
 
 
 class StartManualTest(unittest.TestCase):
