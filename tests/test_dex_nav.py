@@ -68,10 +68,11 @@ def _view(b, D, w):
     pytest.importorskip("PySide6.QtQuick")
     pytest.importorskip("PySide6.QtTest")
     from PySide6.QtCore import QUrl
-    from PySide6.QtGui import QGuiApplication
     from PySide6.QtQuick import QQuickView
+    from PySide6.QtWidgets import QApplication
     from geodeonbar.qt.hub import QML_DIR
-    QGuiApplication.instance() or QGuiApplication([])
+    # QGuiApplication 만 만들어 두면 같은 프로세스의 뒤 시험(QApplication 이 필요한 정가 Qt 창)이 깨진다: 위젯을 쓸 수 있는 QApplication 으로 만든다
+    QApplication.instance() or QApplication([])
     v = QQuickView()
     v.engine().addImportPath(str(QML_DIR.parent))
     v.engine().addImageProvider("gift", D.GiftImages(lambda n: None))
