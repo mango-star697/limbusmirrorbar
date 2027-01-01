@@ -26,7 +26,7 @@ SAMPLE_INTERVAL_S = 60.0  # 30~60초
 WARMUP_S = 15 * 60  # 캐시가 채워지는 처음 15분은 증가량 계산에서 뺀다
 MIN_REPORT_S = 10 * 60  # 이보다 짧게 켠 기록은 보고서를 만들지 않는다
 
-# 서버(limbusmirrorbar_telemetry)가 받는 항목과 똑같다 (docs/report-contract.json 으로 양쪽을 같이 시험한다)
+# 이 PC 에 저장되는 집계 항목 (안내문 ITEMS 와 같은 목록을 시험이 확인한다)
 PAYLOAD_FIELDS = (
     "policy_version", "app_version", "windows", "ram_bucket", "scale_pct", "runtime_bucket", "ui_framework", "ocr_enabled",
     "mem_avg_mb", "mem_max_mb", "growth_mb_h", "cpu_avg_pct", "cpu_max_pct", "threads_max", "handles_max",
