@@ -101,8 +101,11 @@ def test_scale_changed_while_running_and_fresh_launch_at_200_match(make_app):
     assert a.set_monitor_dpi(192) is True  # 켠 채 200% 로 바뀜 (다른 배율 모니터로 옮기거나 Windows 배율 변경)
     a.root.update()
     w2, h2, z2 = _ask_size(a)
-    assert z2 >= round(z1 * 1.9) and w2 >= round(w1 * 1.6) and h2 >= round(h1 * 1.6), ((w1, h1, z1), (w2, h2, z2))
-    assert _geo(big)[0] >= round(tw1 * 1.6)  # 이미 떠 있던 글 창도 다시 짜졌다
+    from geodeonbar import dialogs
+    lw, lh = dialogs.limits(a.root)  # 작은 화면(CI 1024x768)에선 창이 작업 영역 90% 로 막히므로 기대값도 그 안에서 본다
+    cw, ch = round(lw * 0.9), round(lh * 0.9)
+    assert z2 >= round(z1 * 1.9) and w2 >= min(round(w1 * 1.6), cw) and h2 >= min(round(h1 * 1.6), ch), ((w1, h1, z1), (w2, h2, z2), (lw, lh))
+    assert _geo(big)[0] >= min(round(tw1 * 1.6), cw)  # 이미 떠 있던 글 창도 다시 짜졌다
     big.destroy()
     a.root.destroy()  # 앱을 끄고
     b = make_app(192)  # 200% 에서 새로 켬
