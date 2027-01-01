@@ -1,4 +1,4 @@
-"""성능 진단 동의창 · 수집 항목 안내 · 전송 예정 데이터 보기 (Tkinter)."""
+"""성능 진단 동의창 · 수집 항목 안내 · 저장되는 데이터 보기 (Tkinter)."""
 from __future__ import annotations
 
 import tkinter as tk
@@ -9,16 +9,16 @@ from . import dialogs, telemetry as T
 from .theme import BG, GOLD, PANEL2, TEXT, Check, LimButton, apply_titlebar
 
 INTRO = (
-    "메모리 누수 방지, CPU 사용량 개선 및 장시간 실행 안정성 향상을 위해 성능 진단 정보를 전송할 수 있습니다.",
+    "메모리 누수 방지, CPU 사용량 개선 및 장시간 실행 안정성 향상을 위해 성능 진단 정보를 이 PC 안에 집계해 둡니다.",
     "진단 정보에는 게임 화면, 계정 정보, 보유 인격 및 개인 파일이 포함되지 않습니다.",
-    "수집된 개별 진단 보고서는 30일간 보관한 후 통계 데이터로 집계하고 삭제합니다. 데이터베이스는 미국 리전에 위치합니다.",
+    "집계한 통계는 이 PC 안의 파일에만 저장되며 인터넷으로 보내지 않습니다. 문제가 생겼을 때 원하시면 그 파일을 직접 메일에 첨부해 보내 주시면 됩니다.",
     "참여는 선택 사항이며, 동의하지 않아도 모든 기능을 정상적으로 이용할 수 있습니다. 설정에서 언제든지 참여를 중단할 수 있습니다.",
 )
 TITLE = "거던바 PC 성능 개선에 참여하시겠습니까?"
 
 
 class TextDialog:
-    """읽기 전용 글 창 (수집 항목 자세히 보기 / 전송 예정 데이터). 같은 key 는 하나만 뜨고, 다시 열면 기존 창을 앞으로 올린다."""
+    """읽기 전용 글 창 (수집 항목 자세히 보기 / 저장되는 데이터). 같은 key 는 하나만 뜨고, 다시 열면 기존 창을 앞으로 올린다."""
 
     def __init__(self, root, title: str, text: str, width: int = 62, height: int = 26, key: Optional[str] = None):
         self.win = dialogs.text_window(root, title, text, key or ("text:" + title), width=width, height=height)
@@ -68,15 +68,13 @@ class ConsentDialog:
         link.pack(side="bottom", fill="x", padx=pad, pady=(round(2 * p), round(8 * p)))
         link.bind("<Button-1>", lambda _e: TextDialog(self.win, "수집 항목 자세히 보기", T.consent_text(), key="detail"))
         self.var = tk.BooleanVar(value=False)  # 기본값: 동의 안 함
-        self.chk = Check(self.win, text="성능 진단 정보 수집 및 전송에 동의합니다.", variable=self.var, command=self._sync,
+        self.chk = Check(self.win, text="성능 진단 정보 수집(이 PC 안에 저장)에 동의합니다.", variable=self.var, command=self._sync,
                          bg=BG, fg=TEXT, activebackground=BG, activeforeground=GOLD, selectcolor=PANEL2, highlightthickness=0, bd=0, anchor="w", cursor="hand2")
         self.chk.pack(side="bottom", fill="x", padx=round(14 * p), pady=(round(12 * p), round(2 * p)))
         # 위쪽: 제목 + 스크롤되는 본문
         tk.Label(self.win, text=TITLE, bg=BG, fg=GOLD, font=title_font, anchor="w", justify="left",
                  wraplength=min(round(width * p), lim[0] - 2 * pad)).pack(side="top", fill="x", padx=pad, pady=(round(16 * p), 0))
         parts = [(para, "") for para in INTRO]
-        if not T.TRANSMISSION_ENABLED:
-            parts.append((T.TEST_NOTE, "muted"))
         dialogs.add_body(self.win, parts, lim, want_chars=max(20, round(width * p) // max(1, base.measure("0"))), reserve_h=round(8 * p))
         self._sync()
         dialogs.show(self.win, None)

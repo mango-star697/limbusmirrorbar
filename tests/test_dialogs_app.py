@@ -126,7 +126,7 @@ def test_detail_window_is_reused_for_both_buttons_and_restored_when_minimized(ma
     a.root.update()
     assert len(_tops(a)) == 1
     win = _tops(a)[0]
-    assert win.title() == "전송 예정 데이터"
+    assert win.title() == "저장되는 데이터"
     a._perf_policy()  # 다른 항목을 누르면 내용·제목만 바뀐다
     a.root.update()
     assert _tops(a) == [win] and win.title() == "개인정보·수집 항목 안내"
@@ -137,7 +137,7 @@ def test_detail_window_is_reused_for_both_buttons_and_restored_when_minimized(ma
     assert win.state() == "iconic"
     a._perf_preview()  # 최소화돼 있으면 복원
     a.root.update()
-    assert win.state() == "normal" and _tops(a) == [win] and win.title() == "전송 예정 데이터"
+    assert win.state() == "normal" and _tops(a) == [win] and win.title() == "저장되는 데이터"
     for _ in range(3):  # 여러 번 눌러도 하나
         a._perf_policy()
         a._perf_preview()

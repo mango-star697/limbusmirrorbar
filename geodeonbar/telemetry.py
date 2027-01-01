@@ -1,10 +1,10 @@
-"""성능 진단(선택 참여): 동의 관리 · 가벼운 자원 측정 · PC 안 통계 집계 · 전송 대기 데이터.
+"""성능 진단(선택 참여): 동의 관리 · 가벼운 자원 측정 · PC 안 통계 집계 · 저장 파일.
 
 원칙
-- 기본은 미동의. 미동의(또는 정책 버전이 올라가 다시 동의하지 않은) 상태에서는 측정도 전송도 하지 않는다 (측정 스레드조차 만들지 않는다).
-- 원본 측정 기록은 저장도 전송도 하지 않는다. 측정값은 평균·최대·기울기 같은 합계로만 메모리에 쌓는다.
-- 보내는 것은 PAYLOAD_FIELDS 에 적힌 항목뿐이다. 사용자 안내문(ITEMS)과 같은 목록에서 만들고, 시험이 일치를 확인한다.
-- TRANSMISSION_ENABLED 가 False 인 동안(최종 승인 전)은 어떤 상황에서도 네트워크 연결을 만들지 않는다.
+- 기본은 미동의. 미동의(또는 정책 버전이 올라가 다시 동의하지 않은) 상태에서는 측정도 저장도 하지 않는다 (측정 스레드조차 만들지 않는다).
+- 원본 측정 기록은 저장하지 않는다. 측정값은 평균·최대·기울기 같은 합계로만 메모리에 쌓는다.
+- 저장하는 것은 PAYLOAD_FIELDS 에 적힌 항목뿐이다. 사용자 안내문(ITEMS)과 같은 목록에서 만들고, 시험이 일치를 확인한다.
+- 이 모듈에는 네트워크로 내보내는 코드가 없다. 집계한 통계는 이 PC 안의 파일에만 남고, 문제가 생겼을 때 사용자가 그 파일을 직접 메일에 첨부해 보낸다.
 """
 from __future__ import annotations
 
@@ -22,13 +22,9 @@ except ImportError:  # 없으면 진단 기능만 조용히 꺼진다 (프로그
     psutil = None
 
 POLICY_VERSION = 1  # 수집 항목·목적이 바뀌면 올린다 -> 모두에게 다시 동의를 묻는다
-TRANSMISSION_ENABLED = False  # 최종 승인 전까지 False. 켜기 전에는 외부 전송 코드가 실행되지 않는다
-ENDPOINT = ""  # 승인 후 https:// 주소를 넣는다 (http 는 거부)
 SAMPLE_INTERVAL_S = 60.0  # 30~60초
 WARMUP_S = 15 * 60  # 캐시가 채워지는 처음 15분은 증가량 계산에서 뺀다
 MIN_REPORT_S = 10 * 60  # 이보다 짧게 켠 기록은 보고서를 만들지 않는다
-MAX_SENDS_PER_DAY = 2
-MAX_FAILS_PER_DAY = 3  # 실패해도 무한 재시도하지 않는다
 
 # 서버(limbusmirrorbar_telemetry)가 받는 항목과 똑같다 (docs/report-contract.json 으로 양쪽을 같이 시험한다)
 PAYLOAD_FIELDS = (
@@ -36,13 +32,13 @@ PAYLOAD_FIELDS = (
     "mem_avg_mb", "mem_max_mb", "growth_mb_h", "cpu_avg_pct", "cpu_max_pct", "threads_max", "handles_max",
 )
 
-# 사용자 안내문에 그대로 나오는 수집 항목 (이름, 설명, 이 항목이 만드는 전송 필드)
+# 사용자 안내문에 그대로 나오는 수집 항목 (이름, 설명, 이 항목이 만드는 저장 필드)
 ITEMS = (
     ("거던바 버전", "어느 버전에서 성능이 좋아졌는지 비교하기 위해", ("app_version", "policy_version")),
     ("Windows 버전", "Windows 10 / 11 / 그 밖 중 하나로만", ("windows",)),
     ("RAM 용량 구간", "8GB 미만, 8~15GB, 16~31GB, 32GB 이상 중 하나로만", ("ram_bucket",)),
     ("화면 배율", "100, 125, 150, 175, 200% 중 하나 (그 밖은 '기타')", ("scale_pct",)),
-    ("프로그램을 켠 시간 구간", "1시간 미만 ~ 12시간 이상 중 하나로만 (정확한 시각은 보내지 않음)", ("runtime_bucket",)),
+    ("프로그램을 켠 시간 구간", "1시간 미만 ~ 12시간 이상 중 하나로만 (정확한 시각은 저장하지 않음)", ("runtime_bucket",)),
     ("메모리 사용량", "평균과 최대, 시간당 증가량", ("mem_avg_mb", "mem_max_mb", "growth_mb_h")),
     ("CPU 사용률", "평균과 최대", ("cpu_avg_pct", "cpu_max_pct")),
     ("스레드·핸들 수", "최대값", ("threads_max", "handles_max")),
@@ -51,27 +47,22 @@ ITEMS = (
 )
 NOT_COLLECTED = (
     "게임 화면·스크린샷", "OCR 로 읽은 글자 원문", "게임 계정·UID", "보유 인격·기프트 정보", "덱 코드·개인 메모",
-    "IP 주소(진단 데이터베이스에는 저장하지 않음)", "MAC 주소·기기 고유 번호", "Windows 사용자 이름·PC 이름", "파일 경로·원본 로그", "사용자를 이어서 따라가는 고유 번호",
+    "IP 주소", "MAC 주소·기기 고유 번호", "Windows 사용자 이름·PC 이름", "파일 경로·원본 로그", "사용자를 이어서 따라가는 고유 번호",
 )
 PURPOSE = "메모리 누수 방지, CPU 사용량 개선 및 장시간 실행 안정성 향상"
-RETENTION = "개별 진단 보고서는 30일간 보관한 뒤 통계 데이터로 집계하고 삭제합니다 (집계 통계에서는 개별 보고서를 복원할 수 없습니다)."
-LOCATION = "데이터베이스는 미국(워싱턴 D.C.) 리전에 있습니다."
-SEND_RULE = "전송은 하루 최대 2회, 프로그램 종료 시 또는 일정 시간마다 보내며 실패해도 계속 다시 시도하지 않습니다. 원본 측정 기록은 보내지 않고 이 PC 안에서 집계한 통계만 보냅니다."
-ANON_NOTE = "서버에는 위 항목만 저장하도록 설계했지만, 호스팅 업체의 접속 기록에 IP 가 일시적으로 남는지는 확인 중이라 '완전한 익명'이라고 단정하지 않습니다."
-TEST_NOTE = "현재는 시험 단계라 동의하셔도 아직 외부로 전송되지 않고, 이 PC 안에서 집계만 합니다."
+SEND_RULE = "이 프로그램은 진단 데이터를 인터넷으로 보내지 않습니다. 집계한 통계는 이 PC 안의 telemetry.json 파일에만 저장되고, 문제가 생겼을 때 원하시면 그 파일을 직접 메일에 첨부해 보내 주시면 됩니다. 원본 측정 기록은 저장하지 않고 이 PC 안에서 집계한 통계만 저장합니다."
+ANON_NOTE = "저장되는 항목은 위 목록뿐이며, 파일은 사용자가 직접 보내기 전에는 이 PC 밖으로 나가지 않습니다."
 
 SCALES = (100, 125, 150, 175, 200)
 RUNTIME_BUCKETS = ((3600, "lt1h"), (3 * 3600, "1to3h"), (6 * 3600, "3to6h"), (12 * 3600, "6to12h"))
 
 
 def consent_text() -> str:
-    """동의창의 '수집 항목 자세히 보기' 에 그대로 나오는 글. 실제 전송 항목(ITEMS)에서 만든다."""
+    """동의창의 '수집 항목 자세히 보기' 에 그대로 나오는 글. 실제 저장 항목(ITEMS)에서 만든다."""
     lines = ["[수집하는 항목]"] + [f"- {n}: {d}" for n, d, _f in ITEMS]
     lines += ["", "[수집하지 않는 것]"] + [f"- {x}" for x in NOT_COLLECTED]
-    lines += ["", "[목적]", PURPOSE, "", "[보관 기간]", RETENTION, "", "[서버 위치]", LOCATION, "", "[전송 방식]", SEND_RULE, "", "[참고]", ANON_NOTE]
-    if not TRANSMISSION_ENABLED:
-        lines += ["", TEST_NOTE]
-    lines += ["", "참여는 선택이며 동의하지 않아도 모든 기능을 똑같이 쓸 수 있습니다. 설정에서 언제든 참여를 중단할 수 있고, 중단하면 아직 보내지 않은 진단 데이터는 삭제됩니다."]
+    lines += ["", "[목적]", PURPOSE, "", "[저장·전달 방식]", SEND_RULE, "", "[참고]", ANON_NOTE]
+    lines += ["", "참여는 선택이며 동의하지 않아도 모든 기능을 똑같이 쓸 수 있습니다. 설정에서 언제든 참여를 중단할 수 있고, 중단하면 저장된 진단 데이터는 삭제됩니다."]
     return "\n".join(lines)
 
 
@@ -161,7 +152,7 @@ def _clamp(v: float, lo: float, hi: float) -> float:
 
 
 class Telemetry:
-    """동의 상태(settings) + 집계기 + 전송 대기 파일. settings 는 diag_* 필드와 save() 가 있는 객체."""
+    """동의 상태(settings) + 집계기 + 저장 파일. settings 는 diag_* 필드와 save() 가 있는 객체."""
 
     def __init__(self, settings, pending_path: Path, context: Callable[[], dict], source: Callable[[], Optional[dict]] = process_sample,
                  clock: Callable[[], float] = time.monotonic, interval: float = SAMPLE_INTERVAL_S):
@@ -191,7 +182,7 @@ class Telemetry:
             self.withdraw_data()
 
     def withdraw(self) -> None:
-        """설정에서 참여 중단: 측정을 멈추고 아직 보내지 않은 데이터를 지운다."""
+        """설정에서 참여 중단: 측정을 멈추고 저장된 진단 데이터를 지운다."""
         self.set_consent(False)
 
     def withdraw_data(self) -> None:
@@ -262,16 +253,16 @@ class Telemetry:
         return p
 
     def preview_text(self) -> str:
-        """사용자가 '전송 예정 데이터 보기'에서 보는 JSON. 지금 보내게 될 내용과 같다."""
+        """사용자가 '저장되는 데이터 보기'에서 보는 JSON. 파일에 저장되는 내용과 같다."""
         if not self.active():
-            return "참여하지 않는 상태입니다. 아무것도 측정하거나 보내지 않습니다."
+            return "참여하지 않는 상태입니다. 아무것도 측정하거나 저장하지 않습니다."
         p = self.build_payload()
-        head = "" if TRANSMISSION_ENABLED else "(시험 단계: 아래 내용은 외부로 전송되지 않습니다)\n\n"
+        head = "(아래 내용은 이 PC 안에만 저장되고 인터넷으로 보내지 않습니다)\n\n"
         if p is None:
-            return head + "아직 보낼 내용이 없습니다. 프로그램을 10분 이상 켜 두면 통계가 만들어집니다."
+            return head + "아직 저장할 내용이 없습니다. 프로그램을 10분 이상 켜 두면 통계가 만들어집니다."
         return head + json.dumps(p, ensure_ascii=False, indent=2)
 
-    # ---- 종료할 때: 대기 파일 저장 → 전송 시도(승인 전에는 아무 일도 안 함)
+    # ---- 종료할 때: 저장 파일만 쓴다 (밖으로 내보내는 코드는 없다)
     def on_close(self) -> str:
         p = self.build_payload() if self.active() else None
         self.stop()
@@ -281,58 +272,4 @@ class Telemetry:
             self.pending_path.write_text(json.dumps({"pending": p, "day": time.strftime("%Y-%m-%d")}, ensure_ascii=False), encoding="utf-8")
         except OSError:
             return "nosave"
-        return self.send_pending()
-
-    def send_pending(self, urlopen: Optional[Callable] = None) -> str:
-        """대기 데이터를 보낸다. 승인 전(TRANSMISSION_ENABLED=False)·미동의·http 주소·하루 한도면 네트워크를 열지 않고 돌아간다."""
-        if not TRANSMISSION_ENABLED:
-            return "disabled"
-        if not self.active():
-            return "no_consent"
-        if not ENDPOINT.startswith("https://"):
-            return "bad_endpoint"
-        try:
-            doc = json.loads(self.pending_path.read_text(encoding="utf-8"))
-            payload = doc["pending"]
-        except (OSError, ValueError, KeyError):
-            return "nothing"
-        today = time.strftime("%Y-%m-%d")
-        log = self._load_log(today)
-        if log["sent"] >= MAX_SENDS_PER_DAY:
-            return "daily_limit"
-        if log["fails"] >= MAX_FAILS_PER_DAY:
-            return "gave_up"
-        import urllib.request
-        req = urllib.request.Request(ENDPOINT, data=json.dumps(payload).encode("utf-8"), method="POST",
-                                     headers={"content-type": "application/json", "user-agent": "geodeonbar-diag"})
-        try:
-            with (urlopen or urllib.request.urlopen)(req, timeout=10) as r:  # 재시도 루프 없음: 한 번만
-                ok = 200 <= getattr(r, "status", 200) < 300
-        except Exception:  # noqa: BLE001
-            ok = False
-        log["sent" if ok else "fails"] += 1
-        self._save_log(today, log)
-        if ok:
-            try:
-                self.pending_path.unlink(missing_ok=True)
-            except OSError:
-                pass
-        return "sent" if ok else "failed"
-
-    def _log_path(self) -> Path:
-        return self.pending_path.with_name(self.pending_path.stem + "_log.json")
-
-    def _load_log(self, today: str) -> dict:
-        try:
-            d = json.loads(self._log_path().read_text(encoding="utf-8"))
-            if d.get("day") == today:
-                return {"sent": int(d.get("sent", 0)), "fails": int(d.get("fails", 0))}
-        except (OSError, ValueError):
-            pass
-        return {"sent": 0, "fails": 0}
-
-    def _save_log(self, today: str, log: dict) -> None:
-        try:
-            self._log_path().write_text(json.dumps({"day": today, **log}), encoding="utf-8")
-        except OSError:
-            pass
+        return "saved"

@@ -609,7 +609,7 @@ class App:
         mb = LimButton(t, "미니 오버레이", self.open_mini)
         mb.grid(row=12, column=0, columnspan=2, sticky="ew", padx=3, pady=3)
         self._buttons.append(mb)
-        # 성능 진단 참여(선택): 기본 해제. 켜면 동의창, 끄면 즉시 중단하고 아직 보내지 않은 데이터 삭제
+        # 성능 진단 참여(선택): 기본 해제. 켜면 동의창, 끄면 즉시 중단하고 저장된 데이터 삭제
         self.perf_var = tk.BooleanVar(value=self.telemetry.active())
         dchk = Check(
             t, text="성능 진단 참여 (선택)", variable=self.perf_var, command=self._on_perf_toggle,
@@ -622,7 +622,7 @@ class App:
         dn = tk.Label(t, width=1, textvariable=self.perf_note, bg=BG, fg=MUTED, anchor="w", justify="left")
         dn.grid(row=14, column=0, columnspan=2, sticky="ew", padx=5)
         dn.bind("<Configure>", lambda e, w=dn: w.configure(wraplength=max(120, e.width - 4)))
-        pb = LimButton(t, "전송 예정 데이터 보기", self._perf_preview)
+        pb = LimButton(t, "저장되는 데이터 보기", self._perf_preview)
         pb.grid(row=15, column=0, sticky="ew", padx=3, pady=3)
         pb2 = LimButton(t, "개인정보·수집 항목 안내", self._perf_policy)
         pb2.grid(row=15, column=1, sticky="ew", padx=3, pady=3)
@@ -656,8 +656,8 @@ class App:
 
     def _perf_note_text(self) -> str:
         if self.telemetry.active():
-            return "참여 중: 이 PC 안에서 통계만 집계합니다. " + ("" if telemetry.TRANSMISSION_ENABLED else "아직 시험 단계라 외부로 전송되지 않습니다. ") + "끄면 보내지 않은 데이터가 삭제됩니다."
-        return "참여하지 않는 상태입니다. 측정도 전송도 하지 않으며 모든 기능은 똑같이 쓸 수 있습니다."
+            return "참여 중: 이 PC 안에서 통계만 집계해 저장하며 인터넷으로 보내지 않습니다. 끄면 저장된 데이터가 삭제됩니다."
+        return "참여하지 않는 상태입니다. 측정도 저장도 하지 않으며 모든 기능은 똑같이 쓸 수 있습니다."
 
     def _qt_note_text(self) -> str:
         if not qthub.available():
@@ -694,10 +694,10 @@ class App:
         else:
             self.telemetry.withdraw()
             self.perf_note.set(self._perf_note_text())
-            self.info_var.set("성능 진단 참여를 중단했고, 보내지 않은 진단 데이터를 삭제했습니다")
+            self.info_var.set("성능 진단 참여를 중단했고, 저장된 진단 데이터를 삭제했습니다")
 
     def _perf_preview(self) -> None:
-        telemetry_ui.TextDialog(self.root, "전송 예정 데이터", self.telemetry.preview_text(), width=54, height=22, key="detail")
+        telemetry_ui.TextDialog(self.root, "저장되는 데이터", self.telemetry.preview_text(), width=54, height=22, key="detail")
 
     def _perf_policy(self) -> None:
         telemetry_ui.TextDialog(self.root, "개인정보·수집 항목 안내", telemetry.consent_text(), key="detail")
@@ -1881,7 +1881,7 @@ class App:
         self.settings.icon_scale = float(self.scale_var.get())
         self.settings.save()
         try:
-            self.telemetry.on_close()  # 동의한 경우에만 집계를 저장 (승인 전에는 전송 없음)
+            self.telemetry.on_close()  # 동의한 경우에만 집계를 이 PC 안에 저장 (밖으로 보내지 않음)
         except Exception:  # noqa: BLE001
             pass
         self.worker.stop()

@@ -93,7 +93,7 @@ def test_user_text_covers_exactly_the_collected_fields():
         assert name in text
     for forbidden in T.NOT_COLLECTED:
         assert forbidden in text
-    assert "30일" in text and "미국" in text and "동의하지 않아도" in text
+    assert "인터넷으로 보내지 않" in text and "동의하지 않아도" in text
 
 
 def test_payload_has_no_identifying_data(tmp_path, monkeypatch):
@@ -120,59 +120,25 @@ def test_short_runs_make_no_report(tmp_path):
     assert t.build_payload() is None
 
 
-def test_send_blocked_while_transmission_disabled(tmp_path, monkeypatch):
-    import urllib.request
+def test_no_network_code_path_and_data_stays_local(tmp_path, monkeypatch):
+    import socket, urllib.request
     monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **k: pytest.fail("network"))
-    assert T.TRANSMISSION_ENABLED is False and T.ENDPOINT == ""
+    monkeypatch.setattr(socket, "create_connection", lambda *a, **k: pytest.fail("network"))
+    for gone in ("TRANSMISSION_ENABLED", "ENDPOINT", "MAX_SENDS_PER_DAY", "MAX_FAILS_PER_DAY"):
+        assert not hasattr(T, gone)
+    assert not hasattr(T.Telemetry, "send_pending")
     t, s, clock = mk(tmp_path)
     t.set_consent(True); t.stop(); fill(t, clock)
-    assert t.on_close() == "disabled"
+    assert t.on_close() == "saved"
     assert t.pending_path.exists()  # 이 PC 에만 저장
 
 
-def _ready(tmp_path, monkeypatch, endpoint="https://example.test/api/ingest"):
-    monkeypatch.setattr(T, "TRANSMISSION_ENABLED", True)
-    monkeypatch.setattr(T, "ENDPOINT", endpoint)
-    t, s, clock = mk(tmp_path)
-    t.set_consent(True); t.stop(); fill(t, clock)
-    t.pending_path.write_text(json.dumps({"pending": t.build_payload()}))
-    return t
-
-
-class _R:
-    def __init__(s, st=200): s.status = st
-    def __enter__(s): return s
-    def __exit__(s, *a): return False
-
-
-def test_send_rules(tmp_path, monkeypatch):
-    t = _ready(tmp_path, monkeypatch)
-    calls = []
-    ok = lambda req, timeout: (calls.append(req), _R())[1]  # noqa: E731
-    assert t.send_pending(ok) == "sent" and not t.pending_path.exists()
-    assert json.loads(calls[0].data)["policy_version"] == T.POLICY_VERSION
-    for _ in range(2):  # 하루 최대 2회
-        t.pending_path.write_text(json.dumps({"pending": {"x": 1}}))
-        r = t.send_pending(ok)
-    assert r == "daily_limit" and len(calls) == 2
-
-
-def test_send_failure_no_retry_loop_and_cap(tmp_path, monkeypatch):
-    t = _ready(tmp_path, monkeypatch)
-    n = []
-    def boom(req, timeout):
-        n.append(1); raise OSError("down")
-    assert t.send_pending(boom) == "failed" and len(n) == 1  # 한 번 호출에 한 번만 시도
-    t.send_pending(boom); t.send_pending(boom)
-    assert t.send_pending(boom) == "gave_up" and len(n) == 3
-
-
-def test_send_requires_https_and_consent(tmp_path, monkeypatch):
-    t = _ready(tmp_path, monkeypatch, endpoint="http://insecure.test/x")
-    assert t.send_pending(lambda *a, **k: pytest.fail("net")) == "bad_endpoint"
-    t2 = _ready(tmp_path, monkeypatch)
-    t2.settings.diag_agreed = False
-    assert t2.send_pending(lambda *a, **k: pytest.fail("net")) == "no_consent"
+def test_telemetry_sources_have_no_network_imports():
+    root = Path(__file__).parent.parent / "geodeonbar"
+    for name in ("telemetry.py", "telemetry_ui.py"):
+        src = (root / name).read_text(encoding="utf-8")
+        for bad in ("urllib", "http.client", "import socket", "requests", "smtplib", "urlopen"):
+            assert bad not in src, (name, bad)
 
 
 def test_growth_slope_after_warmup():
